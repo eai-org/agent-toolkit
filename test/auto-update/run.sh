@@ -1678,7 +1678,7 @@ case_term_ends_the_fetch() {
   write_shim ssh "$(printf '#!/bin/sh\necho $$ > %s\nexec sleep 30' "${CASE_ROOT}/ssh.pid")"
   git -C "$CLONE" remote set-url origin ssh://localhost/nope.git
   make_due
-  local pid child rc
+  local pid child rc tries=0
   bash "${CLONE}/lib/auto-update.sh" --json >/dev/null &
   pid=$!
   sleep 2
@@ -1690,8 +1690,15 @@ case_term_ends_the_fetch() {
   [ -d "${STATE}/lock" ] && fail "the lock should be released on TERM"
   if [ -z "$child" ]; then
     fail "the ssh shim never recorded a pid"
-  elif kill -0 "$child" 2>/dev/null; then
-    fail "the stalled transport survived the TERM"
+    return 0
+  fi
+  # kill -0 succeeds on an unreaped zombie too, so give it a moment
+  while kill -0 "$child" 2>/dev/null && [ "$tries" -lt 20 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  if kill -0 "$child" 2>/dev/null; then
+    fail "the stalled transport survived the TERM: $(ps -o stat=,ppid=,comm= -p "$child" 2>/dev/null)"
     kill -9 "$child" 2>/dev/null
   fi
   return 0

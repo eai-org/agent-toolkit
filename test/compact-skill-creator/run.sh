@@ -82,7 +82,7 @@ new_repo() {
   export GIT_CEILING_DIRECTORIES="$RUNS"
   mkdir -p "$1" || return 1
   git -C "$1" -c "init.defaultBranch=$2" init -q --template= || return 1
-  [ "$(git -C "$1" rev-parse --show-toplevel)" = "$(cd "$1" && pwd -P)" ] || return 1
+  [ "$(cd "$(git -C "$1" rev-parse --show-toplevel)" && pwd -P)" = "$(cd "$1" && pwd -P)" ] || return 1
 }
 
 # $1 repo dir

@@ -315,16 +315,8 @@ jobs:
           if grep -Eq "^  (link|relink) +$name\$" <<<"$OUT"; then fail "the plain re-run linked $name again"; fi
           finish
 
-      # Git Bash has no git in /usr/bin, where the harness's BASE_PATH looks for it
-      - name: auto-update harness (trial)
-        if: ${{ !cancelled() }}
-        run: |
-          git_dir="$(dirname "$(command -v git)")"
-          sed "/^BASE_PATH=/s|\"\$|:$git_dir\"|" test/auto-update/run.sh >test/auto-update/run-trial.sh
-          grep '^BASE_PATH=' test/auto-update/run-trial.sh
-          bash test/auto-update/run-trial.sh
-
       - name: Not run on this job
         if: ${{ !cancelled() }}
         run: |
           echo "::notice title=Not run on Windows::test/use-conversational-language/: needs a model judge, which CI does not have"
+          echo "::notice title=Not run on Windows::test/auto-update/run.sh: stops before its first case, since git prints D:/ paths where it expects /d/ ones"
