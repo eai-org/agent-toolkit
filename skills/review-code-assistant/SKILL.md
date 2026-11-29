@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.16"
+  version: "1.17"
 ---
 
 # Review code assistant
@@ -99,6 +99,7 @@ codestyle/contributing docs), then run them as a checklist, not as background re
 against every changed file and the submission itself (title, description, linked issues). A clear
 violation is a first-class, citable comment and the skill's edge over a human, easiest to miss in
 new test files (test-structure conventions) and on new class members (visibility and naming).
+Neither existing code breaking the same rule nor a small cost excuses one.
 State which ref's docs the checklist ran against. When the target ref's governing docs differ from
 the checkout's (`git diff <target-ref> -- AGENTS.md CLAUDE.md` and the docs they reference), say so
 and, on a standalone run, use the target's copy via `git show <target-ref>:<path>`; under

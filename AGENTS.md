@@ -14,6 +14,7 @@ installed; their `runs/` output dirs are gitignored. Planning documents go in `.
 - [docs/authoring-conventions.md](docs/authoring-conventions.md) — read before editing any skill,
   rule, doc, manifest or install script.
 - [docs/core-philosophy.md](docs/core-philosophy.md) — the five pillars and their litmus test;
-  read before creating or redesigning a skill, or when brainstorming toolkit direction.
+  read before creating or redesigning a skill or rule (or reviewing a PR that does), or when
+  brainstorming toolkit direction.
 - [docs/contributor-setup.md](docs/contributor-setup.md) — how this repo is wired for agents; read
   when hooking a new agent up to it.
