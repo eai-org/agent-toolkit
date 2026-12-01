@@ -3,7 +3,7 @@ name: refine-pr-review
 description: Triage a fetched PR review with the user, comment by comment, drafting each reply and producing a REQUIREMENTS file for the accepted code changes. Takes the PR-REVIEW file produced by fetch-pr-review, or a PR URL. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.15"
+  version: "1.16"
 ---
 
 # Refine PR review
@@ -143,6 +143,8 @@ naming — all as written, with these overrides:
 
 - Scope is settled in Phase 1 — never re-ask whether to address a comment; grilling covers only
   residual requirement-level gaps.
+- The base the work starts from is the checkout as Phase 1 settled it, uncommitted changes
+  included — no fetch, no other ref.
 - The PR-REVIEW file is the local input, so the output lands next to it per its naming rule
   (`1234-task.PR-REVIEW.md` → `1234-task.PR-REVIEW.REQUIREMENTS.md`); later review rounds carry
   their suffix through (`…PR-REVIEW-2.REQUIREMENTS.md`).

@@ -3,7 +3,7 @@ name: refine-ticket
 description: Refine a development ticket — or brainstorm a raw idea — into a validated, self-contained REQUIREMENTS document — the "what", verified against the codebase. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.25"
+  version: "1.26"
 ---
 
 # Refine ticket
@@ -38,6 +38,13 @@ You cannot define the "what" in a vacuum. Every requirement must be checked agai
 code, config, and design** — a ticket may be stale, ambiguous, contradicted by the codebase, or
 depend on upstream work that isn't implemented yet (e.g. a prerequisite ticket still open). Reading
 the code here is for *validating* requirements, not for designing the solution.
+
+The actual code is the base the work starts from, per repo: a branch named by the user, the
+project's docs or the ticket, or one holding unmerged work the ticket depends on (in doubt, ask
+first), else the default branch (of the `upstream` remote when one exists, else `origin`). Fetch
+it and read at that ref (`git show`, `git grep <ref>`) wherever the working tree differs from it;
+no remote, or a failed fetch → the ref as it stands locally. Local-only work the ticket depends on
+(unpushed, uncommitted) is read as it stands.
 
 ## Golden rule: never guess — ask
 
@@ -75,14 +82,23 @@ part of the spec. Visual decisions made without seeing it lock in wrong defaults
 ## Read relevant related tickets — context, not scope
 
 When the ticket references others that matter to it (BE/FE counterparts, dependencies, follow-ups),
-or others build on it — a ticket seldom names its dependents, so search the tracker and the ticket
-set for those referencing it — read them too — they complete the picture and sharpen how this
-ticket's requirements are meant. A
+or others build on it, read them too — they complete the picture and sharpen how this ticket's
+requirements are meant. A ticket seldom names its dependents: search the tracker once for others
+citing this ticket's id. No tool can search it, or nothing relevant turns up → move on; a hit whose
+reliance on this ticket stays unclear once read (e.g. that part still TBD) is a grill question. A
 `## Ticket set` section in the ticket file lists locally fetched siblings: read every linked
 `.TICKET.md` before grilling; for tracker-only references, judge relevance before fetching, then
 fetch one the way Input does. What a sibling supplies — execution order, contracts it owns,
 superseded-spec notes — is context only, never requirements: scope stays this ticket's, and
 anything a sibling suggests changing is a question for the user, never a silent scope change.
+
+A related ticket's own `.REQUIREMENTS.md` or `.PLAN.md`, finished or not (beside its ticket file,
+or under its id among the planning documents), may claim work this ticket asks for too: read each
+before grilling, and just before writing any that changed or appeared since, as another session
+may be refining it meanwhile. Each deliverable both claim is a grill question on who builds it;
+one this ticket gives up is an Override naming the ticket that builds it, and a change the other
+ticket's file then needs is drafted for the user in the closing message, never written. None found
+or reachable → nothing more to check.
 
 ## A prior ticket review is leads, never facts
 
@@ -153,7 +169,9 @@ scratch script, no source edit, no tracked file written. A run's side outputs (b
 caches, coverage, reports, snapshots) may land only in scratch space or git-ignored paths; a run
 that would write elsewhere is not made, and the bug counts as not reproduced. A run acting on
 shared or external state (a remote service, a shared database) is a grill question, never made
-unasked.
+unasked. A run exercises the checkout: where that differs from the base, the Reproduction part
+names the commit and any uncommitted changes it ran on, and a result the base's code contradicts
+is a grill question.
 
 Not reproduced (the attempt didn't show it, or nothing in the project can try it, e.g. a
 production-only or external-integration bug) is a grill question on where it occurred
@@ -196,9 +214,12 @@ Six parts (Verified codebase facts, Overrides, and Open questions may be empty �
    shapes, existing analogues, integration points. Byproduct only — never explore beyond what
    refinement itself needs — and only facts a fresh session would need a search to rediscover.
    Anchor to paths and identifiers; line numbers are hints — they drift. *What is true today*,
-   never *how to change it*. When non-empty, open with one line pinning the commit (short hash,
-   noting uncommitted changes if the tree is dirty) and absolute date, warning the code may have
-   changed since and specifics need re-verifying.
+   never *how to change it*. When non-empty, open with one line pinning, per repo, the ref and
+   commit read (short hash, noting any uncommitted changes read, or a failed fetch) and absolute
+   date, warning that the code may have changed since and specifics need re-verifying, and that a
+   checkout lacking that commit is behind these facts and needs updating first, unless the ref was
+   merged or rewritten since. A re-run re-checks the facts it keeps before moving their pin
+   (`git diff <old>..<new> -- <cited paths>`).
 3. **Requirements** — deduplicated functional + technical list. Tag each item with its source in
    the input: a ticket field (`(Description)`, `(AC)`, `(Comment)`), the user's idea statement
    (`(Idea)`), a grilling answer (`(Grilling)`), a review comment by its opening words and
@@ -217,7 +238,7 @@ Six parts (Verified codebase facts, Overrides, and Open questions may be empty �
 6. **Acceptance criteria** — flat, verifiable checklist the implementation must satisfy. A "none
    left" criterion (a removal, a doc sweep) gives its exact search — each removed name as a whole
    word, in every form it is written (case and separator variants) — with an allow-list of
-   legitimate hits, and the hits outside that list it finds on the default branch today: like a
+   legitimate hits, and the hits outside that list it finds on the base today: like a
    bug's regression test, it must be seen failing, since a search too narrow passes while stale text
    remains. A search that finds none is widened to the forms the name is actually written in;
    still none, the criterion records that nothing is left to remove.
