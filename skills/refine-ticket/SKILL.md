@@ -42,9 +42,9 @@ the code here is for *validating* requirements, not for designing the solution.
 The actual code is the base the work starts from, per repo: a branch named by the user, the
 project's docs or the ticket, or one holding unmerged work the ticket depends on (in doubt, ask
 first), else the default branch (of the `upstream` remote when one exists, else `origin`). Fetch
-it and read at that ref (`git show`, `git grep <ref>`) wherever the working tree differs from it;
-no remote, or a failed fetch → the ref as it stands locally. Local-only work the ticket depends on
-(unpushed, uncommitted) is read as it stands.
+it and read at that ref (`git show <ref>:<path>`, `git grep <pattern> <ref>`) wherever the working
+tree differs from it; no remote, or a failed fetch → the ref as it stands locally. Local-only work
+the ticket depends on (unpushed, uncommitted) is read as it stands.
 
 ## Golden rule: never guess — ask
 
