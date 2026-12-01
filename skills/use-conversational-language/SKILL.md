@@ -3,7 +3,7 @@ name: use-conversational-language
 description: Voice rules for text published under a person's name and read as if a person typed it, such as chat messages to colleagues, PR comments and descriptions, commit messages, review replies, and code comments. Defines the voice and each genre's shape; a caller's rules on what to say override the genre's.
 license: MIT
 metadata:
-  version: "1.14"
+  version: "1.15"
 ---
 
 # Use conversational language
@@ -155,5 +155,7 @@ the previous round's fixes"), a slogan, or a paraphrase of the content changed (
 reason alone doesn't earn a comment"), however accurate. It covers the whole change: when a change
 adds several rules or points, name the situation they improve ("fix(voice): improve reporting back
 after an investigation"), never one of them reworded as the subject. Subjects read better
-uncontracted ("do not", not "don't"). A body, when any, is one or two plain sentences on the why,
-never a walkthrough of the how or a restatement of the content.
+uncontracted ("do not", not "don't"). Subjects and PR titles stay within about 70 characters, a
+little over only when cutting loses meaning the body can't carry; a limit the repo enforces
+(commitlint, a hook) overrides this, long subjects in its log don't. A body, when any, is one or
+two plain sentences on the why, never a walkthrough of the how or a restatement of the content.
