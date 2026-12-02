@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write a document a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, or brief a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Explain in simple language
@@ -36,6 +36,11 @@ up to your desk understand this?
   Lost the reader: "the class serves both directions, and the index only matters in one of them."
   Understood on the first read: "the class does two jobs, reading the file the user uploads and
   writing the one they download. The index only matters for the reading job." Longer, and better.
+- **Back to a thing after a gap.** A named thing introduced many paragraphs earlier comes back,
+  in a heading too, with what it is and its name together: "Why the new table `audit_log`?", not
+  "Why a new table?"; "after its move to the new table `audit_log`", not "after its move to
+  `audit_log`". A few repeated words cost less than the reader's search back; once per return is
+  enough, and the text's subject or a name every reader already uses needs none.
 - **Never echo the wording of whatever instructions requested the text**: the reader never saw
   them ("the part worth a close look", not the calling skill's "files where judgment matters").
 - **Only what you saw.** Context, names and reasons come from what you verified, never from what
