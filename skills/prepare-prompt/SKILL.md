@@ -3,7 +3,7 @@ name: prepare-prompt
 description: Prepare a prompt that hands this session's work to a fresh agent session — to continue it, check it, or pick up what was left open. Use when asked for a prompt or brief for the next session.
 license: MIT
 metadata:
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Prepare prompt
@@ -74,9 +74,10 @@ What stays and what goes:
 ## Form
 
 Plain imperative prose in paragraphs, no headings, bullets for lists. Agent-facing, so no
-conversational voice. Print it as one fenced block, commands and paths inline in backticks (never
-the opening slash command), never a nested fence; then a `---` line before any note to the user;
-every revision reprints the whole block.
+conversational voice. Its sender, the user pasting it or the agent briefing a subagent, is "I".
+Print it as one fenced block, commands and paths inline in backticks (never the opening slash
+command), never a nested fence; then a `---` line before any note to the user; every revision
+reprints the whole block.
 
 ## Check before printing
 
