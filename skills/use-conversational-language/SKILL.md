@@ -3,7 +3,7 @@ name: use-conversational-language
 description: Voice rules for text published under a person's name and read as if a person typed it, such as chat messages to colleagues, PR comments and descriptions, commit messages, review replies, and code comments. Defines the voice and each genre's shape; a caller's rules on what to say override the genre's.
 license: MIT
 metadata:
-  version: "1.15"
+  version: "1.16"
 ---
 
 # Use conversational language
@@ -90,18 +90,20 @@ backticks where they render (e.g. GitHub PR comments), never where they'd show l
 
 - The ask alone is usually the whole comment ("can we reuse `X` here?"): no diagnosis before it
   ("this duplicates X"), no knock-on effects after it ("then Y can stay local"). A brief why, or
-  a rule/style-guide, only when the ask can't stand without it, grounded in the code, not the
-  cause-hypothesis. The why names what breaks without the change ("otherwise this breaks if X
-  gets renamed"), never convenience ("since we're already touching it"). Cite a rule by what it
-  says ("this goes against our rule of X"), never by section number.
+  a rule/style-guide, only when the ask can't stand without it, grounded in the code, never how the
+  problem got there, guessed or known. The why names what breaks without the change ("otherwise
+  this breaks if X gets renamed"), never convenience ("since we're already touching it"); a
+  behaviour's why is the concrete case in plain words (what someone does, what goes wrong), not the
+  mechanism, and survives any shortening. Cite a rule by what it says ("this goes against our rule
+  of X"), never by section number.
 - No writerly stand-in for the plain word: "extract", not "pull ... into a shared helper";
   "remove"/"delete", not "drop"; "no longer used", not "has no readers left"; "removed", not
   "gone".
 - Point by similarity ("this is similar to `X`"), not verdicts ("basically a copy of").
 - Soften asks with "maybe we can/should"; often a question even when sure the code is wrong,
   naming the exact symbol (e.g. "where is `FOO` used?").
-- Flagging an uncertain risk: lead with a soft "just wondering: …?" question, then the non-obvious
-  mechanism that makes it real and what it'd cause. Leave the fix to the author.
+- Flagging an uncertain risk: lead with a soft "just wondering: …?" question, then the concrete case
+  that makes it real and what it'd cause. Leave the fix to the author.
 - Two points in one comment go on separate blank-separated lines, never crammed together.
 - Point at the change; don't spell out the full replacement, or evidence the author can trace from
   there, unless it isn't obvious.
