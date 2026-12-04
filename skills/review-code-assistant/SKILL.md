@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.17"
+  version: "1.18"
 ---
 
 # Review code assistant
@@ -217,17 +217,18 @@ long text, and no "here" or "this call" standing in for something the user hasn'
 
   Add **Suggested comment** only when it adds something beyond the explanation (nuance, or softer
   phrasing); if it would just restate the explanation, give one or the other, never both
-  near-identical. It makes one point: for a mismatch, what the ticket or rule says, what the code
-  does, then the question. When the fix is itself a snippet — most often an explanatory code comment
-  — the suggested comment can be that snippet, ready to paste, rather than prose asking the author
-  to write it; where a human reviewer would realistically post the platform's one-click suggestion
-  block (the PR's platform has them, the replacement is small and certain), give that block, its
-  label above the fence naming the exact lines to anchor it on
-  (`Suggested comment, on lines 40-44:`). Give each **Suggested comment** as a fenced block holding
-  exactly what gets pasted, never a blockquote (`>` prefixes travel with the copy); when the comment
-  holds a fence, make the outer one longer, never indent or escape the inner fence. Before writing
-  any **Suggested comment**, actually invoke **/use-conversational-language** and follow it —
-  reciting its rules from memory does not count.
+  near-identical. It makes one point, usually as the ask alone; it adds what the ticket or rule says
+  only when the ask can't stand without it. When the fix is itself a snippet — most often an
+  explanatory code comment — the suggested comment can be that snippet, ready to paste, rather than
+  prose asking the author to write it; where a human reviewer would realistically post the
+  platform's one-click suggestion block (the PR's platform has them, the replacement is small and
+  certain), give that block, its label above the fence naming the exact lines to anchor it on
+  (`Suggested comment, on lines 40-44:`). A fix needing a line outside them too (an import, a field)
+  first gets an equivalent form inside them, when one exists. Give each **Suggested comment** as a
+  fenced block holding exactly what gets pasted, never a blockquote (`>` prefixes travel with the
+  copy); when the comment holds a fence, make the outer one longer, never indent or escape the inner
+  fence. Before writing any **Suggested comment**, actually invoke **/use-conversational-language**
+  and follow it — reciting its rules from memory does not count.
   Not installed: write plain prose instead, no dashes and no AI tells.
   That brevity and softness is tone, not hedging: it never lowers the evidence bar from *Grounded,
   not speculative* — stay grounded in *what* to raise, human and brief in *how* you word it.
