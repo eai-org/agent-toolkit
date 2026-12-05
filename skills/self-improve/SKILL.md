@@ -4,7 +4,7 @@ description: Capture durable user feedback into the governing skill, doc or chec
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.18"
+  version: "1.19"
 ---
 
 # Self-improve
@@ -23,9 +23,10 @@ approves. The skill proposes; the user stays in control of every change. Three w
   [delegate.md](delegate.md)), sometimes with all or part of a target it settled with the user
   (scope, form, path — possibly a new file or a merge into an existing one). Skip
   step 1; skip step 2 for a lesson whose target the caller settled fully, run it for the rest
-  keeping what the caller settled — its Mechanical lesson bullet and new-doc indexing requirement
-  always apply. Several lessons at once → first propose their placement as one table, each lesson
-  with its doc, existing or new; then draft + apply, lessons sharing a target as one diff.
+  keeping what the caller settled — its Mechanical lesson bullet, new-doc indexing requirement and
+  naming of each skill/doc left out always apply. Several lessons at once → first propose their
+  placement as one table, each lesson with its doc, existing or new; then draft + apply, lessons
+  sharing a target as one diff.
 
 "Skill/doc" means any standing instruction: a `SKILL.md`, `AGENTS.md`/`CLAUDE.md`, a
 coding-standards or convention doc, a rules file — anything that guides future agents. A "check"
@@ -77,19 +78,21 @@ unsure whether it generalizes, ask the user.
    prevents it and not only its subject, keeps a procedure's how (command, format, script), would
    not be wrong if copied into the output it governs, and is as firm as the user's words ("never"
    or "always" only where they said it, "consider" where they did).
-2. **Locate the target.** Settle scope first: would the lesson hold in another project? No → a
-   project doc, rule or wrapper, never a shared generic skill. Yes → the governing skill or doc,
-   shared ones included, edited at its canonical source when the installed copy is a symlink or
-   sync — the proposal says so. Find which skill/doc governs this action (search skills,
-   `AGENTS.md`/`CLAUDE.md`, convention docs); when the repo defines a doc-placement guide (e.g.
-   `.agents/docs/README.md`), follow it for locating and creating targets. If one exists, it's the
-   target — and if that rule already existed yet failed to steer the agent, the discoverability gap
-   *is* the lesson, not a no-op: don't stop at "the rule exists." Diagnose why it didn't fire
-   (buried, in a doc the agent wouldn't open for this action, scoped or worded too narrowly, or
-   unenforced) and fix that root cause: surface it where the agent looks, widen its scope,
-   cross-reference it, or enforce it mechanically. If none fits, propose a new target and ask
-   before drafting: a check for a mechanical lesson (below), a new skill for a recurring workflow,
-   a new rule for a standing constraint, or the most fitting doc otherwise; a new doc comes with its
+2. **Locate the target.** Settle scope first: would the lesson hold in another project, whatever
+   caused the slip in this one? No → a project doc, rule or wrapper, never a shared generic skill.
+   Yes → the governing skill or doc, shared ones included, edited at its canonical source when the
+   installed copy is a symlink or sync — the proposal says so. Find each skill/doc that governs this
+   action, one the faulty output was written or reviewed under included (search skills,
+   `AGENTS.md`/`CLAUDE.md`, convention docs), and name each one left out, with why, where the user
+   first sees the target; when the repo defines a doc-placement guide (e.g.
+   `.agents/docs/README.md`), follow it for locating and creating targets. If any exists, the target
+   is among them — and if that rule already existed yet failed to steer the agent, the
+   discoverability gap *is* the lesson, not a no-op: don't stop at "the rule exists." Diagnose why
+   it didn't fire (buried, in a doc the agent wouldn't open for this action, scoped or worded too
+   narrowly, or unenforced) and fix that root cause: surface it where the agent looks, widen its
+   scope, cross-reference it, or enforce it mechanically. If none fits, propose a new target and ask
+   before drafting: a check for a mechanical lesson (below), a new skill for a recurring workflow, a
+   new rule for a standing constraint, or the most fitting doc otherwise; a new doc comes with its
    entry-file index line and read-when hook, or nothing ever loads it. Ask whenever unsure.
    - **Mechanical lesson** (a banned API, an import shape, a file location: any fixed pattern) →
      propose a deterministic check over prose; the check is declined, or no tooling can host it

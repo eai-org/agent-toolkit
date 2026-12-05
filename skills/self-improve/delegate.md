@@ -28,4 +28,5 @@ them.
 - **Report, don't hand off.** Return only one line per lesson: `applied` with the project-relative
   path of each file edited or created (a new doc's index entry included); `covered` with the path
   of the rule that already holds it; or `blocked` with the decision or obstacle, its candidate
-  answers, and your pick with why. No diffs, no next-step commands.
+  answers, and your pick with why. An `applied` or `covered` line also names each governing
+  skill/doc left out, with why. No diffs, no next-step commands.
