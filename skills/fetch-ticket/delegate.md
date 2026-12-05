@@ -7,7 +7,8 @@ How another skill runs fetch-ticket in a subagent, and how the subagent behaves 
 Say in one line what you spawn and for which input, then spawn one subagent briefed with: the
 input, the project's planning directory, every answer settled by an earlier relaunch, and the
 instruction to run fetch-ticket — the skill by name, or its `SKILL.md` path when the subagent has
-no skill tool — under this file, passed by path. Nothing else from the session.
+no skill tool — under this file, passed by path. Nothing else from the session. A cheaper model
+capable of the fetch is enough when the harness offers one.
 
 Its report is `done` or `blocked`:
 
