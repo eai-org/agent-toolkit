@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write a document a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, or brief a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.9"
+  version: "1.10"
 ---
 
 # Explain in simple language
@@ -26,8 +26,9 @@ up to your desk understand this?
 ## Rules
 
 - **Name things concretely.** Never a stand-in for something you know and the reader doesn't: a
-  reference ("both directions", "the fallback", "the second approach"), a term you coined where
-  the subject already has a name ("the baseline" for the saved count), a figure of speech the
+  reference ("both directions", "the fallback", "the second approach"), half of a name, even one
+  given in full earlier ("a budget" for the staleness budget), a term you coined where the
+  subject already has a name ("the baseline" for the saved count), a figure of speech the
   reader's field doesn't use ("the tool plays the crowd" for "the tool simulates many users at
   once"), a general word for a specific thing ("the job cleans the data" for "the job deletes
   orders older than 30 days"), or shorthand for a case the reader didn't watch you work out ("a
