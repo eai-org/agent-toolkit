@@ -3,7 +3,7 @@ name: fetch-pr-review
 description: Fetch all reviewer comments left on your own pull request (GitHub, Azure DevOps, …) and save them as a self-contained markdown PR-REVIEW file in the task's planning directory. Fetch only — no fixing or replying.
 license: MIT
 metadata:
-  version: "1.12"
+  version: "1.13"
 ---
 
 # PR review fetcher
