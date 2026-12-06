@@ -1,0 +1,46 @@
+workflow-band/src/actions.ts
+  s_bbfa45986f5bec::t_194d115bb7ef34 11,16
+  s_bbfa45986f5bec::t_be9e00b894d185 8-10
+workflow-band/workflows/rpac/index.ts
+  s_bbfa45986f5bec::t_194d115bb7ef34 29,135
+workflow-band/src/numbers.ts
+  s_bbfa45986f5bec::t_fa80c4447a9565 1-180,182-188
+  s_bbfa45986f5bec::t_6a3f38321bb1a8 181
+workflow-band/src/state.ts
+  s_bbfa45986f5bec::t_fa80c4447a9565 5
+  s_bbfa45986f5bec::t_194d115bb7ef34 3,10,25,48,74
+workflow-band/test/numbers.test.ts
+  s_bbfa45986f5bec::t_2e78ec53ca7f64 1-2,58-59,64-66
+  s_bbfa45986f5bec::t_6a3f38321bb1a8 3-57,60-63,67-69
+workflow-band/test/metrics.test.ts
+  s_bbfa45986f5bec::t_6a3f38321bb1a8 2-3,11
+workflow-band/ui/pane.tsx
+  s_bbfa45986f5bec::t_194d115bb7ef34 5,32,50
+workflow-band/ui/status.ts
+  s_bbfa45986f5bec::t_194d115bb7ef34 4
+workflow-band/ui/band.tsx
+  s_bbfa45986f5bec::t_194d115bb7ef34 6,93-96,103
+workflow-band/src/runs.ts
+  s_bbfa45986f5bec::t_194d115bb7ef34 8-9,11-13
+workflow-band/src/metrics.ts
+  s_bbfa45986f5bec::t_194d115bb7ef34 24-25
+workflow-band/register.tsx
+  s_bbfa45986f5bec::t_194d115bb7ef34 3
+  s_bbfa45986f5bec::t_fa80c4447a9565 2,9,26,30,32-33,125,132,148,156,163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "47b5c76436a918189def32f49974615633edbcfe",
+  "prompts": {},
+  "sessions": {
+    "s_bbfa45986f5bec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a36461e-e44a-45c2-87aa-b8ea7600027d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "stefanoslig <stefanoslignos@gmail.com>"
+    }
+  }
+}
