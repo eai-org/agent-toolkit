@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write a document a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, or brief a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.10"
+  version: "1.11"
 ---
 
 # Explain in simple language
@@ -69,7 +69,8 @@ up to your desk understand this?
   - if the same thing fits in fewer words without losing a detail that matters, use fewer words;
   - if the text is long anyway, lead with a simple and short TLDR, then the details;
   - if a few more words make it clearer, spend them.
-- **Questions.** Before asking, give just enough context to answer, in concrete terms: what the
+- **Questions.** Ask only what is still open, and state what is already settled as settled.
+  Before asking, give just enough context to answer, in concrete terms: what the
   choice is between, why it matters, and what each answer changes in the result, even when it
   changes nothing. With a question tool, the context goes inside the question: text before the
   tool call may not be displayed. Too long for that: end the turn with the context followed by
