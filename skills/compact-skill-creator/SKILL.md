@@ -4,7 +4,7 @@ description: Author or refine a skill for maximum token economy without losing i
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.26"
+  version: "1.27"
 ---
 
 # Compact skill creator
@@ -146,6 +146,8 @@ disclosed doc).
    compaction and removal-audit checks):
    - Wording agent-agnostic? Project coupling contained? Cross-references limited to declared
      dependencies or a real operational benefit?
+   - Made generic from a project-specific skill? Each thing that project's docs supplied (a file
+     path, a limit, the reader's level) has a stated source or a default.
    - Trigger type identified, and the description written to fit it? Test it, reading only the
      description:
      - Mandatory or Self-Evident: write three prompts the skill must fire on and three near
@@ -162,6 +164,7 @@ disclosed doc).
      touches it (a check fitting only one type fails the rest); every write surfaced where its
      reader looks — when a later phase reads only a document derived from the edited one, the
      addition reaches that one too.
+   - Writes files that outlive a session? It says what creates each and what keeps it current.
    - Spawns a subagent, reviewer or fork? Its brief and its return are defined: what it receives,
      what it reports back (paths written, verdicts, blockers, edits made, what it did not check),
      and that it hands nothing off itself. It, or a check, reads a not-yet-applied draft laid out
