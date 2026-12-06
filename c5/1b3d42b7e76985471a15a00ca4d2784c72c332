@@ -1,0 +1,21 @@
+workflow-band/src/actions.ts
+  s_187559dd0896f1::t_5d337ea2bc8b79 25
+workflow-band/test/actions.test.ts
+  s_187559dd0896f1::t_9dc4d4e84e4d99 108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c51b3d42b7e76985471a15a00ca4d2784c72c332",
+  "prompts": {},
+  "sessions": {
+    "s_187559dd0896f1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3fe002bd-6119-4c36-9798-e954ffecace3",
+        "model": "unknown"
+      },
+      "human_author": "stefanoslig <stefanoslignos@gmail.com>"
+    }
+  }
+}
