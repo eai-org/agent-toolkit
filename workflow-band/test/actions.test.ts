@@ -105,6 +105,7 @@ function opener(f: Fake & { linkFails?: boolean; openerFails?: boolean }) {
 
 test('vscodeLink encodes POSIX and Windows paths, keeping the drive colon', () => {
   expect(vscodeLink('/r/a b.md')).toBe('vscode://file/r/a%20b.md')
+  expect(vscodeLink('/r/100%/notes#1?.md')).toBe('vscode://file/r/100%25/notes%231%3F.md')
   expect(vscodeLink('C:\\Users\\you\\a b.md')).toBe('vscode://file/C:/Users/you/a%20b.md')
 })
 

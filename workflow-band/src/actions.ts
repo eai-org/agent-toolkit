@@ -22,7 +22,7 @@ export async function runStep($: EngineInterface, action: Action, hasConversatio
   if (answer === CLEAR_FIRST || answer === RUN_HERE) await run()
 }
 
-export const vscodeLink = (path: string): string => `vscode://file${encodeURI(path.replace(/\\/g, '/').replace(/^\/?/, '/'))}`
+export const vscodeLink = (path: string): string => `vscode://file${encodeURI(path.replace(/\\/g, '/').replace(/^\/?/, '/')).replace(/[#?]/g, encodeURIComponent)}`
 
 export async function openFile($: EngineInterface, path: string): Promise<void> {
   try {
