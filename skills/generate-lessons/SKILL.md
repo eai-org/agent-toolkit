@@ -234,7 +234,8 @@ time budget copied:
 - text outside diagrams, code, quiz questions and their answers: 150 words a minute;
 - each diagram, each quiz question: 30 seconds;
 - each term or concept it introduces: 10 seconds;
-- each line of code: 5 seconds.
+- each line of code: 5 seconds;
+- each in-browser task or real-world step: the time doing it takes.
 
 A folded `<details>` is not counted. A start page also states its short path's minutes, at the same
 rates.
@@ -249,8 +250,8 @@ wants the content: then tell them the figure. Growth the task needs stays: the r
 speeds) is never folded, and a cut never drops a command's code line or flag, a number's assumption,
 a term's in-place explanation, or what the task asks for. A cut takes out a whole fact, never words
 from a sentence that stays: easy to read wins over short, and easier wording may make a lesson
-longer. A real time the learner reports → its ratio to the stated one goes in `NOTES.md` and scales
-later estimates.
+longer. A real time the learner reports → its ratio to the lesson's unscaled count goes in
+`NOTES.md` and scales later estimates.
 
 A lesson run ends with a plain report of about 150 words, plus a line per lesson after the first,
 holding only: the command that opens the lesson (e.g. `open` on macOS), a start page's short-path
@@ -320,7 +321,9 @@ ask you to keep in mind. Refer back to it when designing lessons and when workin
 After writing, before any checker, re-read each lesson as the learner, every part included: the "In
 short" box, diagram labels and captions, code comments and outputs, folds and the quiz. Answer in
 place, in a line, each question a line leaves open, or cut the line when the task does not need it:
-the pass never grows a lesson with what the learner can do without.
+the pass never grows a lesson with what the learner can do without. A start page or reference
+document the run writes gets the same pass, by the rules that fit it; one the run only updates, on
+its changed parts.
 
 - **A name** they may not know (concept, tool, file type, annotation, flag, config key, port, a word
   of the story or course): just before or right after its first mention, in words that say what it
@@ -395,5 +398,5 @@ Done when a full pass finds nothing.
 ## Final check
 
 After the last pass: the workspace's checkers, then every rule of this skill and of the workspace's
-notes, one at a time, against the finished lesson; fix each break and recheck what the fix touches.
-Done when a full round finds none.
+notes, one at a time, against everything the Reading pass covered; fix each break and recheck what
+the fix touches. Done when a full round finds none.
