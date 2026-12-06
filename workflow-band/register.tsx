@@ -49,8 +49,9 @@ async function recordRun($: EngineInterface, skill: string, args: string): Promi
   if (!task && key !== '') return
 
   const plain: Run = { skill, args, task: task?.key ?? '', at: await $.clock.now(), session: await $.session.id(), checkout: repo.checkout }
-  const run = task ? await wf.annotate(plain, task, io) : plain
-  await $.store.set(runsKey(repo.root), addRun(await readRuns($, repo.root), run))
+  const runs = await readRuns($, repo.root)
+  const run = task ? await wf.annotate(plain, task, runs, io) : plain
+  await $.store.set(runsKey(repo.root), addRun(runs, run))
   await setUi($, (u) => ({ ...u, pinned: undefined }))
   await refresh($)
 }

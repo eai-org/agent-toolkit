@@ -11,6 +11,6 @@ export type Workflow = {
   skills: readonly string[]
   tasks: (files: FileInfo[], io: Reader) => Promise<Task[]>
   taskOf: (skill: string, args: string, tasks: Task[]) => string | undefined
-  annotate: (run: Run, task: Task, io: Reader) => Promise<Run>
+  annotate: (run: Run, task: Task, earlier: Run[], io: Reader) => Promise<Run>
   view: (task: Task, runs: Run[], io: Reader) => Promise<TaskView>
 }

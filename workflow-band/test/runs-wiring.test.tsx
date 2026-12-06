@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import type { Run } from '../src/workflow'
-import { ROOT, band } from './world'
+import { PLN, ROOT, band } from './world'
 
 const OTHER = '/r/.agents/plans/99-old/99-old.TICKET.md'
 const stored = (saved: Record<string, unknown>) => (saved['runs:/r'] ?? []) as Run[]
@@ -73,5 +73,19 @@ test('off hides the band, on brings it back', async ($, on) => {
   expect((await $.command.run({ command: 'workflow-band', args: 'on' } as never)).text).toBe('Workflow band shown.')
   expect(await ui.find({ key: 'run' })).toBeDefined()
   expect((await $.command.run({ command: 'workflow-band', args: 'x' } as never)).text).toBe('Usage: /workflow-band off|on')
+  await ui.unmount()
+})
+
+test('three groups ticked before any review: the band walks every group and each run lands on the group shown', async ($, on) => {
+  const plan = ['## Tasks', ...[1, 2, 3].flatMap((n) => [`### Group ${n} — G${n}`, `- [x] **${n}.1 T** — step`])].join('\n')
+  const { ui, saved } = await band($, on, { runs: [], files: { [PLN]: plan } })
+  const seen: [string | undefined, number | undefined][] = []
+  for (let i = 0; i < 6; i++) {
+    const label = (await ui.find({ key: 'run' }))?.text
+    await $.skill.prompt({ skill: label?.includes('self-review') ? 'self-review' : 'handover', text: 'x' } as never)
+    seen.push([label, stored(saved).at(-1)?.group])
+  }
+  expect(seen.map(([, g]) => g).sort()).toEqual([1, 1, 2, 2, 3, 3])
+  expect(await ui.find({ key: 'run' })).toBeUndefined()
   await ui.unmount()
 })

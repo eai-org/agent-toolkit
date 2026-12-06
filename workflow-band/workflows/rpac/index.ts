@@ -79,11 +79,12 @@ function perGroupStatus(groups: PlanGroup[], ran: Run[], files: number): Map<num
   return status
 }
 
-// an unticked task left behind the furthest done step comes first, else the first open step after it
+// an unticked task left behind the furthest done step comes first, else the first open step after it,
+// else a group's step left behind, so finishing every group before any review still reaches each one
 function nextStep(leaves: Row[]): Row | undefined {
   const far = leaves.map((r) => r.status).lastIndexOf('done')
-  const skipped = leaves.slice(0, far).find((r) => isTask(r) && r.status === 'todo')
-  return skipped ?? leaves.slice(far + 1).find((r) => r.status === 'todo')
+  const behind = leaves.slice(0, far).filter((r) => !step(r.key) && r.status === 'todo')
+  return behind.find(isTask) ?? leaves.slice(far + 1).find((r) => r.status === 'todo') ?? behind[0]
 }
 
 // Execute is one band item until the plan is split, then the PR being worked on with its self-review and handover
@@ -119,7 +120,7 @@ export const rpac: Workflow = {
     )?.key
   },
 
-  async annotate(run, task, io) {
+  async annotate(run, task, earlier, io) {
     const s = skillName(run.skill)
     if (s !== 'execute-plan-tasks' && s !== 'self-review' && s !== 'handover') return run
     const groups = (await groupsOf(rpacFiles(task).plan, io)) ?? []
@@ -127,8 +128,12 @@ export const rpac: Workflow = {
       const item = tokens(run.args)[1] ?? groups.flatMap((g) => g.tasks).find((t) => !t.done)?.id
       return item ? { ...run, item } : run
     }
-    const done = groups.filter(allTicked).map((g) => g.n)
-    return done.length ? { ...run, group: Math.max(...done) } : run
+    // the group the view offers this step for, else the last finished one
+    const leaves = (await rpac.view(task, earlier, io)).rows.flatMap((r) => r.rows ?? []).flatMap((g) => g.rows ?? [])
+    const key = PER_GROUP.find((p) => p.skill === s)!.key
+    const offered = groups.find((g) => leaves.some((r) => r.key === `${key}-${g.n}` && r.status === 'current'))
+    const group = (offered ?? groups.filter(allTicked).at(-1))?.n
+    return group === undefined ? run : { ...run, group }
   },
 
   async view(task, all, io) {

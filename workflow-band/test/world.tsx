@@ -66,7 +66,7 @@ export async function band($: Engine, on: On, w: World = {}) {
     const entries = w.noFolder ? undefined : tree[e.path]
     return (entries ? { value: entries.map((x) => ({ size: 1, mtimeMs: x.kind === 'file' ? 1 : 0, ...x })) } : { deny: 'missing' }) as never
   })
-  on('fs.read', ($, e) => (e.path === PLN ? { value: PLAN } : w.files?.[e.path] !== undefined ? { value: w.files[e.path] } : { deny: 'missing' }) as never)
+  on('fs.read', ($, e) => (w.files?.[e.path] !== undefined ? { value: w.files[e.path] } : e.path === PLN ? { value: PLAN } : { deny: 'missing' }) as never)
   on('command.list', ($, e) => {
     listed.push(e)
     return { value: (w.skills ?? SKILLS).map((name) => ({ name, description: '', source: 'userSettings' })) } as never

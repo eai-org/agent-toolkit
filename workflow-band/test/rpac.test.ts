@@ -149,6 +149,20 @@ test('taskOf finds the task by a checkout-relative path, only for RPAC skills', 
 test('annotate fills the task item and group', async () => {
   const io = reader({ [PLN]: PLAN })
   const task = (await rpac.tasks(SPLIT.map((s) => f(`123-x/123-x.${s}.md`)), io))[0]!
-  expect((await rpac.annotate(run({ skill: 'execute-plan-tasks', args: PLN }), task, io)).item).toBe('2.2')
-  expect((await rpac.annotate(run({ skill: 'self-review' }), task, io)).group).toBe(1)
+  expect((await rpac.annotate(run({ skill: 'execute-plan-tasks', args: PLN }), task, [], io)).item).toBe('2.2')
+  expect((await rpac.annotate(run({ skill: 'self-review' }), task, [], io)).group).toBe(1)
+})
+
+test('every group ticked before any review: each run goes to the group the view offers, and none is left open', async () => {
+  const io = reader({ [PLN]: tick('2.2', '2.3') })
+  const task = (await rpac.tasks(SPLIT.map((x) => f(`123-x/123-x.${x}.md`)), io))[0]!
+  const runs: Run[] = []
+  for (const [skill, group] of [['self-review', 2], ['handover', 2], ['self-review', 1], ['handover', 1]] as const) {
+    expect((await rpac.view(task, runs, io)).next?.skill).toBe(skill)
+    runs.push(await rpac.annotate(run({ skill }), task, runs, io))
+    expect(runs.at(-1)!.group).toBe(group)
+  }
+  const v = await rpac.view(task, runs, io)
+  expect(v.next).toBeUndefined()
+  expect(find(v.rows, 'execute')?.status).toBe('done')
 })
