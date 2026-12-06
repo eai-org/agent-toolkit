@@ -2,8 +2,6 @@ import type { EngineInterface } from 'claude-code'
 import type { Repo } from '../types'
 import type { FileInfo, Reader } from './workflow'
 
-export type { Repo } from '../types'
-
 const parent = (p: string) => p.replace(/\/+$/, '').replace(/\/[^/]*$/, '') || '/'
 
 export async function repoOf($: EngineInterface): Promise<Repo> {

@@ -3,7 +3,7 @@ import { errorText, openFile, runStep } from '../src/actions'
 import { PANE, setUi } from '../src/state'
 import { elapsed, fmtTokens, markdown, percent, totalTokens } from '../src/metrics'
 import type { CompactItem, Numbers, Shown, Tests, UiState } from '../types'
-import { ICON, TONE } from './status'
+import { ICON, TONE, isDim } from './status'
 
 type Piece = { text: string; item?: CompactItem }
 
@@ -90,17 +90,17 @@ export async function drawBand($: EngineInterface, e: RenderInput<'AbovePrompt'>
   const piece = ({ text, item }: Piece, i: number) => {
     const hover = item?.skill ? { scope: `skill-${item.key}` } : undefined
     const file = item?.file
-    if (item?.status === 'done' && file)
-      return <Button key={`item-${item.key}`} plain label={text} hover={hover} onPress={() => openFile($, file)}><Text color="success">{text}</Text></Button>
-    if (item?.status === 'stopped')
-      return <Button key={`item-${item.key}`} plain label={text} hover={hover} onPress={() => expand()}><Text color="warning">{text}</Text></Button>
+    // a done step opens its file, a stopped one the pane
+    const press = item?.status === 'done' && file ? () => openFile($, file) : item?.status === 'stopped' ? expand : undefined
+    if (item && press)
+      return <Button key={`item-${item.key}`} plain label={text} hover={hover} onPress={press}><Text color={TONE[item.status]}>{text}</Text></Button>
     // pieces 0 and 1 are the diamond and the workflow name
     return (
       <Text
         wrap="truncate-end"
         bold={i === 1}
         color={i === 0 ? 'claude' : item && TONE[item.status]}
-        dimColor={item ? item.status === 'todo' || item.status === 'unknown' : i > 1}
+        dimColor={item ? isDim(item.status) : i > 1}
         hover={hover}
       >
         {text}

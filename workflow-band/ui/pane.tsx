@@ -2,7 +2,7 @@ import type { EngineInterface, RenderElement, RenderInput } from 'claude-code'
 import { openFile, runStep } from '../src/actions'
 import { refresh, setUi } from '../src/state'
 import type { Action, Numbers, Row, Shown, UiState } from '../types'
-import { ICON, TONE } from './status'
+import { ICON, TONE, isDim } from './status'
 
 // "123-x.PLAN.md" -> "PLAN.md"
 const tail = (path: string) => path.split('/').pop()!.replace(/^[^.]*\.(?=[A-Z.-]+\.md$)/, '')
@@ -29,7 +29,7 @@ export async function drawPane($: EngineInterface, e: RenderInput<'Pane'>, s: { 
     const file = r.file
     return (
       <Box key={r.key} flexDirection="row" gap={1} paddingLeft={indent}>
-        <Text wrap="truncate-end" color={TONE[r.status]} dimColor={r.status === 'todo' || r.status === 'unknown' || r.status === 'skipped'}>
+        <Text wrap="truncate-end" color={TONE[r.status]} dimColor={isDim(r.status)}>
           {ICON[r.status]} {r.label}
         </Text>
         {file && <Button key={`file-${r.key}`} plain label={tail(file)} onPress={() => openFile($, file)} />}
@@ -47,7 +47,7 @@ export async function drawPane($: EngineInterface, e: RenderInput<'Pane'>, s: { 
       const inside = g.rows ?? []
       if (g === open) return [<Text key={g.key} wrap="truncate-end" bold color={TONE[g.status]}>{ICON[g.status]} {g.label}</Text>, ...inside.map((t) => line(t, 2))]
       const { done, total } = tally(inside)
-      return [<Text key={g.key} wrap="truncate-end" color={TONE[g.status]} dimColor={g.status === 'todo'}>{ICON[g.status]} {g.label} {done}/{total}</Text>]
+      return [<Text key={g.key} wrap="truncate-end" color={TONE[g.status]} dimColor={isDim(g.status)}>{ICON[g.status]} {g.label} {done}/{total}</Text>]
     })
   }
 

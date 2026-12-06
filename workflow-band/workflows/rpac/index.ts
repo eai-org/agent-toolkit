@@ -26,7 +26,7 @@ const STEPS: Step[] = [
   { key: 'manual-test', label: 'Manual test', skill: 'create-manual-test-instructions', kind: 'extra', file: 'manualTest', arg: 'requirements' },
 ]
 
-const SKILLS = ['fetch-ticket', 'refine-ticket', 'create-implementation-plan', 'create-manual-test-instructions', 'split-plan-tasks', 'execute-plan-tasks', 'self-review', 'handover']
+const SKILLS = STEPS.map((s) => s.skill)
 const TICKET_ID = /^([A-Z][A-Z0-9]*-\d+|\d+)(?=-|$)/
 
 const PER_GROUP = STEPS.filter((s) => s.perGroup)
@@ -132,7 +132,7 @@ export const rpac: Workflow = {
   },
 
   async view(task, all, io) {
-    const f: RpacFiles = rpacFiles(task)
+    const f = rpacFiles(task)
     const groups = await groupsOf(f.plan, io)
     const runs = all.filter((r) => r.task === task.key)
     const runsOf = (skill: string) => runs.filter((r) => skillName(r.skill) === skill)

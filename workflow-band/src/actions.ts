@@ -5,15 +5,15 @@ export const CLEAR_FIRST = 'Clear first, then run (Recommended)', RUN_HERE = 'Ru
 
 export const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
+export function logFailure($: EngineInterface, what: string, err: unknown) {
+  return $.ui.log(`workflow-band: ${what} failed: ${errorText(err)}`, { to: 'debug' })
+}
+
 export const nameIn = (names: string[], skill: string): string | undefined =>
   names.find((n) => n === skill) ?? names.find((n) => n.endsWith(`:${skill}`))
 
-export async function commandName($: EngineInterface, skill: string): Promise<string | undefined> {
-  return nameIn((await $.command.list()).map((c) => c.name), skill)
-}
-
 export async function runStep($: EngineInterface, action: Action, hasConversation: boolean): Promise<void> {
-  const name = await commandName($, action.skill)
+  const name = nameIn((await $.command.list()).map((c) => c.name), action.skill)
   if (!name) return $.ui.toast(`${action.skill} isn't installed`)
   const run = () => $.command.run({ command: name, args: action.args })
   if (!hasConversation) return void (await run())

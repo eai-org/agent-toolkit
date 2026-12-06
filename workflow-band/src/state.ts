@@ -1,20 +1,17 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
-import { errorText, nameIn } from './actions'
+import { logFailure, nameIn } from './actions'
 import { readFolders, rootsFor } from './config'
-import { NO_TOKENS, type Numbers } from './metrics'
+import { EMPTY } from './numbers'
 import { newest, pickTask } from './pick'
 import { listFiles, reader, repoOf } from './repo'
 import { readRuns } from './runs'
 import type { Run } from './workflow'
-import type { Shown, UiState } from '../types'
+import type { Numbers, Shown, UiState } from '../types'
 import { WORKFLOWS } from '../workflows'
 
 export const PANE = 'workflow'
 
-// what /clear starts over
-export const TASK = { spent: 0, turns: 0, talking: false, turnCosts: [], tokens: NO_TOKENS, busyMs: 0, reused: [], created: [], removed: [], openCallers: [], tests: { state: 'none' as const } }
-const EMPTY: Numbers = { ...TASK, cost: 0, project: '', session: '' }
 const UI: UiState = { paneOpen: false, picking: false, hidden: false }
 
 export const numbers = atom({ plugin: 'agent-toolkit', key: 'numbers' } as const, EMPTY, { shape: 'numbers-2' })
@@ -25,7 +22,7 @@ export const ui = atom({ plugin: 'agent-toolkit', key: 'ui' } as const, UI, { sh
 async function findShown($: EngineInterface): Promise<Shown | null> {
   const repo = await repoOf($)
   const runs = await readRuns($, repo.root)
-  const where = { session: await $.session.id(), checkout: repo.checkout, pinned: (await read($, ui)).pinned }
+  const where = { session: await $.session.id(), checkout: repo.checkout, pinned: (await readUi($)).pinned }
   const io = reader($)
   const folders = await readFolders($, repo)
   for (const wf of WORKFLOWS) {
@@ -48,7 +45,7 @@ export async function refresh($: EngineInterface): Promise<void> {
     const found = await findShown($)
     await update($, shown, () => found)
   } catch (err) {
-    $.ui.log(`workflow-band: refresh failed: ${errorText(err)}`, { to: 'debug' })
+    logFailure($, 'refresh', err)
     await update($, shown, () => null).catch(() => undefined)
   }
 }
@@ -74,5 +71,5 @@ export function readUi($: EngineInterface): Promise<UiState> {
 // the pane flag outlives a reload or /clear, the pane itself may not
 export async function syncPane($: EngineInterface): Promise<void> {
   const open = await $.ui.panes().then((panes) => panes.some((p) => p.id === PANE && p.isShown), () => false)
-  await update($, ui, (u) => ({ ...u, paneOpen: open }))
+  await setUi($, (u) => ({ ...u, paneOpen: open }))
 }

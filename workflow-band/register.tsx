@@ -1,44 +1,20 @@
 import type { EngineInterface, Register } from 'claude-code'
-import {
-  GREP_DEFS,
-  addTokens,
-  addedLines,
-  callsIn,
-  defsIn,
-  hits,
-  inProject,
-  isCode,
-  isSource,
-  isTestCommand,
-  parseDefs,
-  testCounts,
-  type Tests,
-} from './src/metrics'
-import { errorText } from './src/actions'
+import { cleared, edited, inProject, isTestCommand, openCallers, scanDefs, started, testRan, tokensUsed, turnEnded, type Defs } from './src/numbers'
+import { logFailure } from './src/actions'
 import { endRuns, addRun, argsOf, readRuns, runsKey, skillName } from './src/runs'
 import { readFolders, rootsFor } from './src/config'
 import { listFiles, reader, repoOf } from './src/repo'
 import type { Run } from './src/workflow'
 import { WORKFLOWS } from './workflows'
-import { PANE, TASK, readNumbers, readShown, readUi, refresh, setNumbers, setUi, syncPane } from './src/state'
+import { PANE, readNumbers, readShown, readUi, refresh, setNumbers, setUi, syncPane } from './src/state'
 import { drawBand } from './ui/band'
 import { drawPane } from './ui/pane'
 
-// name -> "file:line"
-type Defs = Map<string, string>
-
-const union = (a: string[], b: string[]) => [...new Set([...a, ...b])]
 const base = (path: string) => path.replace(/\/+$/, '').split('/').pop() ?? path
 const passOn = <E, R>(_$: unknown, e: E, next: (e: E) => R): R => next(e)
 
-const gitGrep = ($: EngineInterface, ...args: string[]) =>
-  $.process.run(['git', 'grep', '--untracked', ...args]).catch(() => undefined)
-
 const projectRoot = async ($: EngineInterface) =>
   (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
-
-const logFailure = ($: EngineInterface, what: string, err: unknown) =>
-  $.ui.log(`workflow-band: ${what} failed: ${errorText(err)}`, { to: 'debug' })
 
 const drawState = async ($: EngineInterface) => ({
   numbers: await readNumbers($),
@@ -46,24 +22,15 @@ const drawState = async ($: EngineInterface) => ({
   ui: await readUi($),
 })
 
-// returns the definitions that exist now: what new code can reuse
-// a resumed conversation brings its turns along, a cleared one counts from 0 (its turns() reads 1)
 async function start($: EngineInterface, resumed: boolean): Promise<Defs> {
-  const grep = await gitGrep($, '-nE', GREP_DEFS)
+  const known = await scanDefs($)
   const project = base(await projectRoot($))
   const session = await $.session.id()
-  // the cost so far is the baseline for the next turn's own cost
   const usage = await $.session.usage().catch(() => undefined)
+  // a cleared conversation's turns() reads 1
   const turns = resumed ? await $.session.turns().catch(() => undefined) : undefined
-  await setNumbers($, (n) => ({
-    ...n,
-    project,
-    session,
-    cost: usage?.cost?.usd ?? n.cost,
-    turns: turns ?? n.turns,
-    talking: n.talking || (turns ?? 0) > 0,
-  }))
-  return grep?.exitCode === 0 ? parseDefs(grep.stdout) : new Map()
+  await setNumbers($, (n) => started(n, { project, session, cost: usage?.cost?.usd, turns }))
+  return known
 }
 
 async function recordRun($: EngineInterface, skill: string, args: string): Promise<void> {
@@ -98,39 +65,6 @@ async function endSessionRuns($: EngineInterface): Promise<void> {
 async function isPlanningFile($: EngineInterface, file: string): Promise<boolean> {
   const folders = await readFolders($, await repoOf($))
   return WORKFLOWS.some((w) => rootsFor(w, folders).some((root) => file.includes(`/${root}/`)))
-}
-
-async function trackEdit($: EngineInterface, file: string, before: string, after: string, known: Defs): Promise<void> {
-  const oldDefs = defsIn(file, before)
-  const newDefs = defsIn(file, after)
-  const created = isSource(file) ? newDefs.filter((d) => !oldDefs.includes(d)) : []
-  const removed = oldDefs.filter((d) => !newDefs.includes(d))
-  const reused = isSource(file) ? callsIn(addedLines(before, after), known, newDefs) : []
-
-  await setNumbers($, (n) => ({
-    ...n,
-    reused: union(n.reused, reused),
-    created: union(n.created, created),
-    removed: union(n.removed, removed),
-    tests: isCode(file) && n.tests.state !== 'none' ? { ...n.tests, state: 'stale' } : n.tests,
-  }))
-}
-
-// a removed or renamed definition that isn't defined again but still called somewhere
-// shortcut: name match with git grep, so a same-named call in another module counts too
-async function openCallers($: EngineInterface, removed: string[]): Promise<{ removed: string[]; openCallers: string[] }> {
-  const stillRemoved: string[] = []
-  const callers: string[] = []
-  for (const name of removed) {
-    const rows = hits((await gitGrep($, '-nw', '-e', name))?.stdout ?? '')
-    if (rows.some((r) => defsIn(r.file, r.text.trimStart()).includes(name))) continue
-    const call = new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}\\s*\\(`)
-    const refs = rows.filter((r) => call.test(r.text)).map((r) => `${r.file}:${r.line}`)
-    if (refs.length === 0) continue
-    stillRemoved.push(name)
-    callers.push(...refs)
-  }
-  return { removed: stillRemoved, openCallers: callers }
 }
 
 export const register: Register = (on) => {
@@ -186,20 +120,16 @@ export const register: Register = (on) => {
     return result
   }).catch(passOn)
 
-  // the cost baseline stays
   on('session.end', async ($, e, next) => {
     await endSessionRuns($).catch((err) => logFailure($, 'ending runs', err))
-    if (e.reason === 'clear') await setNumbers($, (n) => ({ ...n, ...TASK }))
+    if (e.reason === 'clear') await setNumbers($, cleared)
     return next(e)
   }).catch(passOn)
 
   on('tool.call', async ($, e, next) => {
     if (e.tool === 'Bash') {
       const ran = await next(e)
-      if (ran.deny === undefined && isTestCommand(e.command)) {
-        const tests: Tests = { state: ran.isError ? 'fail' : 'pass', ...testCounts(ran.text ?? '') }
-        await setNumbers($, (n) => ({ ...n, tests }))
-      }
+      if (ran.deny === undefined && isTestCommand(e.command)) await setNumbers($, (n) => testRan(n, ran.isError, ran.text ?? ''))
       return ran
     }
 
@@ -215,7 +145,7 @@ export const register: Register = (on) => {
     const ran = await next(e)
     if (ran.deny !== undefined || ran.isError) return ran
     if (planning) await refresh($)
-    if (tracked) await trackEdit($, file, before, after, known)
+    if (tracked) await setNumbers($, (n) => edited(n, file, before, after, known))
     return ran
   }).catch(passOn)
 
@@ -223,28 +153,14 @@ export const register: Register = (on) => {
     const used = e.usage
     if (e.agentId !== undefined) {
       // a subagent's cost is already in the session cost the main turn reads, its tokens aren't
-      if (used) await setNumbers($, (n) => ({ ...n, tokens: addTokens(n.tokens, used) }))
+      if (used) await setNumbers($, (n) => tokensUsed(n, used))
       return next(e)
     }
 
     const usage = await $.session.usage()
     const callers = await openCallers($, (await readNumbers($)).removed)
 
-    await setNumbers($, (n) => {
-      const cost = usage.cost?.usd ?? n.cost
-      // a cost below the baseline means the engine started its ledger over
-      const turn = cost >= n.cost ? cost - n.cost : cost
-      return {
-        ...n,
-        ...callers,
-        cost,
-        spent: usage.cost?.usd ?? n.spent + turn,
-        turns: n.turns + 1,
-        turnCosts: [...n.turnCosts, turn].slice(-20),
-        tokens: used ? addTokens(n.tokens, used) : n.tokens,
-        busyMs: n.busyMs + e.durationMs,
-      }
-    })
+    await setNumbers($, (n) => turnEnded(n, { cost: usage.cost?.usd, used, durationMs: e.durationMs, callers }))
     await refresh($)
     return next(e)
   }).catch(passOn)
