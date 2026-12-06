@@ -40,6 +40,7 @@ Write one when any of these is true, going by what the learner says or reports i
 ### What does _not_ qualify
 
 - Material that was merely covered. Coverage is not learning: wait for evidence.
-- Anything the glossary page already defines as a term. Do not duplicate it.
+- A definition the glossary page already holds: do not duplicate it. The numbered cases above still
+  apply to a term in the glossary.
 - Session-by-session activity logs. Learning records are not a journal: they hold decision-grade
   insights.

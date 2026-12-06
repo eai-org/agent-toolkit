@@ -28,9 +28,12 @@ skill, as on quiz answers of equal length, this skill's rule wins.
 
 ## Teaching workspace
 
-Treat the current directory as a teaching workspace. Workspace paths (`./lessons/` and the rest)
-resolve from the directory this skill was run in; only the links in this file resolve from this
-skill's folder. The state of the learning lives in these files:
+The teaching workspace is the directory the project's docs or the learner name, else the current
+one. It lacks `MISSION.md` but holds another file or folder of the list below → ask the learner once
+whether it is the teaching workspace, before reading those as teaching state or writing there; no →
+write nothing there and use the directory they name. Workspace paths (`./lessons/` and the rest)
+resolve from the workspace; only the links in this file resolve from this skill's folder. The state
+of the learning lives in these files:
 
 - `MISSION.md`: the _reason_ the learner is interested in the topic, which grounds all teaching. Use
   the format in [mission-format.md](mission-format.md).
@@ -94,8 +97,15 @@ included.
 
 The learner may name the exact thing they want to learn, also in the request that starts the run,
 and the lesson then teaches it: its first step when it is too big for one lesson. Otherwise work
-out their zone of proximal development: read their learning records, work out from the mission the
-right thing to teach, and teach the most relevant thing that fits the zone.
+out their zone of proximal development: ask how the lessons not yet reported on went, read their
+learning records, work out from the mission the right thing to teach, and teach the most relevant
+thing that fits the zone.
+
+Not yet reported on: the lessons after the one `NOTES.md` says the learner has reported up to (no
+such note: every lesson); no such lesson → no question. One question covers them all: what the
+lessons' own feedback showed (quiz results, what was hard). The answer weighs in the choice, and
+what qualifies in it becomes learning records. Any report on lessons, asked for or not, with a
+record or without → set that note.
 
 ## Knowledge
 
@@ -193,10 +203,14 @@ request for easier or quicker lessons is met with the rules below.
   `-Dtest=OrderServiceTest`" → `mvn test -Dtest=OrderServiceTest`). Every code block follows a
   sentence that says what it shows.
 - **Start page.** Three or more lessons on one topic, planned ones counted, get one, written with
-  the first, read first and linked from each: the topic on one page (its own "In short" box, one
-  diagram, a table from each problem to its answer and lesson), the learner's real-world steps
+  the first (a topic that reaches three only in a later run: in that run, which adds the link to its
+  earlier lessons), read first and linked from each: the topic on one page (its own "In short" box,
+  one diagram, a table from each problem to its answer and lesson), the learner's real-world steps
   mapped to lessons (one not written yet: named, no link), and the short path: this page, then each
-  lesson's "In short" box and diagrams.
+  lesson's "In short" box and diagrams. Its file is `./lessons/0000-<dash-case-topic>.html`, unless
+  it already exists at another path or the workspace's notes name one. A run that adds or rewrites a
+  lesson of the topic leaves the page current: the lesson's link, the table, the steps, the short
+  path's minutes.
 
 ## Diagrams
 
@@ -217,13 +231,17 @@ sequence, a comparison. Never a decorative one.
 Each lesson states its minutes, counted from the finished lesson, rounded up, never the workspace's
 time budget copied:
 
-- text outside diagrams and code: 150 words a minute;
+- text outside diagrams, code, quiz questions and their answers: 150 words a minute;
 - each diagram, each quiz question: 30 seconds;
 - each term or concept it introduces: 10 seconds;
 - each line of code: 5 seconds.
 
 A folded `<details>` is not counted. A start page also states its short path's minutes, at the same
 rates.
+
+A budget is a time limit the learner stated, in the conversation or the workspace's files
+(`NOTES.md`, the Constraints of `MISSION.md`), never one you make up; none stated → nothing is over
+budget.
 
 Size a short budget at the outline: diagrams and quiz questions cost 30 seconds whatever their text.
 Over budget → fold side content, then cut side facts and repeats, then split, unless the learner
@@ -309,7 +327,8 @@ the pass never grows a lesson with what the learner can do without.
   is, never only an example of it ("an SLO: 95 in 100 requests under 500 ms"), a terms list or a
   link, however short the lesson; one an earlier lesson of the workspace taught and they may have
   forgotten (a tool made for the course, a term met once), one clause on what it does, never only
-  its command ("the launcher (`./start.sh`)"); an everyday word of the field (gateway), none. For a
+  its command ("the launcher (`./start.sh`)"); a word the workspace or the conversation shows they
+  already use (gateway, in their mission), none: common in the field alone is not enough. For a
   tool, whether public or made for the course; a flag or abbreviation, its letters, not only its
   effect (`-pl`: project list); a misleading name, or one they may take for a nearby idea (a bucket
   for a percentile), what it is not; from a stack they know, the closest counterpart and where it
