@@ -73,6 +73,10 @@ names the ref it used; `base unknown` means set the override. Both scripts judge
 its LF form. `test/compact-skill-creator/run.sh` is their harness: a behaviour change to either
 script adds or extends a fixture there in the same change.
 
+`test/cheap-model-test/` tests one skill or rule on a cheaper model and reports where it fails
+([CHEAP-MODEL-TEST.md](../test/cheap-model-test/CHEAP-MODEL-TEST.md)); running it after an edit is
+optional and costs tokens.
+
 ## Install scripts
 
 An option whose value is stored in a file rejects it before storing when it is empty, starts with
