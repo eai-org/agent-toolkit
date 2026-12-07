@@ -40,8 +40,7 @@ of the learning lives in these files:
 - `RESOURCES.md`: resources to explore, to ground the teaching in contextual knowledge or to acquire
   knowledge. Use the format in [resources-format.md](resources-format.md).
 - `./learning-records/*.md`: what the learner has learned: non-obvious lessons and key insights that
-  may need revising later or that drive future sessions. Named `0001-<dash-case-name>.md`, the
-  number rising by one each time. Use the format in
+  may need revising later or that drive future sessions. Use the format in
   [learning-record-format.md](learning-record-format.md).
 - `./lessons/*.html`: the lessons, the primary unit of teaching.
 - `./reference/*.html`: reference documents.
@@ -165,6 +164,9 @@ possible.
 Ease comes from what each sentence asks of the reader, never from cutting what the learner needs: a
 request for easier or quicker lessons is met with the rules below.
 
+**The task**, here and below, is the exercise or assignment the lesson prepares the learner for,
+named by them or the workspace's files; none → the skill the lesson is designed around (Knowledge).
+
 - **Explained, or left out.** What a lesson mentions, it explains well enough for the learner to
   explain it to someone else; what needs more room than the lesson has is left out, never half said.
   A thing is explained by the job it does and one real result ("Actuator: a library of Spring Boot.
@@ -263,7 +265,7 @@ work went: only when asked.
 ## Assets
 
 Lessons are built from reusable **components** in `./assets/`: stylesheets, quiz widgets,
-simulators, diagram helpers, anything else a second lesson could reuse.
+simulators, anything else a second lesson could reuse.
 
 Reuse is the default, not the exception. Before authoring a lesson, read `./assets/` and build from
 the components already there. Something new and reusable is written as a component in `./assets/`

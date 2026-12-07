@@ -21,6 +21,8 @@ track the commit SHA, so every push is an update. Ignore the missing-version war
 Steps that spend tokens at run time (searches, file reads, subagents, extra passes) fire only where
 needed and stay bounded; anything broader needs the user's explicit request.
 
+generate-lessons leaves its Reading pass and Final check uncapped on purpose: do not add a cap.
+
 A skill that delegates mechanical work to a subagent (a fetch, a format check) says a cheaper model
 capable of it is enough when the harness offers one, never naming a model nor requiring the switch.
 

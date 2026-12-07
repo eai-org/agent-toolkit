@@ -1,7 +1,7 @@
 # Learning record format
 
-Learning records live in `./learning-records/`, numbered in sequence: `0001-slug.md`,
-`0002-slug.md`. Create the folder only when the first record is written.
+Learning records live in `./learning-records/` as `0001-<dash-case-name>.md`, numbered in sequence:
+the highest existing number plus one. Create the folder only when the first record is written.
 
 They are the teaching counterpart of ADRs: they hold non-obvious lessons, key insights and stated
 prior knowledge that steer future sessions. The zone of proximal development is worked out from
@@ -19,10 +19,6 @@ That is the whole format: a record can be a single paragraph. Its value is in re
 is now known and _why_ it changes what to teach next, not in filled-out sections.
 
 A record that turns out wrong is corrected in place.
-
-## Numbering
-
-Scan `./learning-records/` for the highest existing number and add one.
 
 ## When to write a learning record
 
