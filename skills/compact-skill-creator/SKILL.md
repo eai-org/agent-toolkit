@@ -159,9 +159,9 @@ disclosed doc).
      Reword until all hold.
    - Body consistent with itself? Every "never" and every new rule checked against each step,
      source and bundled script it binds; every advertised input type handled by each step that
-     touches it, every kind of file the skill writes covered by its checks (a check fitting only
-     one fails the rest); every write surfaced where its reader looks — when a later phase reads
-     only a document derived from the edited one, the addition reaches that one too.
+     touches it, and every kind of file the skill writes by each check over its output (a check
+     fitting only one fails the rest); every write surfaced where its reader looks — when a later
+     phase reads only a document derived from the edited one, the addition reaches that one too.
    - Spawns a subagent, reviewer or fork? Its brief and its return are defined: what it receives,
      what it reports back (paths written, verdicts, blockers, edits made, what it did not check),
      and that it hands nothing off itself. It, or a check, reads a not-yet-applied draft laid out
