@@ -84,6 +84,8 @@ def passing(results):
     """'x of y tasks pass' for one test run, naming the tasks that were not tested."""
     if results is None:
         return "not tested"
+    if not (results.get("bar") or {}).get("applied", True):
+        return "the bar could not be applied"
     passed, untested = 0, []
     for task in results["tasks"]:
         thrown_out = (task["result"] in FAILED
@@ -195,10 +197,18 @@ def report(prefix):
     out += ["", "## Usage window", ""]
     ordered = sorted(runs.values(), key=lambda results: results["started"])
     first, last = {}, {}
+
+    def at(reading):
+        return reading.get("at") or ""
+
+    # runs overlap, so the reading's own time decides, not the order the runs started in
     for results in ordered:
         for window, reading in (results["usage_window"].get("first") or {}).items():
-            first.setdefault(window, reading)
-        last.update(results["usage_window"].get("last") or {})
+            if window not in first or at(reading) < at(first[window]):
+                first[window] = reading
+        for window, reading in (results["usage_window"].get("last") or {}).items():
+            if window not in last or at(reading) >= at(last[window]):
+                last[window] = reading
     if not first and not last:
         out.append("Not reported.")
     else:
@@ -207,7 +217,7 @@ def report(prefix):
                 return "not reported"
             return "%d%%" % round(reading["utilization"] * 100)
 
-        out += ["| Window | At the first test run | At the last test run |", "| --- | --- | --- |"]
+        out += ["| Window | Earliest reading | Latest reading |", "| --- | --- | --- |"]
         for window in sorted(set(first) | set(last)):
             out.append("| %s | %s | %s |" % (window, used(first.get(window)),
                                              used(last.get(window))))

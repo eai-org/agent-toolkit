@@ -35,6 +35,7 @@ import tempfile
 import threading
 import time
 import traceback
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KINDS = ("real-task", "played-user", "walk-through")
@@ -42,6 +43,7 @@ ROLES = ("cheap", "strong", "helper")
 FAILED = ("failure", "fails-on-strong-too")
 FIGURES = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens",
            "costUSD")
+KEPT_ENV = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN")
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LOG_DIR_RE = re.compile(r"^(tasks|baseline(-failed[0-9]+)?)$")
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
@@ -399,7 +401,13 @@ def read_instructions(path):
 # ---------------------------------------------------------------- one headless call
 
 
-def build_command(cfg, role, effort, kind, meta, schema, prompt):
+def child_env(environ):
+    """The environment of a headless call: the login stays, the session's own state goes."""
+    return {name: value for name, value in environ.items()
+            if name in KEPT_ENV or not (name.startswith("CLAUDE") or name == "AI_AGENT")}
+
+
+def build_command(cfg, role, effort, kind, meta, schema):
     log = shlex.quote(os.path.join(meta, "instructions.jsonl"))
     hook = {"type": "command", "command": "cat >> %s; echo >> %s" % (log, log)}
     settings = {"hooks": {"InstructionsLoaded": [{"hooks": [hook]}]}, "autoMemoryEnabled": False}
@@ -413,23 +421,20 @@ def build_command(cfg, role, effort, kind, meta, schema, prompt):
         "--no-session-persistence",
         "--max-budget-usd", str(cfg["bounds"]["budget_usd"][role]),
         "--output-format", "stream-json", "--verbose",
+        "--input-format", "stream-json",
     ]
     if schema:
         cmd += ["--json-schema", json.dumps(schema)]
-    if prompt is None:
-        cmd += ["--input-format", "stream-json"]
-    else:
-        cmd.append(prompt)
     return cmd
 
 
 class Call:
-    """One headless process. Without a prompt it takes user messages on stdin, one per send()."""
+    """One headless process. It takes user messages on stdin, one per send()."""
 
-    def __init__(self, ctx, role, effort, kind, folder, schema=None, prompt=None):
+    def __init__(self, ctx, role, effort, kind, folder, schema=None):
         self.role = role
         self.records, self.results, self.dead = [], [], []
-        self.sent = 0 if prompt is None else 1
+        self.sent = 0
         self.timeout = ctx.cfg["bounds"]["timeout_seconds"]
         self.deadline = time.monotonic() + self.timeout
         self.lines = queue.Queue()
@@ -437,13 +442,11 @@ class Call:
         self.stderr_path = os.path.join(folder.meta, "stderr.txt")
         self.stream = open(os.path.join(folder.meta, "stream.jsonl"), "w", encoding="utf-8")
         self.stderr = open(self.stderr_path, "wb")
-        cmd = build_command(ctx.cfg, role, effort, kind, folder.meta, schema, prompt)
-        env = {name: value for name, value in os.environ.items()
-               if not name.startswith("CLAUDE") and name != "AI_AGENT"}
+        cmd = build_command(ctx.cfg, role, effort, kind, folder.meta, schema)
         try:
             self.proc = subprocess.Popen(
-                cmd, cwd=folder.work, env=env, stdout=subprocess.PIPE, stderr=self.stderr,
-                stdin=subprocess.PIPE if prompt is None else subprocess.DEVNULL,
+                cmd, cwd=folder.work, env=child_env(os.environ), stdout=subprocess.PIPE,
+                stderr=self.stderr, stdin=subprocess.PIPE,
                 text=True, encoding="utf-8", errors="replace", start_new_session=True)
         except OSError as err:
             self.dead.append("could not start %s: %s" % (cmd[0], err))
@@ -483,18 +486,20 @@ class Call:
             self.results.append(record)
         return record
 
+    def _write(self, line):
+        with contextlib.suppress(OSError, ValueError):
+            self.proc.stdin.write(line)
+            self.proc.stdin.flush()
+
     def send(self, text):
         """Sends one user message and reads to its result line. None when the call is dead."""
         if self.dead:
             return None
         self.sent += 1
         message = {"type": "user", "message": {"role": "user", "content": text}}
-        try:
-            self.proc.stdin.write(json.dumps(message) + "\n")
-            self.proc.stdin.flush()
-        except (OSError, ValueError):
-            self._die("could not send a user message: the process had ended")
-            return None
+        # from a thread: a child that stops reading a long message must still hit the time limit
+        threading.Thread(target=self._write, args=(json.dumps(message) + "\n",),
+                         daemon=True).start()
         return self.read_turn()
 
     def read_turn(self):
@@ -526,9 +531,8 @@ class Call:
             self.stream.close()
             self.stderr.close()
             return
-        if self.proc.stdin:
-            with contextlib.suppress(OSError, ValueError):
-                self.proc.stdin.close()
+        with contextlib.suppress(OSError, ValueError):
+            self.proc.stdin.close()
         while not self.eof:
             wait = 30 if self.killed else max(0.0, self.deadline - time.monotonic())
             try:
@@ -710,7 +714,8 @@ def check_startup(records, instructions, tool_set, work=None, put_skills=(), exp
 
 def installed_skill_names(root):
     names = set()
-    for folder in (os.path.expanduser("~/.claude/skills"), os.path.join(root, "skills")):
+    config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    for folder in (os.path.join(config, "skills"), os.path.join(root, "skills")):
         if os.path.isdir(folder):
             names.update(os.listdir(folder))
     return names
@@ -753,8 +758,12 @@ class Meter:
                                    "utilization": state.get("utilization"),
                                    "status": state.get("status"),
                                    "resetsAt": state.get("resetsAt")}
-                        self.first.setdefault(window, reading)
-                        self.last[window] = reading
+                        # calls end in any order, so the reading's own time decides
+                        at = reading["at"] or ""
+                        if window not in self.first or at < (self.first[window]["at"] or ""):
+                            self.first[window] = reading
+                        if window not in self.last or at >= (self.last[window]["at"] or ""):
+                            self.last[window] = reading
                 elif (kind == "system" and record.get("subtype") == "init"
                       and call.role == "cheap"
                       and record.get("per_turn_effort_active") is False):
@@ -795,9 +804,8 @@ def helper_call(ctx, run, dest, prompt, schema=None):
     """
     folder = Folder()
     try:
-        call = Call(ctx, "helper", ctx.cfg["helper"]["effort"], "helper", folder,
-                    schema=schema, prompt=prompt)
-        call.read_turn()
+        call = Call(ctx, "helper", ctx.cfg["helper"]["effort"], "helper", folder, schema=schema)
+        call.send(prompt)
         call.finish()
         summary, reasons = check_startup(
             call.records, folder.instructions(), ctx.cfg["tools"]["helper"], work=folder.work,
@@ -932,8 +940,9 @@ def build_transcript(task, skill, records, sent, replies, ended, run_dir):
         out.append("")
     for rel in changed:
         state = "changed fixture file" if rel in before else "new file"
+        # whole: the verdict agent has no other view of the file
         out += ["### `%s` (%s)" % (rel, state), "",
-                fenced(cut(read_text(os.path.join(snapshot, rel)), 20000)), ""]
+                fenced(read_text(os.path.join(snapshot, rel))), ""]
     if not after and not before:
         out += ["No files.", ""]
     text = "\n".join(out)
@@ -1167,6 +1176,11 @@ def do_run(args, runs_root=None):
         if (old["target"]["name"], old["target"]["type"]) != (target.name, target.type):
             raise SetupError("the baseline run tested the %s %s, not this target"
                              % (old["target"]["type"], old["target"]["name"]))
+        for key in ("cheap", "helper", "tools"):
+            if old["config"].get(key) != cfg[key]:
+                raise SetupError("config.json differs from the baseline run's in `%s`: a "
+                                 "recheck compares only runs made with the same models, effort "
+                                 "levels and tool sets" % key)
         earlier = {entry["id"]: entry for entry in old["tasks"]}
     elif args.baseline_run:
         raise SetupError("--baseline-run goes only with --mode recheck")
@@ -1197,6 +1211,12 @@ def do_run(args, runs_root=None):
     ctx = Ctx(cfg, target, log, args.mode)
     started = datetime.datetime.now().isoformat(timespec="seconds")
     baseline = run_baseline(ctx)
+    if earlier is not None and baseline["status"] == "pass":
+        now, then = sorted(ctx.meter.role_models["cheap"]), old["models"]["cheap"]
+        if now != then:
+            baseline = dict(baseline, status="void", reasons=[
+                "the cheap role now runs on %s, and the ladder run tested %s"
+                % (", ".join(now) or "no model", ", ".join(then) or "no model")])
 
     def run_task(task):
         entry = {"id": task.id, "kind": task.kind, "target": task.target, "files": task.files,
@@ -1565,8 +1585,7 @@ if os.path.isdir(put):
 if mode == "leak-skill":
     skills.append("demo")
 model = "stub-" + opt("--model")
-streamed = opt("--input-format") == "stream-json"
-plays_user = not streamed and not schema
+plays_user = not tools and not schema
 
 
 def emit(record):
@@ -1599,14 +1618,11 @@ def turn(n):
     emit(result)
 
 
-if streamed:
-    n = 0
-    for line in sys.stdin:
-        if line.strip():
-            n += 1
-            turn(n)
-else:
-    turn(1)
+n = 0
+for line in sys.stdin:
+    if line.strip():
+        n += 1
+        turn(n)
 '''
 
 
@@ -1665,6 +1681,24 @@ def selfcheck():
         got = sorted({code for code, _ in reasons})
         check("startup check, %s: %s" % (name, ", ".join(want) or "not void"), got == want)
 
+    kept = child_env({"CLAUDE_CONFIG_DIR": "a", "CLAUDE_CODE_OAUTH_TOKEN": "b", "CLAUDECODE": "1",
+                      "CLAUDE_EFFORT": "low", "AI_AGENT": "x", "PATH": "p"})
+    check("the environment of a call: the login stays, the session's state goes",
+          sorted(kept) == ["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "PATH"])
+
+    def reading(at, used):
+        info = {"unifiedWindows": {"seven_day": {"utilization": used}}}
+        event = {"type": "rate_limit_event", "written_at": at, "rate_limit_info": info}
+        return types.SimpleNamespace(role="helper", results=[], sent=0, records=[event])
+
+    meter = Meter()
+    for at, used in (("2026-01-01T10:00:05.000Z", 0.3), ("2026-01-01T10:00:01.000Z", 0.1),
+                     ("2026-01-01T10:00:03.000Z", 0.2)):
+        meter.add(reading(at, used))
+    check("usage readings of calls that ended out of order: first and last by their time",
+          meter.first["seven_day"]["utilization"] == 0.1
+          and meter.last["seven_day"]["utilization"] == 0.3)
+
     cfg = load_config()
     tries = 1 + cfg["bounds"]["retries"]
     tmp = tempfile.mkdtemp(prefix="cmt-selfcheck-")
@@ -1690,6 +1724,14 @@ def selfcheck():
         write_text(os.path.join(tmp, "played-once", "one", "task.json"), json.dumps(spec))
         os.environ.update(CMT_CLAUDE=launcher, CMT_STUB_QUEUE=os.path.join(tmp, "queue"),
                           CMT_STUB_COUNT=os.path.join(tmp, "count"))
+
+        task = Task(os.path.join(tmp, "tasks", "one"), Target(skill),
+                    cfg["bounds"]["max_turns_cap"])
+        long_text = "word " * 6000
+        write_text(os.path.join(tmp, "shown", "files", "long.md"), long_text)
+        shown = build_transcript(task, "demo", [], [task.prompt], [], "single",
+                                 os.path.join(tmp, "shown"))
+        check("a new file of 30,000 characters: whole in the transcript", long_text in shown)
 
         def run(verdicts, *more, mode="ok", tasks="tasks"):
             write_text(os.environ["CMT_STUB_QUEUE"], "".join(v + "\n" for v in verdicts))
@@ -1757,6 +1799,24 @@ def selfcheck():
               code == 0 and entry["result"] == "not-tested" and not labels)
         code, log, _, _, _ = again(fixed, [])
         check("recheck against the log of a recheck run: exit 2", code == 2 and log is None)
+
+        def changed(name, change):
+            copy = os.path.join(tmp, name)
+            shutil.copytree(failure, copy)
+            results = read_json(os.path.join(copy, "results.json"), "")
+            change(results)
+            write_json(os.path.join(copy, "results.json"), results)
+            return copy
+
+        code, log, _, _, _ = again(
+            changed("other-config", lambda r: r["config"]["cheap"].update(effort="other")), [])
+        check("recheck against a ladder run made with another config: exit 2",
+              code == 2 and log is None)
+        code, _, results, entry, labels = again(
+            changed("other-model", lambda r: r["models"].update(cheap=["stub-other"])), [])
+        check("recheck when the id of the cheap model has changed: nothing tested, exit 1",
+              code == 1 and results["baseline"]["status"] == "void"
+              and entry["result"] == "not-tested" and not labels)
         code, log, _, entry, labels = run(["PASS"], tasks="played")
         stream = os.path.join(log, "one", "low-1", "stream.jsonl")
         turns = sum('"type": "result"' in line for line in read_text(stream).splitlines())

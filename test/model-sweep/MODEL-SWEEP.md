@@ -125,9 +125,10 @@ nothing.
 3. For each confirmed failure, at most 3 fix attempts; then it goes on the "Not fixed" list. After
    any change, `--mode recheck` against the `ladder` run, on the whole task set, not only the
    failed task. "Passing after" means the task passes twice in a row; a task that now fails
-   counts as worse only when it fails again on a second run; an edit stays only if the results do
-   not get worse. When a later recheck calls `still-failing` a task that an earlier edit fixed,
-   the recheck runs once more on the whole task set: `still-failing` again counts as worse.
+   counts as worse only when it fails again on a second run; an edit stays only if the recheck is
+   proof (What a sweep may change). When a later recheck calls `still-failing` a task that an
+   earlier edit fixed, the recheck runs once more on the whole task set: `still-failing` again
+   counts as worse.
 4. Cuts, judged apart from additions (Keeping the text from growing).
 5. Return to the session: the item file's fields, the list of edited files, for each changed
    sentence its kind of change with the runs before and after (and the strong-model run for an
@@ -140,10 +141,12 @@ the defects assigned to that PR, the files it may edit, its worktree, the prefix
 makes the fixes under the rules of "What a sweep may change" and writes no tasks.
 
 For each skill or rule it edited it runs `--mode recheck` on the copy in its own worktree, against
-the `ladder` run of that item's agent; an edit stays only if the results do not get worse. It runs
-the checks before a push and returns what a per-item agent returns, with the word count after for
-each skill or rule it edited. The docs PR has no cheap-model test: its checks are `check-doc.sh`
-on each edited doc and self-review.
+the `ladder` run of that item's agent; an edit stays only if that recheck is proof. The docs
+agent does the same for each skill or rule in scope whose `requires` in `openpack.json` it
+changed: the test reads the manifest beside the copy it runs on. It runs the checks before a push
+and returns what a per-item agent returns, with the word count after for each skill or rule it
+edited. The docs PR has no other cheap-model test: its checks are `check-doc.sh` on each edited
+doc and self-review.
 
 ## What a sweep may change
 
@@ -163,6 +166,10 @@ Allowed, each with its proof:
 - (c) a sentence spelling out what the strong model already does unprompted: the same proof, plus
   the strong-model run of the failure as the record of what it does;
 - (d) a cut: no rule is lost, and the cheap model still passes without the text.
+
+A recheck is proof only when the bar was applied and every task the `ladder` run tested, a
+rejected failure aside, has a result, none worse. A task it leaves not tested runs once more
+(`--only`).
 
 A reword or a cut can change what the strong model does. Where the agent cannot rule that out
 from the text alone, the task runs again on the strong model (`--mode strong`); the agent weighs
@@ -224,12 +231,13 @@ lands in the PR that owns the file it edits.
   relationships" in `README.md` that repeats it.
 
 **Checks before a push**, three, in the branch's worktree: `check-skill.sh` on each edited skill,
-the cheap-model tests again, and `skills/self-review/SKILL.md` (read by path in the worktree)
-with `autoaccept`. The agent gives self-review the target and a one-line intent up front, so it
-has nothing to ask. Where it would still ask about a finding, the agent defers the finding, or
-undoes the edit the finding concerns when the finding shows that edit is not allowed. A
-self-review fix that touches a skill or rule runs the first two checks again. Where self-review
-cannot run at all (a failed fetch), the branch is not pushed and is reported as "could not run".
+the cheap-model tests again, as a recheck that is proof, and `skills/self-review/SKILL.md` (read
+by path in the worktree) with `autoaccept`. The agent gives self-review the target and a one-line
+intent up front, so it has nothing to ask. Where it would still ask about a finding, the agent
+defers the finding, or undoes the edit the finding concerns when the finding shows that edit is
+not allowed. A self-review fix that touches a skill or rule runs the first two checks again.
+Where self-review cannot run at all (a failed fetch), the branch is not pushed and is reported as
+"could not run".
 
 **Commit, stamp, push.** The session commits only the files the agent listed
 (`git status --porcelain` must show nothing else), asks the agent to invoke self-review once more

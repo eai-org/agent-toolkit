@@ -185,7 +185,9 @@ the session confirms it; a rejected one no longer counts as a failure.
 Mode `recheck` runs at the first effort only. A task that failed in the ladder run is `fixed`
 when it passes twice in a row, else `still-failing`. A task that passed runs once, and once more
 after a fail: two fails make it `worse`. A task with no usable earlier result (not tested, its
-failure rejected, or changed since) is not run and is reported as not tested.
+failure rejected, or changed since) is not run and is reported as not tested. A recheck is
+refused when `config.json` no longer gives the cheap role, the helper role and the tool sets of
+the ladder run, and tests nothing when the cheap model's id has changed since.
 
 A void run, or a **dead** one (timed out, a non-zero exit, a line that is not JSON, no result
 line, or an error result such as the cost cap), is missing, never a failure: it is repeated in a
