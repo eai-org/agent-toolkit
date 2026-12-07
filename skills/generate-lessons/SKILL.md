@@ -189,7 +189,9 @@ named by them or the workspace's files; none → the skill the lesson is designe
 - **Code.** The real code before and after, cut to what matters, the key part marked; the after is
   the smallest change for this step (a real diff that holds later steps loses their lines, and a
   sentence says which lesson has them). Only code the learner writes or changes; no line scrolls
-  sideways. Of a config file or an output, only the lines that carry the lesson's idea or a choice
+  sideways. A block of a file or output is its lines, changed only by the cuts and the mark: a note
+  of the lesson's (`replicas: 3 # was 1`) goes into the sentence before it, lines of two files into
+  two blocks. Of a config file or an output, only the lines that carry the lesson's idea or a choice
   the learner makes, never the file line by line; of each entry shown, every line that says what it
   does (a route's target), though entries repeat it. Each line shown, cut with `…` to the pieces the
   lesson needs, parent keys included (`static_configs:`), gets its meaning in a bullet
@@ -386,8 +388,13 @@ Also fix:
   choice continued after its settings or code (→ ended before them);
 - a fact the task does not need (fold it or cut it), a point made twice (a folded question the
   reading path answers goes, as does a paragraph that repeats its diagram's caption);
+- a sentence on the lesson's own making (what it shortened or renamed in a source, what was run for
+  it, what a source does not say): cut, unless the learner must act on it or a rule asks for it (an
+  inferred claim's mark, which lesson has a diff's cut lines); the source's name on a claim stays;
 - a quiz word the text does not use, a wrong quiz option that is true of the thing asked about,
-  wrong only by a word of the question.
+  wrong only by a word of the question, or that no learner would pick: each wrong option is a
+  mistake the lesson warns of, or what another thing it explains does (asked what
+  `git reset --hard` keeps: what `--soft` and `--mixed` keep).
 
 Then the wording, block by block, whether a block looks hard or not (a learner stops at sentences an
 agent reads without effort): write it again as one would say it aloud to the learner, from the
