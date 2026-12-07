@@ -48,10 +48,6 @@ then let a fresh session execute them one at a time and consolidate the changes.
 - **[attach-to-ticket](./skills/attach-to-ticket/SKILL.md)** — save a pasted screenshot, a file
   or a URL beside a fetched ticket and reference it from the ticket file, e.g. to fill an
   attachment the fetch could not download.
-- **[grill-me](./skills/grill-me/SKILL.md)** — get interviewed relentlessly about a plan, design
-  or idea, one question at a time, each with a recommended answer, until every branch of the
-  decision tree is resolved; ends with a paste-ready list of the settled decisions. Adapted from
-  [Matt Pocock's grill-me](https://github.com/mattpocock/skills) (MIT, copyright 2026 Matt Pocock).
 - **[refine-ticket](./skills/refine-ticket/SKILL.md)** — define the "what" of a task: validate the
   ticket — or a raw idea you want to brainstorm — against the codebase, settle open decisions
   together, and save a self-contained requirements doc a fresh session can pick up. Takes a
@@ -87,9 +83,6 @@ then let a fresh session execute them one at a time and consolidate the changes.
   what it does and why, the decisions and plan deviations worth knowing, a review guide, and a
   diagram or tree wherever the diff alone hides the change's shape — paste-ready as the PR
   description. [More about handover](https://medium.com/engineering-in-the-age-of-ai/the-missing-step-in-agentic-coding-the-handover-d1963c3d2c1d).
-- **[prepare-prompt](./skills/prepare-prompt/SKILL.md)** — write the prompt that hands this
-  session's work to a fresh session — what exists, what is open, what to do and in what form, the
-  facts it cannot derive — as short as the next session allows.
 
 #### Workflow band
 
@@ -163,6 +156,22 @@ Wording for what the agent writes to people, whether the user in the session or 
   text that should read as if a person typed it, layered on explain-in-simple-language; used by
   the review skills for comments and replies and by rules for texts other people read and code
   comments.
+
+### Productivity
+
+Tools for any moment of a session, not tied to one task.
+
+- **[grill-me](./skills/grill-me/SKILL.md)** — get interviewed relentlessly about a plan, design
+  or idea, one question at a time, each with a recommended answer, until every branch of the
+  decision tree is resolved; ends with a paste-ready list of the settled decisions. Adapted from
+  [Matt Pocock's grill-me](https://github.com/mattpocock/skills) (MIT, copyright 2026 Matt Pocock).
+- **[prepare-prompt](./skills/prepare-prompt/SKILL.md)** — write the prompt that hands this
+  session's work to a fresh session — what exists, what is open, what to do and in what form, the
+  facts it cannot derive — as short as the next session allows.
+- **[generate-lessons](./skills/generate-lessons/SKILL.md)** — learn a skill or concept over many
+  sessions: short HTML lessons in simple language, with diagrams and quizzes, drawn from trusted
+  sources, in a workspace that keeps your mission, notes and what you learned. Adapted from
+  [Matt Pocock's teach](https://github.com/mattpocock/skills) (MIT, copyright 2026 Matt Pocock).
 
 ### Code checks
 
@@ -309,6 +318,7 @@ flowchart TD
   maintainer_review --> simple
   check_impl --> simple
   manual --> simple
+  generate_lessons["generate-lessons"] --> simple
   review_ticket -. when available .-> verify_understanding["verify-understanding"]
   review_ticket -. when available .-> refine
   verify_understanding -. when available .-> refine

@@ -86,6 +86,9 @@
         },
         "split-plan-tasks": {
           "requires": ["skills/execute-plan-tasks"]
+        },
+        "generate-lessons": {
+          "requires": ["skills/explain-in-simple-language"]
         }
       }
     }
