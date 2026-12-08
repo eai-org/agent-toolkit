@@ -927,15 +927,18 @@ def build_transcript(task, skill, records, sent, replies, ended, run_dir):
     snapshot = os.path.join(run_dir, "files")
     before = task.fixture_hashes()
     after = tree_files(snapshot) if os.path.isdir(snapshot) else []
-    changed = []
+    changed, originals = [], []
     for rel in after:
         if before.get(rel) == sha256_file(os.path.join(snapshot, rel)):
             out.append("- `%s`: fixture file, unchanged" % rel)
         else:
             changed.append(rel)
+            if rel in before:
+                originals.append(rel)
     for rel in sorted(set(before) - set(after)):
         if not rel.startswith(".claude/"):
             out.append("- `%s`: fixture file, missing after the run" % rel)
+            originals.append(rel)
     if out[-1] != "":
         out.append("")
     for rel in changed:
@@ -945,6 +948,10 @@ def build_transcript(task, skill, records, sent, replies, ended, run_dir):
                 fenced(read_text(os.path.join(snapshot, rel))), ""]
     if not after and not before:
         out += ["No files.", ""]
+    if originals:
+        out += ["## Fixture files as they were before the run", ""]
+    for rel in sorted(originals):
+        out += ["### `%s`" % rel, "", fenced(read_text(os.path.join(task.fixture, rel))), ""]
     text = "\n".join(out)
     for model in model_ids(records):
         text = text.replace(model, "[model id]")
