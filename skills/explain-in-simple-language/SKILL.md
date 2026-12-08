@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write a document a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, or brief a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.11"
+  version: "1.12"
 ---
 
 # Explain in simple language
@@ -54,10 +54,11 @@ up to your desk understand this?
   100 requests stay under", not "how slow the slowest 5 were"). Keep a term the user already used
   or that is the subject; introduce a term before leaning on it; reuse the user's own words where
   you can.
-- **Sentences.** One idea per sentence, one point per paragraph. Concrete case before general
-  mechanism. A mistake to avoid or a what-if says so in each of its sentences ("If the job runs
-  twice, the customer pays twice"): as plain statements ("The job runs twice. Then the customer pays
-  twice") it reads as fact, even under a heading "Pitfalls".
+- **Sentences.** One idea per sentence, in spoken grammar ("does not have to retry", not "need not
+  retry"; "if the job fails", not "should the job fail"); one point per paragraph. Concrete case
+  before general mechanism. A mistake to avoid or a what-if says so in each of its sentences ("If
+  the job runs twice, the customer pays twice"): as plain statements ("The job runs twice. Then the
+  customer pays twice") it reads as fact, even under a heading "Pitfalls".
 - **Depth.** Answer what was asked, at the depth it was asked, then stop: no history, alternatives,
   or adjacent facts unless the answer can't stand without them or whatever asked for the text
   requires them. The first sentence is the answer: yes or no, the number or range, the fact that
