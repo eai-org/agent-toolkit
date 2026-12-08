@@ -6,7 +6,7 @@ type: flow
 argument-hint: "What would you like to learn about?"
 license: MIT
 metadata:
-  version: "0.1"
+  version: "0.2"
   author: Matt Pocock + additional edits
 ---
 
@@ -172,7 +172,10 @@ named by them or the workspace's files; none → the skill the lesson is designe
   A thing is explained by the job it does and one real result ("Actuator: a library of Spring Boot.
   With it, the app answers a few extra URLs about its own state: `/actuator/health` answers
   `{"status":"UP"}`"), never by an abstraction ("the part of Spring Boot that gives an app web
-  addresses about itself").
+  addresses about itself"). A technique or pattern new to the learner, except a later topic (Two
+  speeds), gets its own paragraph or heading: the lesson's example without it and with it, what it
+  gains, what it costs; never only a sentence that names it inside another point ("Checking a row's
+  version before each write is called optimistic locking").
 - **"In short" first.** A lesson opens with an "In short" box: what to remember, at most three
   lines, in words the learner had before the lesson (a new term: with its meaning, or kept out).
   That box and the diagrams alone carry the point.
