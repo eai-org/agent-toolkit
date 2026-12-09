@@ -16,6 +16,22 @@ branch already raised it against `main`.
 track the commit SHA, so every push is an update. Ignore the missing-version warning from
 `claude plugin validate`.
 
+## Credits
+
+A skill adapted from someone else's credits it in its frontmatter, never as `metadata.author`:
+
+```yaml
+metadata:
+  credits:
+    skill: <upstream skill name>
+    author: <name>
+    organisation: <only when there is one>
+    url: "<upstream SKILL.md URL>"
+```
+
+Its `README.md` entry ends "Adapted from [<author>'s <skill>](<upstream repo root>) (<license>,
+copyright <year> <holder>)": the repo root, never a deep link, so upstream moves can't break it.
+
 ## Run-time cost
 
 Steps that spend tokens at run time (searches, file reads, subagents, extra passes) fire only where
