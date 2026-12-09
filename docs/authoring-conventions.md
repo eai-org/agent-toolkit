@@ -18,7 +18,7 @@ track the commit SHA, so every push is an update. Ignore the missing-version war
 
 ## Credits
 
-A skill adapted from someone else's credits it in its frontmatter, never as `metadata.author`:
+A skill adapted from someone else's work credits its source in its frontmatter, never as `metadata.author`:
 
 ```yaml
 metadata:
