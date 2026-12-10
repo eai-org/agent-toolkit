@@ -3,7 +3,7 @@ name: refine-ticket
 description: Refine a development ticket — or brainstorm a raw idea — into a validated, self-contained REQUIREMENTS document — the "what", verified against the codebase. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.26"
+  version: "1.27"
 ---
 
 # Refine ticket
@@ -235,8 +235,10 @@ Six parts (Verified codebase facts, Overrides, and Open questions may be empty �
 5. **Open questions** — non-blocking ambiguities, each with your tentative answer and why it's
    non-blocking. A blocking question appears here only marked **blocking**: one someone else must
    answer (above).
-6. **Acceptance criteria** — flat, verifiable checklist the implementation must satisfy. A "none
-   left" criterion (a removal, a doc sweep) gives its exact search — each removed name as a whole
+6. **Acceptance criteria** — flat, verifiable checklist the implementation must satisfy; every
+   requirement has one. A command in a criterion is confirmed in the code to run as written and
+   to change nothing where it runs, else the criterion says what it changes. A "none left"
+   criterion (a removal, a doc sweep) gives its exact search — each removed name as a whole
    word, in every form it is written (case and separator variants) — with an allow-list of
    legitimate hits, and the hits outside that list it finds on the base today: like a
    bug's regression test, it must be seen failing, since a search too narrow passes while stale text
