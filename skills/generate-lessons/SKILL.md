@@ -6,8 +6,11 @@ type: flow
 argument-hint: "What would you like to learn about?"
 license: MIT
 metadata:
-  version: "0.2"
-  author: Matt Pocock + additional edits
+  version: "0.3"
+  credits:
+    skill: teach
+    author: Matt Pocock
+    url: "https://github.com/mattpocock/skills/blob/main/skills/productivity/teach/SKILL.md"
 ---
 
 # Generate lessons

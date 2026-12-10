@@ -3,8 +3,11 @@ name: grill-me
 description: Interview the user relentlessly about a plan, design, or idea until reaching shared understanding, resolving each branch of the decision tree. Use when the user wants to stress-test a plan, validate an idea, get grilled on their design, or says "grill me".
 license: MIT
 metadata:
-  version: "0.4"
-  author: Matt Pocock + additional edits
+  version: "0.5"
+  credits:
+    skill: grill-me
+    author: Matt Pocock
+    url: "https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md"
 ---
 
 Interview the user relentlessly about every aspect of their plan, design, or idea until you reach
