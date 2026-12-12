@@ -1,0 +1,15 @@
+{
+  "cheap":  {"model": "haiku",  "effort": "low", "second_effort": "medium"},
+  "strong": {"model": "opus",   "effort": "medium"},
+  "helper": {"model": "sonnet", "effort": "medium"},
+  "tools": {
+    "real-task":    ["Read", "Write", "Edit", "Glob", "Grep", "Skill"],
+    "played-user":  ["Read", "Write", "Edit", "Glob", "Grep", "Skill"],
+    "walk-through": ["Read", "Glob", "Grep", "Skill"],
+    "helper":       []
+  },
+  "bounds": {
+    "budget_usd": {"cheap": 1.0, "strong": 5.0, "helper": 1.0},
+    "timeout_seconds": 900, "retries": 2, "max_turns_cap": 12, "parallel": 4
+  }
+}
