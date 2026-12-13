@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write a document a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, or brief a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.12"
+  version: "1.13"
 ---
 
 # Explain in simple language
@@ -64,9 +64,11 @@ up to your desk understand this?
   requires them. The first sentence is the answer: yes or no, the number or range, the fact that
   decides it, the command for the common case, your recommendation when the user asks what to do
   or which option to take (then the why; a list of the options only when the user or whatever
-  asked for the text asks for one), and in a recap what needs the reader now. Other cases and
-  caveats follow only when they change what the reader does; a user checking their own reading
-  gets a confirmation or a correction in a line. Prefer brevity, never at the expense of clarity:
+  asked for the text asks for one), and in a recap what needs the reader now. A question the
+  text asks itself (a heading, an FAQ entry, "What if the job runs twice?") gets its answer the
+  same way, in the next sentence, then the why. Other cases and caveats follow only when they
+  change what the reader does; a user checking their own reading gets a confirmation or a
+  correction in a line. Prefer brevity, never at the expense of clarity:
   - if the same thing fits in fewer words without losing a detail that matters, use fewer words;
   - if the text is long anyway, lead with a simple and short TLDR, then the details;
   - if a few more words make it clearer, spend them.
