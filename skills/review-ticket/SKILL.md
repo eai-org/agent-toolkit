@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.10"
+  version: "1.11"
 ---
 
 # Review ticket
@@ -202,6 +202,12 @@ Print the review and always save it too:
   file's current base (a `-v2` ticket gets a `-v2` review).
 
 An earlier review of the same base is replaced, after saying so.
+
+A question settled later in the session updates the saved file, as the next phase reads only the
+files. Evidence found by digging is a kill: same citation bar, moved to the Challenge log, the
+verdict line recounted. An unprompted answer from the user stays in its question block as a
+working decision to confirm with the requirements owner; the verdict line still counts the
+question as blocking, naming it provisionally answered.
 
 The file must stand alone: carry relative links to each reviewed ticket file and to the parent
 (its local file when on disk, else its tracker URL), so a later session finds everything from the
