@@ -34,8 +34,9 @@ up to your desk understand this?
   orders older than 30 days"), or shorthand for a case the reader didn't watch you work out ("a
   pick closes its finding"); say what it is, in their words. Short of room (a label, a title),
   cut words; never swap in a shorter stand-in. What the reader can see is named too, by its
-  content or a label printed on it ("the `orders` row", "row 3" of a numbered table), never
-  pointed at by its place ("the third row", "the table above").
+  content or a label printed on it ("the `orders` row", "row 3" of a numbered table), when
+  pointing at its place would make them count or choose ("the third row", "the table above" under
+  two tables).
   Lost the reader: "the class serves both directions, and the index only matters in one of them."
   Understood on the first read: "the class does two jobs, reading the file the user uploads and
   writing the one they download. The index only matters for the reading job." Longer, and better.
