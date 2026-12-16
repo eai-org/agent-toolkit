@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write a document a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, or brief a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.13"
+  version: "1.14"
 ---
 
 # Explain in simple language
@@ -33,7 +33,9 @@ up to your desk understand this?
   once"), a general word for a specific thing ("the job cleans the data" for "the job deletes
   orders older than 30 days"), or shorthand for a case the reader didn't watch you work out ("a
   pick closes its finding"); say what it is, in their words. Short of room (a label, a title),
-  cut words; never swap in a shorter stand-in.
+  cut words; never swap in a shorter stand-in. What the reader can see is named too, by its
+  content or a label printed on it ("the `orders` row", "row 3" of a numbered table), never
+  pointed at by its place ("the third row", "the table above").
   Lost the reader: "the class serves both directions, and the index only matters in one of them."
   Understood on the first read: "the class does two jobs, reading the file the user uploads and
   writing the one they download. The index only matters for the reading job." Longer, and better.
