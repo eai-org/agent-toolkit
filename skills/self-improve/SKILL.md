@@ -4,7 +4,7 @@ description: Capture durable user feedback into the governing skill, doc or chec
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.19"
+  version: "1.20"
 ---
 
 # Self-improve
@@ -86,7 +86,14 @@ unsure whether it generalizes, ask the user.
    `AGENTS.md`/`CLAUDE.md`, convention docs), and name each one left out, with why, where the user
    first sees the target; when the repo defines a doc-placement guide (e.g.
    `.agents/docs/README.md`), follow it for locating and creating targets. If any exists, the target
-   is among them — and if that rule already existed yet failed to steer the agent, the
+   is among them: the most general one that owns the lesson's concern (a rule on how any text
+   reads goes to the clear-writing skill, not to the task skill whose output broke it), since a
+   task's skill or doc holds only what is specific to its task. Where the target is out of context
+   when the skill or doc the faulty output was written under runs, the proposal also adds a
+   reference to it there, unless that one is broader in scope than the target; one found above
+   that loads the target loses its copy of the lesson's rule in the same proposal, except a
+   fallback for when the target is absent. If the lesson's rule already existed yet failed to
+   steer the agent, the
    discoverability gap *is* the lesson, not a no-op: don't stop at "the rule exists." Diagnose why
    it didn't fire (buried, in a doc the agent wouldn't open for this action, scoped or worded too
    narrowly, or unenforced) and fix that root cause: surface it where the agent looks, widen its
