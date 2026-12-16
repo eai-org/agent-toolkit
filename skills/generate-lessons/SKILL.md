@@ -344,7 +344,7 @@ its changed parts.
   already use (gateway, in their mission), none: common in the field alone is not enough. For a
   tool, whether public or made for the course; a flag or abbreviation, its letters, not only its
   effect (`-pl`: project list); a name whose words, to someone new to it, say something it does not
-  do (optimistic locking locks nothing), or one they may take for a nearby idea (a bucket for a
+  do (serverless runs on servers), or one they may take for a nearby idea (a bucket for a
   percentile), what it is not; from a stack they know, the closest counterpart and where it
   misleads, one per part when several parts map.
 - **A tool, library or service**: the job it does, where it runs, where it keeps what it holds, what
