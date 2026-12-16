@@ -23,10 +23,10 @@ approves. The skill proposes; the user stays in control of every change. Three w
   [delegate.md](delegate.md)), sometimes with all or part of a target it settled with the user
   (scope, form, path — possibly a new file or a merge into an existing one). Skip
   step 1; skip step 2 for a lesson whose target the caller settled fully, run it for the rest
-  keeping what the caller settled — its Mechanical lesson bullet, new-doc indexing requirement and
-  naming of each skill/doc left out always apply. Several lessons at once → first propose their
-  placement as one table, each lesson with its doc, existing or new; then draft + apply, lessons
-  sharing a target as one diff.
+  keeping what the caller settled — its Mechanical lesson bullet, new-doc indexing requirement,
+  naming of each skill/doc left out, added reference and removed copy always apply. Several
+  lessons at once → first propose their placement as one table, each lesson with its doc, existing
+  or new; then draft + apply, lessons sharing a target as one diff.
 
 "Skill/doc" means any standing instruction: a `SKILL.md`, `AGENTS.md`/`CLAUDE.md`, a
 coding-standards or convention doc, a rules file — anything that guides future agents. A "check"
@@ -90,10 +90,10 @@ unsure whether it generalizes, ask the user.
    reads goes to the clear-writing skill, not to the task skill whose output broke it), since a
    task's skill or doc holds only what is specific to its task. Where the target is out of context
    when the skill or doc the faulty output was written under runs, the proposal also adds a
-   reference to it there, unless that one is broader in scope than the target; one found above
-   that loads the target loses its copy of the lesson's rule in the same proposal, except a
-   fallback for when the target is absent. If the lesson's rule already existed yet failed to
-   steer the agent, the
+   reference to it there, unless that one is broader in scope than the target and no entry file,
+   which takes a read-when hook; one found above that loads the target loses its copy of the
+   lesson's rule in the same proposal, except a fallback for when the target is absent. If the
+   lesson's rule already existed yet failed to steer the agent, the
    discoverability gap *is* the lesson, not a no-op: don't stop at "the rule exists." Diagnose why
    it didn't fire (buried, in a doc the agent wouldn't open for this action, scoped or worded too
    narrowly, or unenforced) and fix that root cause: surface it where the agent looks, widen its
