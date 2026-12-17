@@ -32,6 +32,10 @@ metadata:
 Its `README.md` entry ends "Adapted from [<author>'s <skill>](<upstream repo root>) (<license>,
 copyright <year> <holder>)": the repo root, never a deep link, so upstream moves can't break it.
 
+When the upstream `git log` shows the author's email, the commit adding the skill ends with a
+`Co-authored-by: <name> <<email>>` trailer, repeated at the end of the PR description so a squash
+merge keeps it.
+
 ## Run-time cost
 
 Steps that spend tokens at run time (searches, file reads, subagents, extra passes) fire only where
