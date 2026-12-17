@@ -21,12 +21,12 @@ approves. The skill proposes; the user stays in control of every change. Three w
 - **Driven by another skill** — a caller hands over lessons already phrased as durable guidance
   (directly, through its hand-off prompt pasted by the user, or to a subagent it spawns per
   [delegate.md](delegate.md)), sometimes with all or part of a target it settled with the user
-  (scope, form, path — possibly a new file or a merge into an existing one). Skip
-  step 1; skip step 2 for a lesson whose target the caller settled fully, run it for the rest
-  keeping what the caller settled — its Mechanical lesson bullet, new-doc indexing requirement,
-  naming of each skill/doc left out, added reference and removed copy always apply. Several
-  lessons at once → first propose their placement as one table, each lesson with its doc, existing
-  or new; then draft + apply, lessons sharing a target as one diff.
+  (scope, form, path — possibly a new file or a merge into an existing one) and, when it knows
+  it, each lesson's origin (step 2). Skip step 1; skip step 2 for a lesson whose target the caller
+  settled fully, run it for the rest keeping what the caller settled — its Mechanical lesson and
+  Wire the origin bullets, new-doc indexing requirement and naming of each skill/doc left out
+  always apply. Several lessons at once → first propose their placement as one table, each lesson
+  with its doc, existing or new; then draft + apply, lessons sharing a target as one diff.
 
 "Skill/doc" means any standing instruction: a `SKILL.md`, `AGENTS.md`/`CLAUDE.md`, a
 coding-standards or convention doc, a rules file — anything that guides future agents. A "check"
@@ -88,12 +88,8 @@ unsure whether it generalizes, ask the user.
    `.agents/docs/README.md`), follow it for locating and creating targets. If any exists, the target
    is among them: the most general one that owns the lesson's concern (a rule on how any text
    reads goes to the clear-writing skill, not to the task skill whose output broke it), since a
-   task's skill or doc holds only what is specific to its task. Where the target is out of context
-   when the skill or doc the faulty output was written under runs, the proposal also adds a
-   reference to it there, unless that one is broader in scope than the target and no entry file,
-   which takes a read-when hook; one found above that loads the target loses its copy of the
-   lesson's rule in the same proposal, except a fallback for when the target is absent. If the
-   lesson's rule already existed yet failed to steer the agent, the
+   task's skill or doc holds only what is specific to its task. If the lesson's rule already
+   existed yet failed to steer the agent, the
    discoverability gap *is* the lesson, not a no-op: don't stop at "the rule exists." Diagnose why
    it didn't fire (buried, in a doc the agent wouldn't open for this action, scoped or worded too
    narrowly, or unenforced) and fix that root cause: surface it where the agent looks, widen its
@@ -105,6 +101,16 @@ unsure whether it generalizes, ask the user.
      propose a deterministic check over prose; the check is declined, or no tooling can host it
      (the proposal says so) → write the rule. Read the repo's check scripts and CI first: wire or
      repair an existing check rather than add one.
+   - **Wire the origin** — the skill or doc the faulty output was written under — in the same
+     proposal, when the target is out of context while it runs:
+     - an entry file gets a read-when hook to the target;
+     - another origin no broader in scope than the target gets an instruction to load it (invoke
+       the skill, read the doc), never a bare mention;
+     - a broader one gets nothing.
+
+     Each skill/doc found above that loads the target loses its copy of the lesson's rule, except
+     a fallback for when the target is absent. Origin not named by the caller nor shown by the
+     lesson → no reference, never a guessed one, and the closing message says so.
    - **Place by context cost.** Always-loaded docs (`AGENTS.md`/`CLAUDE.md`) hold mostly pointers;
      a rule that matters only when reviewing goes in a review-time doc, not implementation context.
 3. **Draft the edit.** Write the rule into the target as the least text that fully captures it:
