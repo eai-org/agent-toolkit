@@ -102,15 +102,16 @@ unsure whether it generalizes, ask the user.
      (the proposal says so) → write the rule. Read the repo's check scripts and CI first: wire or
      repair an existing check rather than add one.
    - **Wire the origin** — the skill or doc the faulty output was written under — in the same
-     proposal, when the target is out of context while it runs:
+     proposal, when a skill/doc target is out of context while it runs:
      - an entry file gets a read-when hook to the target;
      - another origin no broader in scope than the target gets an instruction to load it (invoke
        the skill, read the doc), never a bare mention;
-     - a broader one gets nothing.
+     - a broader one, or a skill whose target is an opt-in rule, gets nothing.
 
-     Each skill/doc found above that loads the target loses its copy of the lesson's rule, except
-     a fallback for when the target is absent. Origin not named by the caller nor shown by the
-     lesson → no reference, never a guessed one, and the closing message says so.
+     Each skill/doc found above that loads the target wherever its copy of the lesson's rule
+     applies loses that copy, except a fallback for when the target is absent. Origin not named by
+     the caller, seen in this session nor shown by the lesson → no reference, never a guessed one,
+     and the closing message says so.
    - **Place by context cost.** Always-loaded docs (`AGENTS.md`/`CLAUDE.md`) hold mostly pointers;
      a rule that matters only when reviewing goes in a review-time doc, not implementation context.
 3. **Draft the edit.** Write the rule into the target as the least text that fully captures it:
