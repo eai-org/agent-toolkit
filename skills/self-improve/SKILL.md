@@ -4,7 +4,7 @@ description: Capture durable user feedback into the governing skill, doc or chec
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.20"
+  version: "1.21"
 ---
 
 # Self-improve
@@ -119,7 +119,9 @@ unsure whether it generalizes, ask the user.
    from the project the lesson came from, no process narration, no restating — a real durable
    instruction. Prefer tightening an existing rule, or widening its subject so the case falls
    under it but no further than the lesson holds, over appending a sub-case, and a sub-case over
-   a new rule.
+   a new rule. Edit only what the lesson governs: a cause the agent only suspects is named in the
+   closing message, unedited; agent-read text (skills, rules) follows a lesson on human-read text
+   only at no token cost.
    If the lesson **reverses** an existing rule, surface that explicitly — show the old rule, the
    feedback, and the proposed replacement — and never overwrite it silently; the contradiction may
    mean the feedback is context-specific, not a true reversal. A check is drafted outside the

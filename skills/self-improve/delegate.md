@@ -30,5 +30,5 @@ them.
   path of each file edited or created (a new doc's index entry included); `covered` with the path
   of the rule that already holds it; or `blocked` with the decision or obstacle, its candidate
   answers, and your pick with why. An `applied` or `covered` line also names each governing
-  skill/doc left out, with why, and a reference left out for an unknown origin. No diffs, no
-  next-step commands.
+  skill/doc left out, with why, a reference left out for an unknown origin, and a cause only
+  suspected. No diffs, no next-step commands.
