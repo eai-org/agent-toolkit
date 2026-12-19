@@ -53,7 +53,7 @@ up to your desk understand this?
   them ("the part worth a close look", not the calling skill's "files where judgment matters").
 - **Only what you saw.** Context, names and reasons come from what you verified, never from what
   would make the sentence clearer; say an unchecked detail is unchecked, and claim no more than you
-  checked ("all requests fail" for "the three I sent failed"). Clarity never beats accuracy.
+  checked ("the three I sent failed", not "all requests fail"). Clarity never beats accuracy.
 - **Words.** Plainer words preferred; a fancy or technical term only when the reader uses it day
   to day, so one mostly found in specs or a tool's docs gets the everyday name ("the default
   case", not "the default arm" of a switch). When the everyday name says less, keep the term and
