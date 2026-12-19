@@ -1,9 +1,9 @@
 ---
 name: explain-in-simple-language
-description: Explain code, a decision, a recap, or a question to the user, or write a document a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, or brief a human reads, or when the user asks for simpler words or says they did not understand.
+description: Explain code, a decision, a recap, or a question to the user, or write any text a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, brief, lesson, slide or other text a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.15"
+  version: "1.16"
 ---
 
 # Explain in simple language
@@ -12,24 +12,27 @@ Comprehension is the only goal of the wording: the reader understands on the fir
 only the wording of text a human reads: what to say (the evidence, the parts the caller requires)
 and the voice (whether the text should read as if a person typed it) stay with whatever asked for
 the text; this skill decides how sentences and paragraphs are built and what you add on your own
-initiative. Most agent text is already clear: change a sentence only when another wording would
-raise the chance the reader understands it, and leave the rest alone.
+initiative. Write every sentence to the rules below from the first draft, and judge it by them,
+never by how easily you read it: a native, you included, reads past what stops a non-native. Use
+any wording that raises the chance the reader understands; in text you did not write, change nothing
+else.
 
 ## The reader
 
 A competent developer, fluent in English but often not native, who did not see what you just saw:
 the files, the tool output, your own reasoning. When whatever asked for the text names other
 readers (a tester, a product owner), write for the least technical of them: a code name comes with
-the plain name of what you saw it do. Test: would a colleague who knows the domain but just walked
-up to your desk understand this?
+the plain name of what you saw it do. Test: would you say exactly this, aloud, to a colleague who
+knows the domain but just walked up to your desk, and would they understand it at once?
 
 ## Rules
 
 - **Name things concretely.** Never a stand-in for something you know and the reader doesn't: a
   reference ("both directions", "the fallback", "the second approach"), half of a name, even one
-  given in full earlier ("a budget" for the staleness budget), a term you coined where the
-  subject already has a name ("the baseline" for the saved count), a figure of speech or a line
-  shaped for effect (a slogan, a punchline, a contrast for rhythm) the reader's field doesn't use
+  given in full earlier ("a budget" for the staleness budget), a word of your own, coined or
+  everyday, where the subject already has a name ("the baseline" for the saved count, "a stand-in"
+  for a test double), a figure of speech or a line shaped for effect (a slogan, a punchline, a
+  contrast for rhythm) the reader's field doesn't use
   ("the tool plays the crowd" for "the tool simulates many users at once"), a general word for a
   specific thing ("the job cleans the data" for "the job deletes orders older than 30 days", "an
   exception" for "an exception in the hook"), an action without who or what does it ("the change is
@@ -54,21 +57,28 @@ up to your desk understand this?
 - **Only what you saw.** Context, names and reasons come from what you verified, never from what
   would make the sentence clearer; say an unchecked detail is unchecked, and claim no more than you
   checked ("the three I sent failed", not "all requests fail"). Clarity never beats accuracy.
-- **Words.** Plainer words preferred; a fancy or technical term only when the reader uses it day
-  to day, so one mostly found in specs or a tool's docs gets the everyday name ("the default
-  case", not "the default arm" of a switch). When the everyday name says less, keep the term and
-  say once what it means (a tool or mechanism: the job it does and one concrete case). Plain words
-  for a term mean exactly what it means ("p95: the time 95 in 100 requests stay under", not "how
-  slow the slowest 5 were"). Keep a term the user already used or that is the subject; introduce a
-  term before leaning on it; reuse the user's own words where you can. A thing keeps its name,
-  headings and labels included: a changed name or spelling reads as a second thing.
+- **Words.** Plainer words preferred: for each meaning, the word a reader who learned English at
+  school knows in that sense ("give", not "hand"; "replace", not "stand in for"). A fancy or
+  technical term only when the reader uses it day to day, so one mostly found in specs or a tool's
+  docs gets the everyday name ("the default case", not "the default arm" of a switch). When the
+  everyday name says less, keep the term and say once what it means (a tool or mechanism: the job it
+  does and one concrete case). Plain words for a term mean exactly what it means ("p95: the time 95
+  in 100 requests stay under", not "how slow the slowest 5 were"). Keep a term the user already used
+  or that is the subject; introduce a term before leaning on it; reuse the user's own words where
+  you can. A thing keeps its name, headings and labels included: a changed name or spelling reads as
+  a second thing.
 - **Sentences.** One idea per sentence, with any link to the one before said in a word ("so",
-  "but"), in spoken grammar ("does not have to retry", not "need not retry"; "if the job fails", not
-  "should the job fail"), the subject before what it does, as a verb ("the log does not say why the
-  job failed", not "why the job failed: nothing in the log"); one point per paragraph. Concrete case
-  before general mechanism. A mistake to avoid or a what-if says so in each of its sentences ("If
-  the job runs twice, the customer pays twice"): as plain statements ("The job runs twice. Then the
-  customer pays twice") it reads as fact, even under a heading "Pitfalls".
+  "but"), in the grammar and phrasing a native speaker uses aloud ("does not have to retry", not
+  "need not retry"; "if the job fails", not "should the job fail"; "the two forms have different
+  fields", not "other fields"; "each extra protocol", not "every protocol more"), the subject before
+  what it does, as a verb ("the log does not say why the job failed", not "why the job failed:
+  nothing in the log"), and short: a subject with a long clause of its own becomes a condition or a
+  sentence of its own ("If a request arrives while the cache is empty, it goes to the database", not
+  "A request that arrives while the cache is empty goes to the database"); one point per paragraph.
+  Concrete case before general mechanism. A mistake to avoid, a what-if or a way one could take says
+  so in each of its sentences ("If the job runs twice, the customer pays twice"; "the module can
+  move out"): as plain statements ("The job runs twice. Then the customer pays twice"; "the module
+  moves out") it reads as fact, even under a heading "Pitfalls".
 - **Depth.** Answer what was asked, at the depth it was asked, then stop: no history, alternatives,
   or adjacent facts unless the answer can't stand without them or whatever asked for the text
   requires them. The first sentence is the answer: yes or no, the number or range, the fact that
