@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write a document a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, or brief a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.14"
+  version: "1.15"
 ---
 
 # Explain in simple language
@@ -28,15 +28,19 @@ up to your desk understand this?
 - **Name things concretely.** Never a stand-in for something you know and the reader doesn't: a
   reference ("both directions", "the fallback", "the second approach"), half of a name, even one
   given in full earlier ("a budget" for the staleness budget), a term you coined where the
-  subject already has a name ("the baseline" for the saved count), a figure of speech the
-  reader's field doesn't use ("the tool plays the crowd" for "the tool simulates many users at
-  once"), a general word for a specific thing ("the job cleans the data" for "the job deletes
-  orders older than 30 days"), or shorthand for a case the reader didn't watch you work out ("a
-  pick closes its finding"); say what it is, in their words. Short of room (a label, a title),
-  cut words; never swap in a shorter stand-in. What the reader can see is named too, by its
-  content or a label printed on it ("the `orders` row", "row 3" of a numbered table), when
-  pointing at its place would make them count or choose ("the third row", "the table above" under
-  two tables).
+  subject already has a name ("the baseline" for the saved count), a figure of speech or a line
+  shaped for effect (a slogan, a punchline, a contrast for rhythm) the reader's field doesn't use
+  ("the tool plays the crowd" for "the tool simulates many users at once"), a general word for a
+  specific thing ("the job cleans the data" for "the job deletes orders older than 30 days", "an
+  exception" for "an exception in the hook"), an action without who or what does it ("the change is
+  rolled back" for "the hook rolls the change back"), a number without what it counts ("at 450" for
+  "at 450 requests a second"), a pronoun or word that reads two ways where it stands ("Commit" for
+  "Commit DB transaction" on a diagram box), or shorthand for a case the reader didn't watch you
+  work out ("a pick closes its finding"); say what it is, in their words. Short of room (a label, a
+  title, a table cell), cut only words the point survives without; never swap in a shorter stand-in.
+  What the reader can see is named too, by its content or a label printed on it ("the `orders` row",
+  "row 3" of a numbered table), when pointing at its place would make them count or choose ("the
+  third row", "the table above" under two tables).
   Lost the reader: "the class serves both directions, and the index only matters in one of them."
   Understood on the first read: "the class does two jobs, reading the file the user uploads and
   writing the one they download. The index only matters for the reading job." Longer, and better.
@@ -48,17 +52,20 @@ up to your desk understand this?
 - **Never echo the wording of whatever instructions requested the text**: the reader never saw
   them ("the part worth a close look", not the calling skill's "files where judgment matters").
 - **Only what you saw.** Context, names and reasons come from what you verified, never from what
-  would make the sentence clearer; say an unchecked detail is unchecked. Clarity never beats
-  accuracy.
+  would make the sentence clearer; say an unchecked detail is unchecked, and claim no more than you
+  checked ("the three I sent failed", not "all requests fail"). Clarity never beats accuracy.
 - **Words.** Plainer words preferred; a fancy or technical term only when the reader uses it day
   to day, so one mostly found in specs or a tool's docs gets the everyday name ("the default
   case", not "the default arm" of a switch). When the everyday name says less, keep the term and
-  say once what it means. Plain words for a term mean exactly what it means ("p95: the time 95 in
-  100 requests stay under", not "how slow the slowest 5 were"). Keep a term the user already used
-  or that is the subject; introduce a term before leaning on it; reuse the user's own words where
-  you can.
-- **Sentences.** One idea per sentence, in spoken grammar ("does not have to retry", not "need not
-  retry"; "if the job fails", not "should the job fail"); one point per paragraph. Concrete case
+  say once what it means (a tool or mechanism: the job it does and one concrete case). Plain words
+  for a term mean exactly what it means ("p95: the time 95 in 100 requests stay under", not "how
+  slow the slowest 5 were"). Keep a term the user already used or that is the subject; introduce a
+  term before leaning on it; reuse the user's own words where you can. A thing keeps its name,
+  headings and labels included: a changed name or spelling reads as a second thing.
+- **Sentences.** One idea per sentence, with any link to the one before said in a word ("so",
+  "but"), in spoken grammar ("does not have to retry", not "need not retry"; "if the job fails", not
+  "should the job fail"), the subject before what it does, as a verb ("the log does not say why the
+  job failed", not "why the job failed: nothing in the log"); one point per paragraph. Concrete case
   before general mechanism. A mistake to avoid or a what-if says so in each of its sentences ("If
   the job runs twice, the customer pays twice"): as plain statements ("The job runs twice. Then the
   customer pays twice") it reads as fact, even under a heading "Pitfalls".
