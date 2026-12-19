@@ -121,7 +121,7 @@ unsure whether it generalizes, ask the user.
    under it but no further than the lesson holds, over appending a sub-case, and a sub-case over
    a new rule. Edit only what the lesson governs: a cause the agent only suspects is named in the
    closing message, unedited; agent-read text (skills, rules) follows a lesson on human-read text
-   only at no token cost.
+   only at no token cost; step 4's compaction skill runs on this edit alone, never its whole doc.
    If the lesson **reverses** an existing rule, surface that explicitly — show the old rule, the
    feedback, and the proposed replacement — and never overwrite it silently; the contradiction may
    mean the feedback is context-specific, not a true reversal. A check is drafted outside the
