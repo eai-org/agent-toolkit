@@ -30,9 +30,9 @@ knows the domain but just walked up to your desk, and would they understand it a
 - **Name things concretely.** Never a stand-in for something you know and the reader doesn't: a
   reference ("both directions", "the fallback", "the second approach"), half of a name, even one
   given in full earlier ("a budget" for the staleness budget), a word of your own, coined or
-  everyday, where the subject already has a name ("the baseline" for the saved count, "a stand-in"
-  for a test double), a figure of speech or a line shaped for effect (a slogan, a punchline, a
-  contrast for rhythm) the reader's field doesn't use
+  everyday, where the subject already has a name the reader uses ("the baseline" for the saved
+  count, "a stand-in" for a test double), a figure of speech or a line shaped for effect (a slogan,
+  a punchline, a contrast for rhythm) the reader's field doesn't use
   ("the tool plays the crowd" for "the tool simulates many users at once"), a general word for a
   specific thing ("the job cleans the data" for "the job deletes orders older than 30 days", "an
   exception" for "an exception in the hook"), an action without who or what does it ("the change is
