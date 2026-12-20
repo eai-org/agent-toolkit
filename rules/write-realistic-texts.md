@@ -1,6 +1,6 @@
 ---
 name: write-realistic-texts
-description: Texts other people will read follow the use-conversational-language skill; write no dashes in text for others, docs and generated files included; publishing the texts it lists needs the user's go-ahead on their wording; replies to the user in session are exempt.
+description: Texts other people will read follow the use-conversational-language skill; write no dashes in text for others, docs and generated files included; publishing the texts the rule lists needs the user's go-ahead on their wording; replies to the user in session are exempt.
 ---
 
 Whenever writing text that other people will read as if the user wrote it — commit messages,
