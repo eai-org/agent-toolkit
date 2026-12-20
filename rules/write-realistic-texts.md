@@ -1,6 +1,6 @@
 ---
 name: write-realistic-texts
-description: Texts other people will read follow the use-conversational-language skill, and the ones the rule names need the user's go-ahead on their wording before publishing; replies to the user in session are exempt.
+description: Texts other people will read follow the use-conversational-language skill and use no dashes, docs and generated files included; the ones the rule names need the user's go-ahead on their wording before publishing; replies to the user in session are exempt.
 ---
 
 Whenever writing text that other people will read as if the user wrote it — commit messages,
@@ -14,6 +14,10 @@ however conversational they sound.
 
 Documentation (README and similar) is out of scope for the voice rule: written prose conventions
 apply there, not conversational voice.
+
+No dashes (em or en) in any text others read, documentation and generated files (PDF, DOCX,
+slides) included. Before delivering, search the generated file's text for them: generator tools
+add and keep them.
 
 Agent-facing texts (plans, analyses, specs, skills, rules) are exempt; there, completeness and
 unambiguity beat brevity.
