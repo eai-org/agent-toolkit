@@ -1,13 +1,12 @@
 ---
 name: write-realistic-texts
-description: Texts other people will read follow the use-conversational-language skill and use no dashes, docs and generated files included; the ones the rule names need the user's go-ahead on their wording before publishing; replies to the user in session are exempt.
+description: Texts other people will read follow the use-conversational-language skill; write no dashes in text for others, docs and generated files included; publishing the texts it lists needs the user's go-ahead on their wording; replies to the user in session are exempt.
 ---
 
 Whenever writing text that other people will read as if the user wrote it — commit messages,
 PR descriptions, review comments, code comments, chat messages or questions for colleagues, and
 similar — you must actually invoke the `use-conversational-language` skill and follow its rules
-— reciting them from memory does not count. Not installed: write plain prose instead, no dashes
-and no AI tells.
+— reciting them from memory does not count. Not installed: write plain prose instead, no AI tells.
 
 Replies to the user in the current session are private agent-user communication, out of scope
 however conversational they sound.
@@ -15,12 +14,13 @@ however conversational they sound.
 Documentation (README and similar) is out of scope for the voice rule: written prose conventions
 apply there, not conversational voice.
 
-No dashes (em or en) in any text others read, documentation and generated files (PDF, DOCX,
-slides) included. Before delivering, search the generated file's text for them: generator tools
-add and keep them.
+Never write em or en dashes in text others read, documentation and generated files (PDF, DOCX,
+slides) included, except in quoted text, existing titles and names, and lines whose format the file
+or caller fixes. Before delivering, search the generated file's text for them: generator tools add
+and keep them.
 
-Agent-facing texts (plans, analyses, specs, skills, rules) are exempt; there, completeness and
-unambiguity beat brevity.
+Agent-facing texts (plans, analyses, specs, skills, rules) are exempt from both; there,
+completeness and unambiguity beat brevity.
 
 Publishing any of these needs an EXPLICIT go-ahead on the concrete wording first: PR and issue
 comments, PR descriptions, review bodies, release notes, chat messages, wiki and tracker pages,

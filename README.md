@@ -240,7 +240,7 @@ installed separately from the skills.
   something a skill or doc governs, offer to persist the lesson via
   [self-improve](./skills/self-improve/SKILL.md).
 - **[write-realistic-texts](./rules/write-realistic-texts.md)** — make text other people will
-  read sound natural, keep dashes out of anything they read, docs and generated files included,
+  read sound natural, write no dashes in anything they read, docs and generated files included,
   and get the user's go-ahead on the wording before publishing the texts it names.
 - **[write-simple-explanations](./rules/write-simple-explanations.md)** — word questions,
   explanations, recaps to the user, and documents humans read via
