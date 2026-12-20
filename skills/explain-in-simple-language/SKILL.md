@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write any text a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, brief, lesson, slide or other text a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.16"
+  version: "1.17"
 ---
 
 # Explain in simple language
@@ -72,9 +72,11 @@ knows the domain but just walked up to your desk, and would they understand it a
   "need not retry"; "if the job fails", not "should the job fail"; "the two forms have different
   fields", not "other fields"; "each extra protocol", not "every protocol more"), the subject before
   what it does, as a verb ("the log does not say why the job failed", not "why the job failed:
-  nothing in the log"), and short: a subject with a long clause of its own becomes a condition or a
-  sentence of its own ("If a request arrives while the cache is empty, it goes to the database", not
-  "A request that arrives while the cache is empty goes to the database"); one point per paragraph.
+  nothing in the log"; "if the API renames a field, we have to change five files", not "a field
+  rename in the API means changes in five files"), and short: a subject with a long clause of its
+  own becomes a condition or a sentence of its own ("If a request arrives while the cache is empty,
+  it goes to the database", not "A request that arrives while the cache is empty goes to the
+  database"); one point per paragraph.
   Concrete case before general mechanism. A mistake to avoid, a what-if or a way one could take says
   so in each of its sentences ("If the job runs twice, the customer pays twice"; "the module can
   move out"): as plain statements ("The job runs twice. Then the customer pays twice"; "the module
