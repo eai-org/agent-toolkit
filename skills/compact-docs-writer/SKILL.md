@@ -4,7 +4,7 @@ description: Draft, rewrite, or refine a doc for maximum token economy without l
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.11"
+  version: "1.12"
 ---
 
 # Compact docs writer
@@ -45,6 +45,9 @@ compact.
 
 Structure follows the same economy: **co-locate** a concept — its rule, exceptions, and caveats
 under one heading, never scattered — so a reader who jumps to one part gets the others with it.
+
+An **example pair** (good vs bad, before vs after) differs only in the point it teaches: any other
+difference reads as part of the rule.
 
 ## Leading words
 
