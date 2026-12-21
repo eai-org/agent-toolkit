@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write any text a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, brief, lesson, slide or other text a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.18"
+  version: "1.19"
 ---
 
 # Explain in simple language
@@ -29,18 +29,23 @@ knows the domain but just walked up to your desk, and would they understand it a
 
 - **Name things concretely.** Never a stand-in for something you know and the reader doesn't: a
   reference ("both directions", "the fallback", "the second approach"), half of a name, even one
-  given in full earlier ("a budget" for the staleness budget), a word of your own, coined or
-  everyday, where the subject already has a name the reader uses ("the baseline" for the saved
-  count, "a stand-in" for a test double), a figure of speech or a line shaped for effect (a slogan,
-  a punchline, a contrast for rhythm) the reader's field doesn't use
+  given in full earlier ("a budget" for the staleness budget), a code name whose kind neither it nor
+  the text nearby shows (`OrderPlaced` for "the `OrderPlaced` event"), a word of your own,
+  coined or everyday, where the subject already has a name the reader uses ("the baseline" for the
+  saved count, "a stand-in" for a test double), a figure of speech or a line shaped for effect (a
+  slogan, a punchline, a contrast for rhythm) the reader's field doesn't use
   ("the tool plays the crowd" for "the tool simulates many users at once"), a general word for a
   specific thing ("the job cleans the data" for "the job deletes orders older than 30 days", "an
   exception" for "an exception in the hook"), an action without who or what does it ("the change is
   rolled back" for "the hook rolls the change back"), a number without what it counts ("at 450" for
-  "at 450 requests a second"), a pronoun or word that reads two ways where it stands ("Commit" for
-  "Commit DB transaction" on a diagram box), or shorthand for a case the reader didn't watch you
+  "at 450 requests a second"), a pronoun or word, a verb included, that reads more than one way
+  where it stands ("Commit" for "Commit DB transaction" on a diagram box, "drop duplicate
+  messages" for "skip duplicate messages", "doing it twice" for "processing the same message
+  twice" where a call could repeat too), or shorthand for a case the reader didn't watch you
   work out ("a pick closes its finding"); say what it is, in their words. Short of room (a label, a
-  title, a table cell), cut only words the point survives without; never swap in a shorter stand-in.
+  title, a table cell), cut only words the point survives without, or say what the labels share
+  once, in full, above them ("When the job writes the order's row" over the columns "Before the API
+  call" / "After the API call"); never swap in a shorter stand-in ("The row before the call").
   What the reader can see is named too, by its content or a label printed on it ("the `orders` row",
   "row 3" of a numbered table), when pointing at its place would make them count or choose ("the
   third row", "the table above" under two tables).
@@ -80,7 +85,9 @@ knows the domain but just walked up to your desk, and would they understand it a
   Concrete case before general mechanism. A mistake to avoid, a what-if or a way one could take says
   so in each of its sentences ("If the job runs twice, the customer pays twice"; "the module can
   move out"): as plain statements ("The job runs twice. Then the customer pays twice"; "the module
-  moves out") it reads as fact, even under a heading "Pitfalls".
+  moves out") it reads as fact, even under a heading "Pitfalls". If a harm uses a verb that also
+  means success or approval, say what it costs, or it reads as fine ("the server accepts the same
+  order twice, so the customer pays twice", not just "the server accepts the same order twice").
 - **Depth.** Answer what was asked, at the depth it was asked, then stop: no history, alternatives,
   or adjacent facts unless the answer can't stand without them or whatever asked for the text
   requires them. The first sentence is the answer: yes or no, the number or range, the fact that
