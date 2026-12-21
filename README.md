@@ -150,8 +150,8 @@ Review helpers that check the codebase while assisting with code or ticket revie
 Wording for what the agent writes to people, whether the user in the session or other humans.
 
 - **[explain-in-simple-language](./skills/explain-in-simple-language/SKILL.md)** — word
-  explanations, recaps, questions to the user, and documents humans read so they are understood
-  on the first read, without dumbing them down; voice stays with the caller.
+  explanations, recaps, questions to the user, and any other text humans read so it is understood
+  on the first read, without dumbing it down; voice stays with the caller.
 - **[use-conversational-language](./skills/use-conversational-language/SKILL.md)** — the voice for
   text that should read as if a person typed it, layered on explain-in-simple-language; used by
   the review skills for comments and replies and by rules for texts other people read and code

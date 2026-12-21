@@ -3,7 +3,7 @@ name: create-implementation-plan
 description: Turn a refined requirements document into a structured implementation PLAN.md a fresh session can execute. Planning only — decides the "how", not the "what". Invoke manually only.
 license: MIT
 metadata:
-  version: "1.26"
+  version: "1.27"
 ---
 
 # Create Implementation Plan
@@ -189,7 +189,9 @@ something is a decision or a mechanical detail, put it in.
 - Do **not** modify any source files. The only file you write is the plan; the checks run while
   working out the approach may leave side outputs (a build folder, a cache) only in scratch space or
   git-ignored paths; one that would write elsewhere is not run.
-- Do **not** start implementing.
+- Do **not** start implementing. A harness step that holds the plan back for review does not end
+  this skill: once the user approves it there ("start", "go"), write the plan to its path and
+  close as below. Implement in this session only when the user asks for exactly that.
 - When preparing the plan from a `*.REQUIREMENTS.md` file, you normally shouldn't need to go back to
   the `*.TICKET.md` — close any gaps with the user instead. Never assume a requirement; ask.
 - Write the plan to disk only after every open question is resolved.

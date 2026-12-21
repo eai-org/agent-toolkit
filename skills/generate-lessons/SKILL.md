@@ -6,8 +6,11 @@ type: flow
 argument-hint: "What would you like to learn about?"
 license: MIT
 metadata:
-  version: "0.1"
-  author: Matt Pocock + additional edits
+  version: "0.4"
+  credits:
+    skill: teach
+    author: Matt Pocock
+    url: "https://github.com/mattpocock/skills/blob/main/skills/productivity/teach/SKILL.md"
 ---
 
 # Generate lessons
@@ -172,7 +175,10 @@ named by them or the workspace's files; none → the skill the lesson is designe
   A thing is explained by the job it does and one real result ("Actuator: a library of Spring Boot.
   With it, the app answers a few extra URLs about its own state: `/actuator/health` answers
   `{"status":"UP"}`"), never by an abstraction ("the part of Spring Boot that gives an app web
-  addresses about itself").
+  addresses about itself"). A technique or pattern new to the learner, except a later topic (Two
+  speeds), gets its own paragraph or heading: the lesson's example without it and with it, what it
+  gains, what it costs; never only a sentence that names it inside another point ("Checking a row's
+  version before each write is called optimistic locking").
 - **"In short" first.** A lesson opens with an "In short" box: what to remember, at most three
   lines, in words the learner had before the lesson (a new term: with its meaning, or kept out).
   That box and the diagrams alone carry the point.
@@ -337,8 +343,9 @@ its changed parts.
   its command ("the launcher (`./start.sh`)"); a word the workspace or the conversation shows they
   already use (gateway, in their mission), none: common in the field alone is not enough. For a
   tool, whether public or made for the course; a flag or abbreviation, its letters, not only its
-  effect (`-pl`: project list); a misleading name, or one they may take for a nearby idea (a bucket
-  for a percentile), what it is not; from a stack they know, the closest counterpart and where it
+  effect (`-pl`: project list); a name whose words, to someone new to it, say something it does not
+  do (serverless runs on servers), or one they may take for a nearby idea (a bucket for a
+  percentile), what it is not; from a stack they know, the closest counterpart and where it
   misleads, one per part when several parts map.
 - **A tool, library or service**: the job it does, where it runs, where it keeps what it holds, what
   hands it its input, and whether the learner's setup already has it, switched on or not, or the

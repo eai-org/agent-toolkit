@@ -6,10 +6,11 @@ How another skill runs self-improve in a subagent, and how the subagent behaves 
 
 Say in one line what you spawn and for which lessons, then spawn one subagent briefed with: the
 lessons the user kept — inline, or a file path and the section holding them — each phrased as
-durable guidance, any target settled with the user (scope, form, path), every answer settled by an
-earlier relaunch, the word `autoaccept`, and the instruction to run self-improve — the skill by
-name, or its `SKILL.md` path when the subagent has no skill tool — under this file, passed by path.
-Nothing else from the session.
+durable guidance, any target settled with the user (scope, form, path), each lesson's origin when
+known (the skill or doc its faulty output was written under), every answer settled by an earlier
+relaunch, the word `autoaccept`, and the instruction to run self-improve — the skill by name, or
+its `SKILL.md` path when the subagent has no skill tool — under this file, passed by path. Nothing
+else from the session.
 
 Its report is one line per lesson; any `blocked` line → put that decision to the user as one
 question, recommending the subagent's pick, and relaunch with only the blocked lessons the user did
@@ -29,4 +30,5 @@ them.
   path of each file edited or created (a new doc's index entry included); `covered` with the path
   of the rule that already holds it; or `blocked` with the decision or obstacle, its candidate
   answers, and your pick with why. An `applied` or `covered` line also names each governing
-  skill/doc left out, with why. No diffs, no next-step commands.
+  skill/doc left out, with why, a reference left out for an unknown origin, and a cause only
+  suspected. No diffs, no next-step commands.

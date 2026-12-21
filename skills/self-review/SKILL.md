@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Self-review
@@ -109,8 +109,10 @@ offered as visibly as the dispositions themselves, never left an implicit escape
 the author says that isn't a disposition is discussion, not a decision: answer the question, check
 the code, revise the recommendation, do what they ask with the finding — then the walk returns to
 that same finding, still open. Before recommending or applying a fix, read the lines the finding
-cites with the whole function or section around them — reviewers misread code too, and a fix taken
-on trust can be disproved a round later. Three dispositions close one:
+cites with the whole function or section around them, plus the code behind every fact the fix
+relies on, a reviewer's claim about another file included — a search hit proves nothing; reviewers
+misread code too, and a fix taken on trust can be disproved a round later. Three dispositions close
+one:
 
 - **fix** — apply it to the working tree now; committing stays the author's move. Submission
   metadata (PR title, description, commit subjects) the agent only drafts — applying it is the

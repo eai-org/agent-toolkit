@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.18"
+  version: "1.19"
 ---
 
 # Review code assistant
@@ -143,8 +143,8 @@ generated or binary file committed by accident). Nothing to flag there → say n
 
 **Zero comments is a valid and common outcome.** Finding few or none is success, not failure. Never
 pad to look thorough. No praise, no restating what the code does, no test-coverage lectures, nothing
-on lines the PR did not touch, except inside a finding whose check should have caught it (see
-*Output*).
+on lines the PR did not touch, except one the change makes wrong (a stale reference or count) or
+inside a finding whose check should have caught it (see *Output*).
 
 ## Output
 
@@ -208,7 +208,9 @@ long text, and no "here" or "this call" standing in for something the user hasn'
     suggested comment stays on the PR's line and says the check should have failed; the check's
     fix can go to a separate ticket.
   - **The fix as code**, current next to replacement, when it is a few lines you are certain of
-    and no suggestion block (below) already carries it.
+    and no suggestion block (below) already carries it. A detail each routine change makes stale
+    (a dependency version, a count) that its reader doesn't need: the fix, in any form, removes it
+    rather than refreshing it.
 
   Length follows the finding: a stray debug print takes one sentence, and nothing goes in that the
   user doesn't need to judge it. A long explanation opens with a TLDR; the output as a whole gets
@@ -224,18 +226,20 @@ long text, and no "here" or "this call" standing in for something the user hasn'
   platform's one-click suggestion block (the PR's platform has them, the replacement is small and
   certain), give that block, its label above the fence naming the exact lines to anchor it on
   (`Suggested comment, on lines 40-44:`). A fix needing a line outside them too (an import, a field)
-  first gets an equivalent form inside them, when one exists. Give each **Suggested comment** as a
-  fenced block holding exactly what gets pasted, never a blockquote (`>` prefixes travel with the
-  copy); when the comment holds a fence, make the outer one longer, never indent or escape the inner
-  fence. Before writing any **Suggested comment**, actually invoke **/use-conversational-language**
-  and follow it — reciting its rules from memory does not count.
+  first gets an equivalent form inside them, when one exists. A finding outside the diff gets a
+  general PR comment (`Suggested comment, general:`) naming its file and line. Give each
+  **Suggested comment** as a fenced block holding exactly what gets pasted, never a blockquote (`>`
+  prefixes travel with the copy); when the comment holds a fence, make the outer one longer, never
+  indent or escape the inner fence. Before writing any **Suggested comment**, actually invoke
+  **/use-conversational-language** and follow it — reciting its rules from memory does not count.
   Not installed: write plain prose instead, no dashes and no AI tells.
   That brevity and softness is tone, not hedging: it never lowers the evidence bar from *Grounded,
   not speculative* — stay grounded in *what* to raise, human and brief in *how* you word it.
 - **Order mirrors the diff** so the user can read the PR in one window and copy-paste straight down
   in another: files in the diff's own order, ascending line number within a file, grouped by file
-  when a file has several comments. This order is absolute: never reorder by a finding's perceived
-  importance or severity. No severity labels, no categories. Flat and scannable.
+  when a file has several comments, general comments last. This order is absolute: never reorder
+  by a finding's perceived importance or severity. No severity labels, no categories. Flat and
+  scannable.
 
 ## Boundaries
 

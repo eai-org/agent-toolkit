@@ -4,7 +4,7 @@ description: Capture durable user feedback into the governing skill, doc or chec
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.19"
+  version: "1.21"
 ---
 
 # Self-improve
@@ -21,12 +21,12 @@ approves. The skill proposes; the user stays in control of every change. Three w
 - **Driven by another skill** — a caller hands over lessons already phrased as durable guidance
   (directly, through its hand-off prompt pasted by the user, or to a subagent it spawns per
   [delegate.md](delegate.md)), sometimes with all or part of a target it settled with the user
-  (scope, form, path — possibly a new file or a merge into an existing one). Skip
-  step 1; skip step 2 for a lesson whose target the caller settled fully, run it for the rest
-  keeping what the caller settled — its Mechanical lesson bullet, new-doc indexing requirement and
-  naming of each skill/doc left out always apply. Several lessons at once → first propose their
-  placement as one table, each lesson with its doc, existing or new; then draft + apply, lessons
-  sharing a target as one diff.
+  (scope, form, path — possibly a new file or a merge into an existing one) and, when it knows
+  it, each lesson's origin (step 2). Skip step 1; skip step 2 for a lesson whose target the caller
+  settled fully, run it for the rest keeping what the caller settled — its Mechanical lesson and
+  Wire the origin bullets, new-doc indexing requirement and naming of each skill/doc left out
+  always apply. Several lessons at once → first propose their placement as one table, each lesson
+  with its doc, existing or new; then draft + apply, lessons sharing a target as one diff.
 
 "Skill/doc" means any standing instruction: a `SKILL.md`, `AGENTS.md`/`CLAUDE.md`, a
 coding-standards or convention doc, a rules file — anything that guides future agents. A "check"
@@ -86,7 +86,10 @@ unsure whether it generalizes, ask the user.
    `AGENTS.md`/`CLAUDE.md`, convention docs), and name each one left out, with why, where the user
    first sees the target; when the repo defines a doc-placement guide (e.g.
    `.agents/docs/README.md`), follow it for locating and creating targets. If any exists, the target
-   is among them — and if that rule already existed yet failed to steer the agent, the
+   is among them: the most general one that owns the lesson's concern (a rule on how any text
+   reads goes to the clear-writing skill, not to the task skill whose output broke it), since a
+   task's skill or doc holds only what is specific to its task. If the lesson's rule already
+   existed yet failed to steer the agent, the
    discoverability gap *is* the lesson, not a no-op: don't stop at "the rule exists." Diagnose why
    it didn't fire (buried, in a doc the agent wouldn't open for this action, scoped or worded too
    narrowly, or unenforced) and fix that root cause: surface it where the agent looks, widen its
@@ -98,6 +101,17 @@ unsure whether it generalizes, ask the user.
      propose a deterministic check over prose; the check is declined, or no tooling can host it
      (the proposal says so) → write the rule. Read the repo's check scripts and CI first: wire or
      repair an existing check rather than add one.
+   - **Wire the origin** — the skill or doc the faulty output was written under — in the same
+     proposal, when a skill/doc target is out of context while it runs:
+     - an entry file gets a read-when hook to the target;
+     - another origin no broader in scope than the target gets an instruction to load it (invoke
+       the skill, read the doc), never a bare mention;
+     - a broader one, or a skill whose target is an opt-in rule, gets nothing.
+
+     Each skill/doc found above that loads the target wherever its copy of the lesson's rule
+     applies loses that copy, except a fallback for when the target is absent. Origin not named by
+     the caller, seen in this session nor shown by the lesson → no reference, never a guessed one,
+     and the closing message says so.
    - **Place by context cost.** Always-loaded docs (`AGENTS.md`/`CLAUDE.md`) hold mostly pointers;
      a rule that matters only when reviewing goes in a review-time doc, not implementation context.
 3. **Draft the edit.** Write the rule into the target as the least text that fully captures it:
@@ -105,7 +119,9 @@ unsure whether it generalizes, ask the user.
    from the project the lesson came from, no process narration, no restating — a real durable
    instruction. Prefer tightening an existing rule, or widening its subject so the case falls
    under it but no further than the lesson holds, over appending a sub-case, and a sub-case over
-   a new rule.
+   a new rule. Edit only what the lesson governs: a cause the agent only suspects is named in the
+   closing message, unedited; agent-read text (skills, rules) follows a lesson on human-read text
+   only at no token cost; step 4's compaction skill runs on this edit alone, never its whole doc.
    If the lesson **reverses** an existing rule, surface that explicitly — show the old rule, the
    feedback, and the proposed replacement — and never overwrite it silently; the contradiction may
    mean the feedback is context-specific, not a true reversal. A check is drafted outside the

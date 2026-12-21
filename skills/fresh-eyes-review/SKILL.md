@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Fresh-eyes review
@@ -56,7 +56,9 @@ artifacts.
    code, rules, or docs — though matching surrounding code is not correctness: verify any pattern
    the change extends or mirrors is itself sound, since completing a broken rollout inherits its
    breakage; ambiguities a reader without context would trip on; when an intent statement was
-   given, whether the change does what it says; and omissions — what the change should have touched
+   given, whether the change does what it says; overreach — a restriction the change adds or
+   tightens (a rule, a validation, a guard) that also blocks harmless cases: name one, and the
+   narrower condition that still stops the harm; and omissions — what the change should have touched
    and didn't: an altered contract (file format, payload, schema, config or CLI surface) has
    counterparts that must move with it — templates, samples, fixtures, seed data, docs. Find those
    by content, not location: they often sit outside the changed tree and its stack, and a literal a
