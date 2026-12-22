@@ -6,7 +6,7 @@ type: flow
 argument-hint: "What would you like to learn about?"
 license: MIT
 metadata:
-  version: "0.4"
+  version: "0.5"
   credits:
     skill: teach
     author: Matt Pocock
@@ -365,7 +365,9 @@ its changed parts.
 - **A state change**: what triggers it.
 - **Two safeguards for one problem**: what each alone stops and misses.
 - **A claim** no source at hand states (a counterpart's difference, what fails without a part, what
-  a later step does): checked in the code or a source, else marked as inferred.
+  a later step does): checked in the code or a source, else marked as inferred. One wider than its
+  source (an "every" where the docs name an exception, "the reason" where there are two): narrowed
+  in place to what the source says, never only the wide word dropped.
 - **The obvious next question**: answered, or where; a fact an example only implies ("so the
   framework supports this already?") is said outright; an option or rule whose behavior hides its
   use (`no-cache`: "keep it, but ask the server before each reuse"), what it is for.
