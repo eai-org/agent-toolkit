@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.9"
+  version: "1.10"
 ---
 
 # Memory doctor
@@ -37,8 +37,9 @@ set. Otherwise slugify the main worktree root — the parent of
 worktree returns the worktree's own path), else the cwd — by replacing every non-alphanumeric
 character with `-` (e.g. `/Users/me/my.app` → `-Users-me-my-app`), then look for
 `<root>/<slug>/memory/MEMORY.md`; no exact match → list `<root>` and pick the entry matching the
-repo root. If that fails too, or the user runs a different agent, **ask the user for the memory
-path**. Only discovery is agent-specific; everything below is agent-agnostic.
+repo root. No block in it → empty memory: say so and stop. If no entry matches, or the user runs a
+different agent, **ask the user for the memory path**. Only discovery is agent-specific; everything
+below is agent-agnostic.
 
 **Block** = the smallest self-contained memory unit — typically one memory file plus its `MEMORY.md`
 index line, generally one fact each, though a store may group differently. If the memory is a single
@@ -57,16 +58,16 @@ flat file with no index, treat each section as a block.
    next — a same-turn question buries the table behind the prompt.
 3. **Decide, one question per block, in strict index order (1 → last).** Walk blocks by their table
    index — **never group, batch, or reorder blocks**, even when adjacent ones share a verdict; ask
-   about exactly one block per prompt. For each, lead with the detail the table only summarized — a
-   verbatim content excerpt plus the full justification — so the user can judge, then present its
-   recommended verdict as the default, then the **same fixed menu every time** regardless of that
-   verdict — relocate/merge, archive (recoverable), keep, or other (the user types a custom action).
-   Never drop an option because it seems not to apply; the user must never have to type a standard
-   option by hand. Record each confirmed choice and move straight to the next block — **act on
-   nothing yet**; never skip a block or record a choice without its own explicit confirmation.
-   Word each question via `explain-in-simple-language` when available.
+   about exactly one block per prompt. For each, lead its question with the detail the table only
+   summarized — a verbatim content excerpt plus the full justification — so the user can judge,
+   then present its recommended verdict as the default, then the **same fixed menu every time**
+   regardless of that verdict — relocate/merge, archive (recoverable), keep, or other (the user
+   types a custom action). Never drop an option because it seems not to apply; the user must never
+   have to type a standard option by hand. Record each confirmed choice and move straight to the
+   next block — **act on nothing yet**; never skip a block or record a choice without its own
+   explicit confirmation. Word each question via `explain-in-simple-language` when available.
 4. **Execute, once every block is decided.** Apply the recorded actions in index order, honoring the
-   Safety rules below (relocate-before-delete, honest index). Doing all the work in one pass —
+   Safety rules below (relocate-before-archive, honest index). Doing all the work in one pass —
    never interleaved with the questions — keeps the decision phase a fast, uninterrupted Q&A. Step
    3 confirmed verdict, scope, form and path; each relocate or merge still gets self-improve's diff
    approval here, so expect one short approval per write. Archive moves need no further approval.
@@ -75,7 +76,7 @@ flat file with no index, treat each section as a block.
 
 - **Duplicate** — already covered by an existing project/user skill, doc, or rule. **Cite the
   specific file** (ideally line). Prefer a **merge** — fold any wording the block states better into
-  the existing home — over a blind delete.
+  the existing home — over a blind archive.
 - **Garbage** — delete-worthy: **stale** (cites code/files that no longer exist — *verify* by
   reading/grepping, never assume), **re-derivable** (restates what the code, git, or a governing doc
   already makes obvious), or a **one-off** that never generalized. Never garbage on suspicion; the
@@ -115,11 +116,11 @@ path; self-improve owns the write.
 
 Memory files live outside the project repo and are **not** in git, so a delete is irreversible.
 
-- **Relocate-before-delete.** A block's content leaves memory only once it has landed in a confirmed
-  home (relocate/merge applied) **or** the user explicitly OKs it as worthless. Never archive or
-  delete the source before the destination edit is confirmed-applied.
-- **Archive, don't `rm`.** Worthless blocks are *moved* to `memory/.archive/`, not deleted — an
-  archive folder costs nothing in context and stays recoverable.
+- **Relocate-before-archive.** A block's content leaves memory only once it has landed in a
+  confirmed home (relocate/merge applied) **or** the user explicitly OKs it as worthless. Never
+  archive the source before the destination edit is confirmed-applied.
+- **Archive, don't `rm`.** Any block leaving memory is *moved* to `memory/.archive/`, not deleted —
+  an archive folder costs nothing in context and stays recoverable.
 - **Keep the index honest.** Update the `MEMORY.md` index line in the **same step** as any block
   removal or relocation: never orphan a file, never dangle a pointer to a moved or archived one.
 
