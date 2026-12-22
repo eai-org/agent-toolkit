@@ -225,9 +225,11 @@ for a rule the skills that the graph in `README.md` ties to it. The item's earli
 - for `docs`: where a doc disagrees with the skills, the rules or the scripts.
 
 A finding names a problem: what an agent or a reader gets wrong, or pays, today. A rewording
-that solves none is not made, and what an open PR on the item already solves is no finding. It
-writes `findings/<item>.md`. Per finding: an id (`f1`, `f2`), the place, the problem, the fix in
-a line or two, the files that fix edits, and one kind:
+that solves none is not made, and what an open PR on the item already solves is no finding. An
+edit that `ideas.md` records as refused, given up or undone is not proposed again; another edit
+for its problem is a finding only when it avoids the reason recorded there. It writes
+`findings/<item>.md`. Per finding: an id (`f1`, `f2`), the place, the problem, the fix in a line
+or two, the files that fix edits, and one kind:
 
 - `edit`: within "What a sweep may change", all in the item's own files;
 - `joint`: within it too, but it works only if files of other items change with it, as a doc
@@ -469,7 +471,7 @@ The session then commits and checks as "Commit and push" there says, runs the ch
 pull requests, pushes and opens the PR. A branch that stays unpushed, or pushed without a PR, is
 named in the closing answer, and `records.py wait` adds a line with the branch and the reason
 under each of its items. The session fills in `pr` in the unit's item files and `agent_usage` in
-the one of its first item: the tokens of every agent of the unit that no item file counts yet,
+the one of its first item: of every agent of the unit, the tokens that no item file counts yet,
 added to what that file holds, also without a change.
 
 ### Open pull requests
@@ -494,8 +496,8 @@ any other result the branch stays unpushed.
 `runs/<prefix>/report.md`:
 
 - the tables of `python3 -I test/model-sweep/collect.py report <prefix>`, the tokens of the
-  study agent and the web agent, and for a unit of several items one line saying that its tokens
-  stand in the row of its first item;
+  study agent and the web agent, and for a unit of several items one line saying that the agent
+  tokens its other rows lack stand in the row of its first item;
 - each item that ended without a change, with the reason;
 - what could not run and why, and every worktree or branch left behind;
 - what became of each `waiting.md` line the sweep took up.

@@ -60,8 +60,8 @@ first. Git ignores that file, and nothing waits for you to read it.
 
 - It works on the version on `origin/main`, not on your local changes.
 - Before the first skill, it writes a notes file: the principles and conventions of this repo,
-  the patterns the skills share, and practices for skills found on the web. Every agent of the
-  sweep reads these notes first. Later sweeps keep the file and only update it.
+  the patterns the skills share, and practices for skills found on the web. Every agent that
+  finds, fixes or judges reads these notes first. Later sweeps keep the file and only update it.
 - It keeps copies of the articles of our publication in `test/quality-sweep/runs/articles/` and
   adds new ones from the publication's feed. Git ignores them, because they are copies of
   published articles.

@@ -830,21 +830,44 @@ case_report() {
   assert_exit 0
   assert_out "$want"
 
-  # one run log under three spellings counts once
-  "$PYTHON" -I - "${items}/alpha.json" "$REPO" <<'EOF' || die "cannot rewrite alpha.json"
+  # a run log counts once, and a killed one is listed once, however an item spells its path
+  ln -s "$REPO" "${CASE_ROOT}/link" || die "cannot create a symlink"
+  "$PYTHON" -I - "$items" "$REPO" "${CASE_ROOT}/link" <<'EOF' || die "cannot rewrite the item files"
 import json
 import sys
 
-path, main = sys.argv[1:]
-with open(path) as f:
-    item = json.load(f)
-runs = item["test_runs"]
-runs["other"] += [main + "/" + runs["before"] + "/", "./" + runs["before"]]
-runs["after"] = main + "/" + runs["after"]
-with open(path, "w") as f:
-    json.dump(item, f)
+items, main, link = sys.argv[1:]
+
+
+def rewrite(name, change):
+    path = items + "/" + name + ".json"
+    with open(path) as f:
+        item = json.load(f)
+    change(item["test_runs"])
+    with open(path, "w") as f:
+        json.dump(item, f)
+
+
+def alpha(runs):
+    before = runs["before"]
+    runs["other"] += [main + "/" + before + "/", "./" + before, link + "/" + before]
+    runs["after"] = main + "/" + runs["after"]
+
+
+def beta(runs):
+    runs["other"].append("./" + runs["after"])
+
+
+rewrite("alpha", alpha)
+rewrite("beta", beta)
 EOF
   report "$PREFIX"
+  assert_exit 0
+  assert_out "$want"
+
+  # the report is UTF-8 also where Python would write ASCII
+  run_in "$CASE_ROOT" env LC_ALL=C "$PYTHON" -I -X utf8=0 \
+    "${REPO}/test/model-sweep/collect.py" report "$PREFIX"
   assert_exit 0
   assert_out "$want"
 
