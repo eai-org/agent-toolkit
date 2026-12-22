@@ -58,6 +58,9 @@ refine-ticket, refine-pr-review, create-implementation-plan and create-manual-te
 say "Invoke manually only" in the description and carry no `disable-model-invocation` flag on
 purpose: sibling skills must be able to start them. Do not add the flag.
 
+A repo-internal skill in `.claude/skills/` carries `metadata.internal: true`, or `npx skills add`
+offers it to everyone who installs the toolkit.
+
 ## Next-phase hand-off
 
 A skill that ends by handing work to another skill prints each next-phase option once, as its own
@@ -93,7 +96,7 @@ names the ref it used; `base unknown` means set the override. Both scripts judge
 its LF form. `test/compact-skill-creator/run.sh` is their harness: a behaviour change to either
 script adds or extends a fixture there in the same change.
 
-`test/cheap-model-test/` tests one skill or rule on a cheaper model and reports where it fails
+`/cheap-model-test <name>` tests a skill or rule on a cheaper model and reports where it fails
 ([CHEAP-MODEL-TEST.md](../test/cheap-model-test/CHEAP-MODEL-TEST.md)); running it after an edit is
 optional and costs tokens.
 

@@ -11,6 +11,7 @@ regardless of which agent it is.
 | `CLAUDE.md` | A pointer holding `@AGENTS.md`, for Claude Code sessions that cannot read `AGENTS.md` directly (before v2.1.281 on some setups); without it, current versions would read `AGENTS.md` on their own. |
 | `docs/` | Governing docs, linked from `AGENTS.md` and loaded only when the task needs them. |
 | `.agents/plans/` | Planning documents, gitignored — local to whoever wrote them. |
+| `.claude/skills/` | This repo's own commands, such as `/cheap-model-test`; never shipped. |
 | `skills/`, `rules/` | What the toolkit ships, not this repo's own agent config. |
 
 Nothing installs `skills/` and `rules/` into a session automatically: they are the product. To use

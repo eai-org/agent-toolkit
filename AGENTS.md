@@ -6,7 +6,10 @@ assumptions. Rules are opt-in: a skill must work correctly with no rules install
 or extend a skill by adding a rule it depends on.
 
 Test harnesses live in `test/<name>/` — repo-internal, never installed; their `runs/` output dirs
-are gitignored. Planning documents go in `.agents/plans/` (gitignored).
+are gitignored. Two have a command in `.claude/skills/`, repo-internal too:
+`/cheap-model-test <name>` tests a skill or rule on a cheaper model; `/model-sweep`, which starts
+only when the repo owner types it, also fixes what fails and opens PRs. Planning documents go in
+`.agents/plans/` (gitignored).
 
 `workflow-band/` is a Claude Code mod with its tests inside it: run them with `claude plugin test .`
 from the repo root, validate with `claude plugin validate .`.

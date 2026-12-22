@@ -1,62 +1,47 @@
 # model sweep
 
-Runs the [cheap-model test](../cheap-model-test/README.md) over many skills and rules, fixes what
-it can prove, and opens one small pull request per skill or rule. The cheap-model test checks one
-skill or rule on Haiku and edits nothing. The sweep is the tool that also edits.
-
-This page is the short version for a person. The full procedure, for the agent session that runs
-the sweep, is in [MODEL-SWEEP.md](MODEL-SWEEP.md).
-
-## What it does
-
-You give the sweep a scope: some skills and rules by name, `docs`, `install-scripts`, or
-`everything`. For each skill or rule in scope, one agent works in its own git worktree. It writes
-tasks, runs the cheap-model test, and tries up to 3 fixes for each confirmed failure.
-
-A fix is kept only when all of these hold:
-
-- the failing task passes twice in a row after the fix;
-- no other task got worse;
-- the skill or rule still behaves the same on the strong model.
-
-So the sweep may do these things:
-
-- reword an unclear sentence without changing its rule;
-- spell out what the strong model already does on its own;
-- cut text that Haiku does not need;
-- fix a plain defect, such as a broken link or a skill that disagrees with `openpack.json`.
-
-It never adds a new rule, step or question to the user, and never changes an output format, a file
-name or a skill description. It edits only markdown files and `openpack.json`.
-
-At the end it opens one pull request per changed skill or rule, plus one shared pull request for
-docs fixes, and writes one report. It never merges, never force-pushes and never pushes to `main`.
+Runs the [cheap-model test](../cheap-model-test/README.md) on many skills and rules, fixes what
+fails, and opens one small pull request per skill or rule.
 
 ## How to use it
 
-Only the repo owner starts a sweep, because it commits, pushes and opens pull requests without
-asking again.
+Open a Claude Code session in the main checkout of this repo, in auto mode, and type:
 
-1. Start a session in the main checkout, in permission mode `auto`. A Bash sandbox may be on.
-2. Paste this prompt with the scope filled in:
+```
+/model-sweep grill-me handover
+```
 
-   ```
-   Run the model sweep in test/model-sweep/MODEL-SWEEP.md. Scope: <skill and rule names, docs, install-scripts, or everything>.
-   For this sweep I allow you, without asking me again, to: create the sweep's git worktrees and branches; commit on those branches; push those branches to origin; open pull requests for them, with descriptions I have not read; and remove the sweep's own worktrees and local branches at the end. Never push to main, never merge, never force-push.
-   ```
+With no name, it takes every skill and rule, the docs and the install scripts. When your usage
+limit gets close, it stops and says what is left. The next `/model-sweep` starts with those.
 
-3. Wait for it to end. It asks nothing on the way. If the permission paragraph is missing from
-   your own message, the session stops before it does anything.
-4. Review the pull requests it opened, and read the report in
-   `test/model-sweep/runs/<prefix>/report.md`. The `runs/` folder is gitignored.
+Then you can leave. The session asks nothing until it is done. At the end it answers in the chat
+with the pull requests to review, what it could not test, and one question for each problem that
+needs your decision.
 
-A sweep and its test runs use the same usage limit of your account. When the limit gets close, the
-sweep stops starting new work and writes the report with what it did not test.
+**Typing the command is your permission** for this sweep to create branches, push them and open
+pull requests without asking again. Only the repo owner should start one. It never merges, never
+force-pushes and never pushes to `main`.
 
-## The report
+## What it changes
 
-- One line per changed skill or rule, with its word count before and after.
-- The cost per skill or rule.
-- What was not tested, and why.
-- A "Not fixed" list: the failures the sweep found and could not fix within the limits above. The
-  next sweep reads this list and tests each of its items again.
+It keeps a fix only when the failed task then passes twice in a row, no other task got worse, and
+the skill still does the same on the strong model. So it may:
+
+- reword an unclear sentence;
+- write down what the strong model already does without being told;
+- cut text that Haiku does not need;
+- fix a plain mistake, such as a broken link.
+
+It never adds a new rule, step or question, and never changes an output format, a file name or a
+skill description. It edits only markdown files and `openpack.json`.
+
+## Good to know
+
+- It tests the version on `origin/main`, not your local changes. For those, use
+  `/cheap-model-test`.
+- It leaves out a skill or rule that already has an open pull request.
+- It opens each pull request as soon as that skill is done. If the sweep stops halfway, you keep
+  the finished ones.
+- The full report is in `test/model-sweep/runs/<date>/report.md`, which git ignores.
+
+[MODEL-SWEEP.md](MODEL-SWEEP.md) holds the full procedure for agents.
