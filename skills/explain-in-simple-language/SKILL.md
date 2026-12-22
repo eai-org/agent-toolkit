@@ -40,12 +40,13 @@ knows the domain but just walked up to your desk, and would they understand it a
   rolled back" for "the hook rolls the change back"), a number without what it counts ("at 450" for
   "at 450 requests a second"), a pronoun or word, a verb included, that reads more than one way
   where it stands ("Commit" for "Commit DB transaction" on a diagram box, "drop duplicate
-  messages" for "skip duplicate messages", "doing it twice" for "processing the same message
-  twice" where a call could repeat too), or shorthand for a case the reader didn't watch you
-  work out ("a pick closes its finding"); say what it is, in their words. Short of room (a label, a
-  title, a table cell), cut only words the point survives without, or say what the labels share
-  once, in full, above them ("When the job writes the order's row" over the columns "Before the API
-  call" / "After the API call"); never swap in a shorter stand-in ("The row before the call").
+  messages" for "delete duplicate messages without processing them", "doing it twice" for
+  "processing the same message twice" where a call could repeat too), or shorthand for a case the
+  reader didn't watch you work out ("a pick closes its finding"); say what it is, in their words.
+  Short of room (a label, a title, a table cell), cut only words the point survives without, or say
+  what the labels share once, in full, above them ("When the job writes the order's row" over the
+  columns "Before the API call" / "After the API call"); never swap in a shorter stand-in ("The row
+  before the call").
   What the reader can see is named too, by its content or a label printed on it ("the `orders` row",
   "row 3" of a numbered table), when pointing at its place would make them count or choose ("the
   third row", "the table above" under two tables).
@@ -85,9 +86,10 @@ knows the domain but just walked up to your desk, and would they understand it a
   Concrete case before general mechanism. A mistake to avoid, a what-if or a way one could take says
   so in each of its sentences ("If the job runs twice, the customer pays twice"; "the module can
   move out"): as plain statements ("The job runs twice. Then the customer pays twice"; "the module
-  moves out") it reads as fact, even under a heading "Pitfalls". If a harm uses a verb that also
-  means success or approval, say what it costs, or it reads as fine ("the server accepts the same
-  order twice, so the customer pays twice", not just "the server accepts the same order twice").
+  moves out") it reads as fact, even under a heading "Pitfalls". When the verb for a harmful action
+  also means success or approval, say what harm follows, or it reads as fine ("if the client
+  retries, the server accepts the same order twice, so the customer pays twice", not just "if the
+  client retries, the server accepts the same order twice").
 - **Depth.** Answer what was asked, at the depth it was asked, then stop: no history, alternatives,
   or adjacent facts unless the answer can't stand without them or whatever asked for the text
   requires them. The first sentence is the answer: yes or no, the number or range, the fact that
