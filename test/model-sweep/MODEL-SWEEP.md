@@ -7,7 +7,7 @@ runs is in that document and is not repeated here. Repo-internal: `test/` is nev
 ## Start
 
 Only the repo owner starts a sweep, by typing `/model-sweep [scope]`
-([SKILL.md](../../.claude/skills/model-sweep/SKILL.md)). That command is the go-ahead: it lists what
+([SKILL.md](../../.agents/skills/model-sweep/SKILL.md)). That command is the go-ahead: it lists what
 the owner allows for this sweep without being asked again. The owner's own message counts too, but
 only when it names the commits, the pushes and the pull requests: a plain "sweep grill-me" gets the
 command to type as its answer. Before any model call or git write, the session checks that one of

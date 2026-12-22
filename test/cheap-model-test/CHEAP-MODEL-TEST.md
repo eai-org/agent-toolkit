@@ -4,7 +4,7 @@ Runs one skill or one rule on the cheap model, in isolated headless Claude Code 
 where it fails. It edits nothing, so it is usable alone after any edit to a skill or rule. It
 calls models, so it costs tokens. Claude Code only. Repo-internal: `test/` is never installed. A
 user starts it with `/cheap-model-test <name>`
-([SKILL.md](../../.claude/skills/cheap-model-test/SKILL.md)).
+([SKILL.md](../../.agents/skills/cheap-model-test/SKILL.md)).
 
 ## Roles
 

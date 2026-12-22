@@ -58,7 +58,7 @@ refine-ticket, refine-pr-review, create-implementation-plan and create-manual-te
 say "Invoke manually only" in the description and carry no `disable-model-invocation` flag on
 purpose: sibling skills must be able to start them. Do not add the flag.
 
-A repo-internal skill in `.claude/skills/` carries `metadata.internal: true`, or `npx skills add`
+A repo-internal skill in `.agents/skills/` carries `metadata.internal: true`, or `npx skills add`
 offers it to everyone who installs the toolkit.
 
 ## Next-phase hand-off
