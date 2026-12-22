@@ -39,8 +39,8 @@ knows the domain but just walked up to your desk, and would they understand it a
   exception" for "an exception in the hook"), an action without who or what does it ("the change is
   rolled back" for "the hook rolls the change back"), a number without what it counts ("at 450" for
   "at 450 requests a second"), a pronoun or word, a verb included, that reads more than one way
-  where it stands ("Commit" for "Commit DB transaction" on a diagram box, "drop duplicate
-  messages" for "delete duplicate messages without processing them", "doing it twice" for
+  where it stands ("Commit" for "Commit DB transaction" on a diagram box, "drop the `orders`
+  table" for "leave the `orders` table out of the report", "doing it twice" for
   "processing the same message twice" where a call could repeat too), or shorthand for a case the
   reader didn't watch you work out ("a pick closes its finding"); say what it is, in their words.
   Short of room (a label, a title, a table cell), cut only words the point survives without, or say
