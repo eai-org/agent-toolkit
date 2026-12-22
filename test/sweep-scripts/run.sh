@@ -380,6 +380,20 @@ refused_item() {
   assert_err "collect.py: cannot use ${file}: $3"
 }
 
+# Writes $1 as the results.json of a run log that the only item file of a model sweep names,
+# and expects report to refuse it with $2.
+refused_results() {
+  local sweep="sweep-20260102-0304" run="${REPO}/test/cheap-model-test/runs/odd"
+  mkdir -p "$run" "${REPO}/test/model-sweep/runs/${sweep}/items" || die "cannot create a run log"
+  printf '%s\n' "$1" >"${run}/results.json"
+  printf '%s\n' '{"name": "one", "type": "docs", "test_runs": {"before": "test/cheap-model-test/runs/odd"}}' \
+    >"${REPO}/test/model-sweep/runs/${sweep}/items/one.json"
+  report "$sweep"
+  assert_exit 2
+  assert_out ""
+  assert_err "collect.py: cannot use ${run}/results.json: $2"
+}
+
 sweep_logs() {
   case "$1" in
     quality-*) echo "test/quality-sweep/runs" ;;
@@ -595,6 +609,89 @@ case_add_fails_halfway() {
   assert_line "CREATED ${TREES}/${prefix}-two ${prefix}/two"
 }
 
+# Somebody else creates the branch after add has checked that there is none.
+case_add_branch_created_meanwhile() {
+  local prefix="sweep-20260102-0304" real
+  sweep_repo
+  real="$(command -v git)" || die "no git found"
+  export REAL_GIT="$real" RACY_REPO="$REPO" RACY_BRANCH="${prefix}/one" RACY_BASE="$BASE"
+  cat >"${CASE_ROOT}/bin/git" <<'EOF'
+#!/bin/sh
+# Stub: creates the branch $RACY_BRANCH right before the first git command that has it as an
+# argument, then runs that command.
+case " $* " in
+  *" $RACY_BRANCH "*)
+    if [ ! -e "$GH_STUB/raced" ]; then
+      : >"$GH_STUB/raced"
+      [ "$("$REAL_GIT" -C "$RACY_REPO" rev-parse --show-toplevel)" = "$RACY_REPO" ] || exit 1
+      "$REAL_GIT" -C "$RACY_REPO" branch "$RACY_BRANCH" "$RACY_BASE" || exit 1
+    fi
+    ;;
+esac
+exec "$REAL_GIT" "$@"
+EOF
+  chmod +x "${CASE_ROOT}/bin/git" || die "cannot write the stub git"
+
+  worktrees add "$prefix" "$BASE" one two
+  rm "${CASE_ROOT}/bin/git" || die "cannot remove the stub git"
+  assert_exit 1
+  [ -e "${CASE_ROOT}/raced" ] || fail "the stub git never created the branch"
+  # the branch is not the one of this call, so add must leave it
+  assert_branch "${prefix}/one"
+  assert_no_worktree "${TREES}/${prefix}-one"
+  assert_no_branch "${prefix}/two"
+  assert_no_worktree "${TREES}/${prefix}-two"
+}
+
+# The scripts take the folder above the git directory for the main checkout. Where the git
+# directory is not the .git of a checkout, that folder is something else.
+case_no_main_checkout() {
+  local prefix="sweep-20260102-0304" elsewhere="${CASE_ROOT}/elsewhere.git"
+  local bare="${CASE_ROOT}/bare" why="is not the .git folder of a main checkout: a sweep cannot run in a submodule or with the git directory elsewhere"
+  mkdir -p "${REPO}/test/model-sweep" "${REPO}/test/quality-sweep" || die "cannot build ${REPO}"
+  git -c init.defaultBranch=main init -q --template= --separate-git-dir "$elsewhere" "$REPO" \
+    || die "git init failed in ${REPO}"
+  is_repo_root "$REPO" || die "${REPO} did not become a repo"
+  cp "$COLLECT" "${REPO}/test/model-sweep/" && cp "$RECORDS" "$ARTICLES" "${REPO}/test/quality-sweep/" \
+    || die "cannot copy the scripts"
+  # a feed that no sync can reach, should articles.py get that far
+  printf '{"articles_feed": "http://127.0.0.1:9/feed"}\n' >"${REPO}/test/quality-sweep/config.json"
+  tgit "$REPO" add -A
+  tgit "$REPO" commit -qm base
+  BASE="$(git -C "$REPO" rev-parse HEAD)"
+
+  worktrees add-base "$prefix" "$BASE"
+  assert_exit 1
+  assert_out ""
+  assert_err "worktrees.sh: ${elsewhere} ${why}"
+  report "$prefix"
+  assert_exit 2
+  assert_err "collect.py: ${elsewhere} ${why}"
+  records wait alpha "a line"
+  assert_exit 2
+  assert_err "records.py: ${elsewhere} ${why}"
+  run_in "$CASE_ROOT" "$PYTHON" -I "${REPO}/test/quality-sweep/articles.py" sync
+  assert_exit 2
+  assert_err "articles.py: ${elsewhere} ${why}"
+  [ ! -e "${CASE_ROOT}/test" ] && [ ! -e "${CASE_ROOT}/.claude" ] \
+    || fail "a script wrote beside the git directory"
+
+  # a bare repository named .git has no checkout around it either. Both commands name their
+  # repository, so neither can reach another one
+  git clone -q --bare --template= "$REPO" "${bare}/.git" || die "cannot clone ${REPO}"
+  git --git-dir="${bare}/.git" worktree add -q "${bare}/tree" main || die "cannot add a worktree"
+  is_repo_root "${bare}/tree" || die "${bare}/tree did not become a worktree"
+  FROM="${bare}/tree"
+  COPY="${bare}/tree"
+  worktrees add-base "$prefix" "$BASE"
+  assert_exit 1
+  assert_err "worktrees.sh: ${bare}/.git ${why}"
+  records wait alpha "a line"
+  assert_exit 2
+  assert_err "records.py: ${bare}/.git ${why}"
+  [ ! -e "${bare}/test" ] && [ ! -e "${bare}/.claude" ] || fail "a script wrote beside the bare repository"
+}
+
 case_remove() {
   local name p
   sweep_repo
@@ -787,6 +884,9 @@ case_words() {
   printf 'not counted\n' >"${dir}/skill/notes.txt"
   printf 'six seven eight nine\n' >"${dir}/rule.md"
   printf 'a\302\240b c d\n' >"${dir}/no-break-space.md"
+  # the count must not come from the machine's `wc`: not every one counts the same
+  printf '#!/bin/sh\necho 99\n' >"${CASE_ROOT}/bin/wc" && chmod +x "${CASE_ROOT}/bin/wc" \
+    || die "cannot write the stub wc"
 
   collect words "${dir}/skill"
   assert_exit 0
@@ -917,19 +1017,28 @@ case_report_errors() {
   assert_exit 2
   assert_err_contains "collect.py: cannot read ${REPO}/test/cheap-model-test/runs/nowhere/results.json: "
 
-  mkdir "${REPO}/test/cheap-model-test/runs/odd" || die "cannot create a run log"
-  printf '%s\n' '{"tasks": [{"id": "t"}], "task_set_size": 1, "cost": {"models": {}}, "counts": {}, "usage_window": {}, "started": "x"}' \
-    >"${REPO}/test/cheap-model-test/runs/odd/results.json"
-  printf '%s\n' '{"name": "one", "type": "docs", "test_runs": {"before": "test/cheap-model-test/runs/odd"}}' >"$file"
-  report "$model"
-  assert_exit 2
-  assert_err "collect.py: cannot use ${REPO}/test/cheap-model-test/runs/odd/results.json: tasks must be a list, and each task an object with an id and a result"
+  refused_results '{"tasks": [{"id": "t"}], "task_set_size": 1, "cost": {"models": {}}, "counts": {}, "usage_window": {}, "started": "x"}' \
+    "tasks must be a list, and each task an object with an id and a result"
+  # what the report adds up or prints as a number
+  refused_results '{"tasks": [], "task_set_size": 0, "cost": {"models": {"m": {"inputTokens": "many"}}}, "counts": {}, "usage_window": {}, "started": "x"}' \
+    "each figure of cost and counts that the report adds up must be a number"
+  refused_results '{"tasks": [], "task_set_size": 0, "cost": {"models": {}, "total_usd": "1.75"}, "counts": {}, "usage_window": {}, "started": "x"}' \
+    "each figure of cost and counts that the report adds up must be a number"
+  refused_results '{"tasks": [], "task_set_size": 0, "cost": {"models": {}}, "counts": {"headless_calls": [12]}, "usage_window": {}, "started": "x"}' \
+    "each figure of cost and counts that the report adds up must be a number"
+  # two of these would add up to infinity
+  refused_results '{"tasks": [], "task_set_size": 0, "cost": {"models": {"m": {"costUSD": 1e308}}}, "counts": {}, "usage_window": {}, "started": "x"}' \
+    "each figure of cost and counts that the report adds up must be a number"
+  refused_results '{"tasks": [], "task_set_size": 0, "cost": {"models": {}}, "counts": {}, "usage_window": {"last": {"five_hour": {"utilization": "half"}}}, "started": "x"}' \
+    "in a reading of usage_window, at must be a time and utilization a number"
+  refused_results '{"tasks": [], "task_set_size": 0, "cost": {"models": {}}, "counts": {}, "usage_window": {"first": {"five_hour": {"at": 5}}}, "started": "x"}' \
+    "in a reading of usage_window, at must be a time and utilization a number"
 }
 
-# glob characters in the path of the main checkout
+# glob characters in the path of the main checkout, and a space at its end
 case_report_brackets_in_path() {
   local prefix="sweep-20260102-0304" items
-  REPO="${CASE_ROOT}/main [v2]"
+  REPO="${CASE_ROOT}/main [v2] "
   report_repo
   items="${REPO}/test/model-sweep/runs/${prefix}/items"
   mkdir -p "$items" && cp "${FIXTURES}/items/docs.json" "$items/" || die "cannot copy an item file"
@@ -1029,6 +1138,7 @@ $(idea_lines alpha/second 'The second idea')" "$(sections_of ideas.md)"
 }
 
 case_records_wait() {
+  local before
   records_repo
 
   records wait alpha "a   line  with spaces"
@@ -1071,6 +1181,24 @@ case_records_wait() {
 
 - from a linked worktree" "$(sections_of waiting.md)"
   [ ! -e "${CASE_ROOT}/linked/test/quality-sweep/runs" ] || fail "the list went into the linked worktree"
+
+  # a write puts a finished copy in the place of the list and never writes over the list, so
+  # one that stops halfway leaves the list whole: the file under its second name stays as it was
+  before="$(cat "${LISTS}/waiting.md")"
+  ln "${LISTS}/waiting.md" "${CASE_ROOT}/waiting-before" || die "cannot link waiting.md"
+  records wait delta "one more line"
+  assert_exit 0
+  assert_eq "the file that held the list before the write" "$before" "$(cat "${CASE_ROOT}/waiting-before")"
+  [ -z "$(ls "$LISTS" | grep -v -e '^waiting\.md$')" ] || fail "a write left more than the list: $(ls "$LISTS")"
+
+  # a list that is a link stays one, and the file it points to gets the line
+  mv "${LISTS}/waiting.md" "${CASE_ROOT}/elsewhere.md" \
+    && ln -s "${CASE_ROOT}/elsewhere.md" "${LISTS}/waiting.md" || die "cannot link waiting.md"
+  records wait delta "through the link"
+  assert_exit 0
+  [ -L "${LISTS}/waiting.md" ] || fail "the write put a file in the place of the link"
+  grep -qxF -- "- through the link" "${CASE_ROOT}/elsewhere.md" \
+    || fail "the line did not reach the file that the link points to"
 }
 
 case_records_idea() {
@@ -1183,6 +1311,10 @@ case_records_refused_items() {
     "its name must be alpha" "$before"
   refused_fold '{"name": "alpha", "ideas": {"id": "one"}}' "ideas must be a list" "$before"
   refused_fold '{"name": "alpha", "waiting": "a line"}' "waiting must be a list" "$before"
+  # an empty value has to be a list too: an empty text as `waiting` would remove the item's lines
+  refused_fold '{"name": "alpha", "waiting": ""}' "waiting must be a list" "$before"
+  refused_fold '{"name": "alpha", "waiting": 0}' "waiting must be a list" "$before"
+  refused_fold '{"name": "alpha", "ideas_settled": {}}' "ideas_settled must be a list" "$before"
   refused_fold '{"name": "alpha", "waiting": ["a line", "  "]}' \
     "each entry of waiting must be a text" "$before"
   refused_fold '{"name": "alpha", "ideas_settled": [{"key": "beta/kept"}]}' \
@@ -1346,6 +1478,8 @@ quality_add_base
 model_add
 quality_add
 add_fails_halfway
+add_branch_created_meanwhile
+no_main_checkout
 model_remove
 quality_remove
 model_remove_branches

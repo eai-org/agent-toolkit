@@ -5,9 +5,10 @@
 # Usage: worktrees.sh add-base <prefix> <base-sha>
 #        worktrees.sh add <prefix> <base-sha> <name>...
 #        worktrees.sh remove <prefix>
-# Works on the repository of the current directory, <main> being its main checkout. Writes the
-# worktrees <main>/.claude/worktrees/<prefix>-base and <prefix>-<name>, the branches
-# <prefix>/<name>, and base-sha in the sweep's run log: <main>/test/model-sweep/runs/<prefix>/ or
+# Works on the repository of the current directory, <main> being its main checkout, and only
+# where the git directory is <main>/.git: not in a submodule. Writes the worktrees
+# <main>/.claude/worktrees/<prefix>-base and <prefix>-<name>, the branches <prefix>/<name>, and
+# base-sha in the sweep's run log: <main>/test/model-sweep/runs/<prefix>/ or
 # <main>/test/quality-sweep/runs/<prefix>/. add creates nothing when one of its names is taken.
 # remove also takes the sweep's branches that have no worktree left. It deletes a branch with
 # commits only when a pull request, open or not, ends at the same commit (gh), and never deletes
@@ -39,6 +40,12 @@ fi
 
 common="$(git rev-parse --path-format=absolute --git-common-dir)" || exit 1
 main="$(cd "$(dirname "$common")" && pwd -P)" || exit 1
+# in a submodule, or with the git directory elsewhere, that folder is not the main checkout
+top="$(git -C "$main" rev-parse --show-toplevel 2>/dev/null)"
+[ "${common##*/}" = .git ] && [ -n "$top" ] && [ "$top" -ef "$main" ] || {
+  echo "worktrees.sh: $common is not the .git folder of a main checkout: a sweep cannot run in a submodule or with the git directory elsewhere" >&2
+  exit 1
+}
 trees="$main/.claude/worktrees"
 base_file="$main/$runs/$prefix/base-sha"
 
@@ -139,8 +146,11 @@ case "$cmd" in
     for name in "$@"; do
       path="$trees/$prefix-$name"
       branch="$prefix/$name"
-      git -C "$main" worktree add -b "$branch" "$path" "$base" >/dev/null || {
-        # git creates the branch before the worktree, and a branch left here stops the next try
+      # the branch in a call of its own: when `worktree add -b` fails, nothing says whether the
+      # branch it leaves is ours or one that somebody created since the check above
+      git -C "$main" branch "$branch" "$base" >/dev/null || exit 1
+      git -C "$main" worktree add "$path" "$branch" >/dev/null || {
+        # a branch left here stops the next try
         delete_branch "$branch" "$base" >/dev/null
         exit 1
       }

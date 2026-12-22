@@ -13,6 +13,7 @@
 # Prints one line per entry: ADDED, LISTED (already there), SETTLED or WAITING.
 # Exit codes: 0 done, 2 usage error, or a file that cannot be read or used.
 
+import contextlib
 import json
 import os
 import re
@@ -34,13 +35,27 @@ def fail(message):
     sys.exit(2)
 
 
-def runs_folder():
-    out = subprocess.run(
-        ["git", "-C", HERE, "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        capture_output=True, text=True)
+def main_checkout():
+    def rev_parse(folder, *what):
+        return subprocess.run(("git", "-C", folder, "rev-parse") + what, capture_output=True,
+                              text=True)
+
+    out = rev_parse(HERE, "--path-format=absolute", "--git-common-dir")
     if out.returncode != 0:
         fail("cannot find the main checkout: " + out.stderr.strip())
-    return os.path.join(os.path.dirname(out.stdout.strip()), "test", "quality-sweep", "runs")
+    common = out.stdout.strip()
+    main = os.path.dirname(common)
+    # in a submodule, or with the git directory elsewhere, that folder is not the main checkout
+    top = rev_parse(main, "--show-toplevel")
+    if (os.path.basename(common) != ".git" or top.returncode != 0
+            or not os.path.samefile(top.stdout.rstrip("\n"), main)):
+        fail("%s is not the .git folder of a main checkout: a sweep cannot run in a submodule "
+             "or with the git directory elsewhere" % common)
+    return main
+
+
+def runs_folder():
+    return os.path.join(main_checkout(), "test", "quality-sweep", "runs")
 
 
 def one_line(text):
@@ -78,11 +93,22 @@ def write_sections(path, top, sections, order):
         while body and not body[0].strip():
             body.pop(0)
         out += ["", "## " + name] + ([""] + body if body else [])
+    # the list is in a file of another name until all of it is written: git keeps no copy of
+    # the list, so a write that stops halfway must not have emptied it. A list that is a link
+    # stays one
+    path = os.path.realpath(path)
+    unfinished = path + ".tmp"
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        if os.path.exists(path):
+            # the rename below would replace a read-only list too
+            open(path, "a").close()
+        with open(unfinished, "w", encoding="utf-8") as f:
             f.write("\n".join(out) + "\n")
+        os.replace(unfinished, path)
     except OSError as err:
+        with contextlib.suppress(OSError):
+            os.remove(unfinished)
         fail("cannot write %s: %s" % (path, err))
 
 
@@ -115,7 +141,9 @@ def load_item(path, name):
     if not isinstance(item, dict) or item.get("name") != name:
         fail("cannot use %s: its name must be %s" % (path, name))
     for key in ("ideas", "ideas_settled", "waiting"):
-        if not isinstance(item.get(key) or [], list):
+        # an empty value has to be a list too: an empty text as `waiting` would remove the
+        # item's lines
+        if item.get(key) is not None and not isinstance(item[key], list):
             fail("cannot use %s: %s must be a list" % (path, key))
     for key in ("ideas_settled", "waiting"):
         if not all(isinstance(entry, str) and entry.strip() for entry in item.get(key) or []):

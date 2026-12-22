@@ -369,16 +369,23 @@ def sync(feed_url, folder, docs, today, fetch=fetch):
             os.makedirs(folder, exist_ok=True)
         except OSError as err:
             fail("cannot create %s: %s" % (folder, err))
+        # the text is in a file of another name until all of it is written: an article cut
+        # short under its own name would count as held and never be fetched again
+        unfinished = path + ".part"
         try:
-            # "x" so that a file that is already there is never replaced
-            with open(path, "x", encoding="utf-8") as f:
+            with open(unfinished, "w", encoding="utf-8") as f:
                 f.write(text)
+            # a link, unlike a rename, never replaces a file that is already there
+            os.link(unfinished, path)
         except FileExistsError:
             unusable("cannot save %s: %s is already there and does not name it in a `- URL:` line"
                      % (url, name))
             continue
         except OSError as err:
             fail("cannot write %s: %s" % (path, err))
+        finally:
+            with contextlib.suppress(OSError):
+                os.remove(unfinished)
         ids.add(ident)
         print("ADDED " + name)
     for url in urls:
@@ -399,14 +406,27 @@ def feed_url():
     return url
 
 
-def default_folder():
-    out = subprocess.run(
-        ["git", "-C", HERE, "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        capture_output=True, text=True)
+def main_checkout():
+    def rev_parse(folder, *what):
+        return subprocess.run(("git", "-C", folder, "rev-parse") + what, capture_output=True,
+                              text=True)
+
+    out = rev_parse(HERE, "--path-format=absolute", "--git-common-dir")
     if out.returncode != 0:
         fail("cannot find the main checkout: " + out.stderr.strip())
-    return os.path.join(os.path.dirname(out.stdout.strip()), "test", "quality-sweep", "runs",
-                        "articles")
+    common = out.stdout.strip()
+    main = os.path.dirname(common)
+    # in a submodule, or with the git directory elsewhere, that folder is not the main checkout
+    top = rev_parse(main, "--show-toplevel")
+    if (os.path.basename(common) != ".git" or top.returncode != 0
+            or not os.path.samefile(top.stdout.rstrip("\n"), main)):
+        fail("%s is not the .git folder of a main checkout: a sweep cannot run in a submodule "
+             "or with the git directory elsewhere" % common)
+    return main
+
+
+def default_folder():
+    return os.path.join(main_checkout(), "test", "quality-sweep", "runs", "articles")
 
 
 # ---------------------------------------------------------------- selfcheck
@@ -552,6 +572,8 @@ def selfcheck():
             "articles", "empty", "taken", "docs.md"))
         os.mkdir(folder)
         write(os.path.join(folder, "saved-by-hand.md"), SAMPLE_SAVED)
+        # what a sync that was killed while it wrote leaves behind
+        write(os.path.join(folder, name + ".part"), "# Small steps, fewer\n")
         write(docs, SAMPLE_DOCS)
         os.mkdir(taken)
         write(os.path.join(taken, name), "# A note with the name of the article\n")
@@ -569,8 +591,8 @@ def selfcheck():
         if text != SAMPLE_TEXT:
             print("\n".join(difflib.unified_diff(SAMPLE_TEXT.split("\n"), text.split("\n"),
                                                  "expected", "written", lineterm="")))
-        check("the article that a file names by another file name is not added again",
-              sorted(os.listdir(folder)) == [name, "saved-by-hand.md"])
+        check("the article that a file names by another file name is not added again, and no "
+              "unfinished file stays", sorted(os.listdir(folder)) == [name, "saved-by-hand.md"])
         check("a second sync adds nothing", run(SAMPLE_FEED, folder) == ([missing], 0))
         check("no sync changes a file that was there",
               read(os.path.join(folder, "saved-by-hand.md")) == SAMPLE_SAVED

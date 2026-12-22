@@ -4,12 +4,12 @@
 # sweep (QUALITY-SWEEP.md).
 # Usage: python3 -I collect.py words <skill-dir | rule-file>
 #        python3 -I collect.py report <prefix>
-# words prints one number: `wc -w`, in the C locale, over every .md file of the skill's directory
-# or over the rule's file. report reads the items/*.json of the sweep's run log in the main
-# checkout, test/model-sweep/runs/<prefix>/ or test/quality-sweep/runs/<prefix>/, and the
-# results.json of each cheap-model test run they name, and prints the tables Changed, Cost and
-# Usage window as markdown. An item of a quality sweep may also have the type workflow-band, and
-# report skips the fields of an item that it does not use. It writes no file.
+# words prints one number: the words that ASCII whitespace keeps apart in every .md file of the
+# skill's directory, or in the rule's file. report reads the items/*.json of the sweep's run log
+# in the main checkout, test/model-sweep/runs/<prefix>/ or test/quality-sweep/runs/<prefix>/, and
+# the results.json of each cheap-model test run they name, and prints the tables Changed, Cost
+# and Usage window as markdown. An item of a quality sweep may also have the type workflow-band,
+# and report skips the fields of an item that it does not use. It writes no file.
 # Exit codes: 0 done, 2 usage error, or an item file or results.json that cannot be read or used.
 
 import glob
@@ -49,11 +49,9 @@ def count_words(path):
                 texts.append(f.read())
         except OSError as err:
             fail("cannot read %s: %s" % (name, err))
-    # the newline keeps the last word of a file apart from the first word of the next one, and
-    # the C locale keeps the count the same in every caller's locale
-    counted = subprocess.run(["wc", "-w"], input=b"\n".join(texts), capture_output=True,
-                             env=dict(os.environ, LC_ALL="C"))
-    return int(counted.stdout.split()[0])
+    # the newline keeps the last word of a file apart from the first word of the next one.
+    # `wc -w` would count differently from one locale and one machine to the next
+    return len(b"\n".join(texts).split())
 
 
 def sweep_of(prefix):
@@ -66,12 +64,22 @@ def sweep_of(prefix):
 
 
 def main_checkout():
-    out = subprocess.run(
-        ["git", "-C", HERE, "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        capture_output=True, text=True)
+    def rev_parse(folder, *what):
+        return subprocess.run(("git", "-C", folder, "rev-parse") + what, capture_output=True,
+                              text=True)
+
+    out = rev_parse(HERE, "--path-format=absolute", "--git-common-dir")
     if out.returncode != 0:
         fail("cannot find the main checkout: " + out.stderr.strip())
-    return os.path.dirname(out.stdout.strip())
+    common = out.stdout.strip()
+    main = os.path.dirname(common)
+    # in a submodule, or with the git directory elsewhere, that folder is not the main checkout
+    top = rev_parse(main, "--show-toplevel")
+    if (os.path.basename(common) != ".git" or top.returncode != 0
+            or not os.path.samefile(top.stdout.rstrip("\n"), main)):
+        fail("%s is not the .git folder of a main checkout: a sweep cannot run in a submodule "
+             "or with the git directory elsewhere" % common)
+    return main
 
 
 def load(path, check):
@@ -109,6 +117,13 @@ def check_item(item, types):
     return None
 
 
+def number(value):
+    """Whether a figure is missing, which is fine, or a number that can be added and printed:
+    one far beyond any real figure would overflow there."""
+    return value is None or (isinstance(value, (int, float)) and not isinstance(value, bool)
+                             and -1e15 < value < 1e15)
+
+
 def check_results(results):
     for key in ("tasks", "task_set_size", "cost", "counts", "usage_window", "started"):
         if key not in results:
@@ -126,6 +141,11 @@ def check_results(results):
         return "cost must be an object, and its field models one object per model id"
     if not isinstance(results["counts"], dict) or not isinstance(results.get("bar") or {}, dict):
         return "counts and bar must be objects"
+    figures = [cost.get("total_usd"), cost.get("unmeasured_calls"),
+               results["counts"].get("headless_calls")]
+    figures += [row.get(key) for row in cost["models"].values() for key in FIGURES]
+    if not all(number(figure) for figure in figures):
+        return "each figure of cost and counts that the report adds up must be a number"
     if not isinstance(window, dict):
         return "usage_window must be an object"
     for end in ("first", "last"):
@@ -133,6 +153,9 @@ def check_results(results):
         if not isinstance(readings, dict) or not all(
                 isinstance(reading, dict) for reading in readings.values()):
             return "%s in usage_window must hold one reading per window" % end
+        if not all(isinstance(reading.get("at") or "", str)
+                   and number(reading.get("utilization")) for reading in readings.values()):
+            return "in a reading of usage_window, at must be a time and utilization a number"
     return None
 
 
