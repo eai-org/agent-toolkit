@@ -908,6 +908,15 @@ def fenced(text):
     return "%s\n%s\n%s" % (fence, text, fence)
 
 
+def shown_file(path):
+    # never cut this: the verdict agent can't open the file itself
+    with open(path, "rb") as f:
+        data = f.read()
+    if b"\0" in data:
+        return "[binary file, %d bytes]" % len(data)
+    return fenced(data.decode("utf-8", errors="replace"))
+
+
 def result_text(content):
     if isinstance(content, str):
         return content
@@ -966,31 +975,27 @@ def build_transcript(task, skill, records, sent, replies, ended, run_dir):
     snapshot = os.path.join(run_dir, "files")
     before = task.fixture_hashes()
     after = tree_files(snapshot) if os.path.isdir(snapshot) else []
-    changed, originals = [], []
+    changed = []
     for rel in after:
         if before.get(rel) == sha256_file(os.path.join(snapshot, rel)):
             out.append("- `%s`: fixture file, unchanged" % rel)
         else:
             changed.append(rel)
-            if rel in before:
-                originals.append(rel)
     for rel in sorted(set(before) - set(after)):
-        if not rel.startswith(".claude/"):
-            out.append("- `%s`: fixture file, missing after the run" % rel)
-            originals.append(rel)
+        state = ("its state after the run was not saved" if rel.startswith(".claude/")
+                 else "missing after the run")
+        out.append("- `%s`: fixture file, %s" % (rel, state))
     if out[-1] != "":
         out.append("")
     for rel in changed:
         state = "changed fixture file" if rel in before else "new file"
-        # whole: the verdict agent has no other view of the file
-        out += ["### `%s` (%s)" % (rel, state), "",
-                fenced(read_text(os.path.join(snapshot, rel))), ""]
+        out += ["### `%s` (%s)" % (rel, state), "", shown_file(os.path.join(snapshot, rel)), ""]
     if not after and not before:
         out += ["No files.", ""]
-    if originals:
+    if before:
         out += ["## Fixture files as they were before the run", ""]
-    for rel in sorted(originals):
-        out += ["### `%s`" % rel, "", fenced(read_text(os.path.join(task.fixture, rel))), ""]
+    for rel in sorted(before):
+        out += ["### `%s`" % rel, "", shown_file(os.path.join(task.fixture, rel)), ""]
     text = "\n".join(out)
     for model in model_ids(records):
         text = text.replace(model, "[model id]")
@@ -1776,7 +1781,7 @@ def selfcheck():
         write_text(os.path.join(tmp, "tasks", "one", "task.json"), json.dumps(spec))
         for name in ("baseline", "tested"):
             write_text(os.path.join(tmp, "taken-" + name, name, "task.json"), json.dumps(spec))
-        dry = dict(spec, kind="walk-through")
+        real, dry = dict(spec), dict(spec, kind="walk-through")
         for name in ("one", "two"):
             write_text(os.path.join(tmp, "dry", name, "task.json"), json.dumps(dry))
         spec.update(kind="played-user", played_user={"brief": "Keep talking.", "max_turns": 2})
@@ -1793,6 +1798,21 @@ def selfcheck():
         shown = build_transcript(task, "demo", [], [task.prompt], [], "single",
                                  os.path.join(tmp, "shown"))
         check("a new file of 30,000 characters: whole in the transcript", long_text in shown)
+        started = os.path.join(tmp, "started", "one")
+        write_text(os.path.join(started, "task.json"), json.dumps(real))
+        given = {"PLAN.md": long_text + "plan end", ".claude/CLAUDE.md": long_text + "notes end",
+                 "logo.png": "PNG\0" + long_text + "image end"}
+        for rel, text in given.items():
+            write_text(os.path.join(started, "fixture", rel), text)
+            if not rel.startswith(".claude/"):
+                write_text(os.path.join(tmp, "shown-started", "files", rel), text)
+        shown = build_transcript(Task(started, Target(skill), cfg["bounds"]["max_turns_cap"]),
+                                 "demo", [], ["/demo"], [], "single",
+                                 os.path.join(tmp, "shown-started"))
+        check("unchanged fixture files, one under .claude/ too: whole in the transcript",
+              given["PLAN.md"] in shown and given[".claude/CLAUDE.md"] in shown)
+        check("a binary fixture file: its size in the transcript, not its bytes",
+              "image end" not in shown and "[binary file, 30013 bytes]" in shown)
 
         def run(verdicts, *more, mode="ok", tasks="tasks"):
             write_text(os.environ["CMT_STUB_QUEUE"], "".join(v + "\n" for v in verdicts))
