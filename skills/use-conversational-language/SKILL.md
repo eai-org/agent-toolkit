@@ -3,7 +3,7 @@ name: use-conversational-language
 description: Voice rules for text published under a person's name and read as if a person typed it, such as chat messages to colleagues, PR comments and descriptions, commit messages, review replies, and code comments. Defines the voice and each genre's shape; a caller's rules on what to say override the genre's.
 license: MIT
 metadata:
-  version: "1.16"
+  version: "1.17"
 ---
 
 # Use conversational language
@@ -50,8 +50,8 @@ Hard rules:
 The dash slips in as a connector, the closer as a sign-off, the contrast as emphasis, and reciting
 the rules isn't enough: before sending, re-read the final text, reword every dash away (comma,
 period, or line break), flatten every contrast that only adds weight, and delete an ending that
-only rounds off. Brevity and softness are tone, not substance: they never weaken or drop what the
-text must carry.
+only rounds off. Brevity and softness are tone, not substance: they never weaken or leave out what
+the text must carry.
 
 Softer tells (tips, not bans):
 
@@ -69,6 +69,9 @@ Softer tells (tips, not bans):
   every identifier, value and path the facts offer, each exactly once. Round it off ("recently",
   not "a day before this branch"), keep only the precision the point needs, and let the rest stay
   plain ("the lock timeout", not "`lockTimeoutMs: 30000`").
+- "Drop" as the default verb for remove, delete or skip: people type it far less, and it can read
+  as dropping a table or a dropdown. Prefer the plain verb; the odd "drop" is fine where it reads
+  only one way.
 - Dense blocks: past a couple of sentences, prefer one idea per short paragraph.
 - Decoration by rule: a bold label and colon on every list item, title-case headings, decorative
   arrows (→). Bold only what needs it.
@@ -96,9 +99,8 @@ backticks where they render (e.g. GitHub PR comments), never where they'd show l
   behaviour's why is the concrete case in plain words (what someone does, what goes wrong), not the
   mechanism, and survives any shortening. Cite a rule by what it says ("this goes against our rule
   of X"), never by section number.
-- No writerly stand-in for the plain word: "extract", not "pull ... into a shared helper";
-  "remove"/"delete", not "drop"; "no longer used", not "has no readers left"; "removed", not
-  "gone".
+- No writerly stand-in for the plain word: "extract", not "pull ... into a shared helper"; "no
+  longer used", not "has no readers left"; "removed", not "gone".
 - Point by similarity ("this is similar to `X`"), not verdicts ("basically a copy of").
 - Soften asks with "maybe we can/should"; often a question even when sure the code is wrong,
   naming the exact symbol (e.g. "where is `FOO` used?").
@@ -110,7 +112,7 @@ backticks where they render (e.g. GitHub PR comments), never where they'd show l
 
 **Author replies** (answering reviewers on your own PR):
 
-- To a bot (Copilot, a linter), drop the warmth: no thanks, praise or open door, just what changed
+- To a bot (Copilot, a linter), skip the warmth: no thanks, praise or open door, just what changed
   or why not.
 - Accepting: a short acknowledgment is the whole reply ("fixed", "done", "good catch, thanks").
 - Pushing back: the reason in one or two plain sentences, then leave the door open ("I'd keep this
