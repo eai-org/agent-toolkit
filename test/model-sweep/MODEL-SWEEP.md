@@ -83,10 +83,9 @@ branch `<prefix>/<name>`, and the detached base worktree `.claude/worktrees/<pre
      Otherwise run `worktrees.sh remove` on its prefix, name each `LEFT` line in this report and
      never force one, and write a `report.md` there saying that it never ended. Its open PRs leave
      their items out (step 3); everything else runs again.
-   - the "Not fixed" list of the latest `report.md` that has one: each item in the current scope
-     becomes the aim of one fresh task, and the new report says what became of it. An item this
-     sweep does not test, out of scope or not reached, goes unchanged into the new list, because
-     the list is kept nowhere else. No such report: say so and go on.
+   - `not-fixed.md`, the one list of what sweeps found and could not fix: a line per problem, under
+     the name of its item. Each line of an item in scope becomes the aim of one fresh task. A name
+     that no longer exists goes.
 5. The prefix is `sweep-<YYYYMMDD-HHmm>`, the run log directory `test/model-sweep/runs/<prefix>/`
    in the main checkout. Save there `git worktree list --porcelain` as `worktrees-before.txt`, and
    the items in scope, one per line, as `scope.txt`, in the order they will run: first those
@@ -105,9 +104,10 @@ branch `<prefix>/<name>`, and the detached base worktree `.claude/worktrees/<pre
    once as the usage window allows. A worktree and its branch take the skill's or rule's name;
    the shared ones are named `docs` and `fix-<kind of defect>`.
 8. As each agent returns, finish its item before anything else: commit, push, PR (Pull requests),
-   so that a sweep cut short has published what is done. Then one line in the chat: the item, its
-   PR or "no change", and how many of how many are done. An agent that makes no more progress is
-   stopped and reported as "did not return"; nothing waits for it.
+   so that a sweep cut short has published what is done. Replace the item's lines in `not-fixed.md`
+   with the `not_fixed` of its item file; those of an item that was not tested stay. Then one line
+   in the chat: the item, its PR or "no change", and how many of how many are done. An agent that
+   makes no more progress is stopped and reported as "did not return"; nothing waits for it.
 9. When all have returned, assign the defects still unfixed to the shared PRs (Pull requests),
    start an agent for each and finish each the same way.
 10. Write the report.
@@ -334,11 +334,10 @@ One per sweep, `runs/<prefix>/report.md`:
   usage window;
 - what was not tested and why, and every worktree or branch left behind;
 - what became of each earlier "Not fixed" item;
-- last, a short "Not fixed" list, one line per item, most important first, holding the earlier items
-  that were not tested this time and only three kinds of new item: a cheap-model failure that was
-  counted and stays unfixed (no allowed change fixed it, its fix was judged to cost more than it
-  gains, or the 3 attempts ran out); a contradiction where either side could be right; a failing
-  install-script harness.
+- last, a short "Not fixed" list of this sweep, one line per problem, most important first, holding
+  only three kinds: a cheap-model failure that was counted and stays unfixed (no allowed change
+  fixed it, its fix was judged to cost more than it gains, or the 3 attempts ran out); a
+  contradiction where either side could be right; a failing install-script harness.
 
 **The closing answer** goes in the chat, in plain words, so that the owner opens no file:
 
@@ -357,5 +356,6 @@ owner.
 
 `test/model-sweep/runs/<prefix>/` (gitignored) in the main checkout: `base-sha`, `scope.txt`,
 `worktrees-before.txt`, `defects.md`, `items/<name>.json`, `self-review/<name>.md` (the full
-reports), `pr/<name>.md`, `report.md`. The test's own logs stay in `test/cheap-model-test/runs/`;
+reports), `pr/<name>.md`, `report.md`. `not-fixed.md` lies beside these folders, one for all
+sweeps. The test's own logs stay in `test/cheap-model-test/runs/`;
 the item files point at them.

@@ -40,8 +40,9 @@ ROLES = ("cheap", "strong", "helper")
 FAILED = ("failure", "fails-on-strong-too")
 FIGURES = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens",
            "costUSD")
-KEPT_ENV = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",
-            "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
+KEPT_ENV_RE = re.compile(
+    r"^CLAUDE_(CONFIG_DIR|CODE_OAUTH_TOKEN|CODE_SKIP_[A-Z_]+_AUTH|"
+    r"CODE_USE_(BEDROCK|VERTEX|FOUNDRY|MANTLE|ANTHROPIC_AWS|ANTHROPIC_GOOGLE_CLOUD))$")
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LOG_DIR_RE = re.compile(r"^(tasks|tested|baseline(-failed[0-9]+)?)$")
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
@@ -440,7 +441,7 @@ def read_instructions(path):
 def child_env(environ):
     """The environment of a headless call: login and provider stay, the session's state goes."""
     return {name: value for name, value in environ.items()
-            if name in KEPT_ENV or not (name.startswith("CLAUDE") or name == "AI_AGENT")}
+            if KEPT_ENV_RE.match(name) or not (name.startswith("CLAUDE") or name == "AI_AGENT")}
 
 
 def build_command(cfg, role, effort, kind, meta, schema):
@@ -682,8 +683,8 @@ def check_startup(records, instructions, tool_set, work, put_skills=(), expected
         leaked = [s for s in skills if s in names]
         # a folder loads as a whole, so a few shared names are skills bundled with the CLI
         if len(leaked) * 2 > len(names):
-            reasons.append(("skill", "installed skill listed in the baseline: "
-                            + ", ".join(leaked)))
+            reasons.append(("skill", "installed skill listed in the baseline: %s (or a personal "
+                            "skill with the name of a bundled one)" % ", ".join(leaked)))
     listed = [t for t in tools if t not in allowed]
     if listed:
         reasons.append(("tool-listed", "tool outside the allowed set: " + ", ".join(listed)))
@@ -1731,11 +1732,11 @@ def selfcheck():
               [code for code, _ in reasons] == want)
 
     kept = child_env({"CLAUDE_CONFIG_DIR": "a", "CLAUDE_CODE_OAUTH_TOKEN": "b", "CLAUDECODE": "1",
-                      "CLAUDE_CODE_USE_BEDROCK": "1", "CLAUDE_EFFORT": "low", "AI_AGENT": "x",
-                      "PATH": "p"})
+                      "CLAUDE_CODE_USE_BEDROCK": "1", "CLAUDE_CODE_SKIP_BEDROCK_AUTH": "1",
+                      "CLAUDE_EFFORT": "low", "AI_AGENT": "x", "PATH": "p"})
     check("the environment of a call: login and provider stay, the session's state goes",
-          sorted(kept) == ["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",
-                           "CLAUDE_CONFIG_DIR", "PATH"])
+          sorted(kept) == ["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_SKIP_BEDROCK_AUTH",
+                           "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CONFIG_DIR", "PATH"])
 
     def reading(at, used):
         info = {"unifiedWindows": {"seven_day": {"utilization": used}}}

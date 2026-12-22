@@ -24,8 +24,8 @@ force-pushes and never pushes to `main`.
 
 ## What it changes
 
-It keeps a fix only when the failed task then passes twice in a row, no other task got worse, and
-the skill still does the same on the strong model. So it may:
+It keeps the fix for a failed task only when that task then passes twice in a row and no other task
+got worse. No change may alter what the skill does on the strong model. So it may:
 
 - reword an unclear sentence;
 - write down what the strong model already does without being told;
