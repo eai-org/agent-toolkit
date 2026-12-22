@@ -40,7 +40,8 @@ ROLES = ("cheap", "strong", "helper")
 FAILED = ("failure", "fails-on-strong-too")
 FIGURES = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens",
            "costUSD")
-KEPT_ENV = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN")
+KEPT_ENV = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",
+            "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LOG_DIR_RE = re.compile(r"^(tasks|tested|baseline(-failed[0-9]+)?)$")
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
@@ -437,7 +438,7 @@ def read_instructions(path):
 
 
 def child_env(environ):
-    """The environment of a headless call: the login stays, the session's own state goes."""
+    """The environment of a headless call: login and provider stay, the session's state goes."""
     return {name: value for name, value in environ.items()
             if name in KEPT_ENV or not (name.startswith("CLAUDE") or name == "AI_AGENT")}
 
@@ -638,8 +639,8 @@ def check_startup(records, instructions, tool_set, work, put_skills=(), expected
     """What a run loaded, from the CLI's own records, and the reasons the run is void.
 
     instructions is the hook's log. bundled is the set of skills every run lists, None for the
-    baseline, which finds it out. installed is given for the baseline only: the names that may
-    not show up among its skills. Returns the summary for startup.json and a list of
+    baseline, which finds it out. installed is given for the baseline only: the skill names of
+    each folder that must not load. Returns the summary for startup.json and a list of
     (code, text) reasons, empty for a clean run.
     """
     inits = [r for r in records if r.get("type") == "system" and r.get("subtype") == "init"]
@@ -677,9 +678,10 @@ def check_startup(records, instructions, tool_set, work, put_skills=(), expected
         if absent:
             reasons.append(("skill", "skill the harness put there is not listed: "
                             + ", ".join(absent)))
-    if installed is not None:
-        leaked = [s for s in skills if s in installed]
-        if leaked:
+    for names in installed or ():
+        leaked = [s for s in skills if s in names]
+        # a folder loads as a whole, so a few shared names are skills bundled with the CLI
+        if len(leaked) * 2 > len(names):
             reasons.append(("skill", "installed skill listed in the baseline: "
                             + ", ".join(leaked)))
     listed = [t for t in tools if t not in allowed]
@@ -749,12 +751,11 @@ def check_startup(records, instructions, tool_set, work, put_skills=(), expected
 
 
 def installed_skill_names(root):
-    names = set()
     config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
-    for folder in (os.path.join(config, "skills"), os.path.join(root, "skills")):
-        if os.path.isdir(folder):
-            names.update(os.listdir(folder))
-    return names
+    folders = [os.path.join(config, "skills"), os.path.join(root, "skills")]
+    return [{name for name in os.listdir(folder)
+             if os.path.isfile(os.path.join(folder, name, "SKILL.md"))}
+            for folder in folders if os.path.isdir(folder)]
 
 
 # ---------------------------------------------------------------- cost and usage
@@ -1610,7 +1611,7 @@ put = os.path.join(cwd, ".claude", "skills")
 if os.path.isdir(put):
     skills += sorted(os.listdir(put))
 if mode == "leak-skill":
-    skills.append("unrelated")
+    skills += ["greet", "unrelated"]
 model = "stub-" + opt("--model")
 plays_user = not tools and not schema
 
@@ -1722,10 +1723,19 @@ def selfcheck():
         got = sorted({code for code, _ in reasons})
         check("startup check, %s: %s" % (name, ", ".join(want) or "not void"), got == want)
 
+    for names, want in (({"bundled", "a", "b"}, []), ({"bundled", "demo", "b"}, ["skill"])):
+        _, reasons = check_startup([init(), done], [loaded], ["Read", "Skill"], work=work,
+                                   expected=[loaded["file_path"]], installed=[names])
+        check("baseline, %d of 3 installed skill names listed: %s"
+              % (len(names & {"bundled", "demo"}), ", ".join(want) or "not void"),
+              [code for code, _ in reasons] == want)
+
     kept = child_env({"CLAUDE_CONFIG_DIR": "a", "CLAUDE_CODE_OAUTH_TOKEN": "b", "CLAUDECODE": "1",
-                      "CLAUDE_EFFORT": "low", "AI_AGENT": "x", "PATH": "p"})
-    check("the environment of a call: the login stays, the session's state goes",
-          sorted(kept) == ["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "PATH"])
+                      "CLAUDE_CODE_USE_BEDROCK": "1", "CLAUDE_EFFORT": "low", "AI_AGENT": "x",
+                      "PATH": "p"})
+    check("the environment of a call: login and provider stay, the session's state goes",
+          sorted(kept) == ["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",
+                           "CLAUDE_CONFIG_DIR", "PATH"])
 
     def reading(at, used):
         info = {"unifiedWindows": {"seven_day": {"utilization": used}}}

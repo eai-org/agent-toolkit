@@ -32,8 +32,8 @@ the skill still does the same on the strong model. So it may:
 - cut text that Haiku does not need;
 - fix a plain mistake, such as a broken link.
 
-It never adds a new rule, step or question, and never changes an output format, a file name or a
-skill description. It edits only markdown files and `openpack.json`.
+It never adds a new rule, step or question, and never changes an output format, a file name or what
+a skill description says. It edits only markdown files and `openpack.json`.
 
 ## Good to know
 

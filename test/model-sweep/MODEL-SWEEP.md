@@ -77,14 +77,16 @@ branch `<prefix>/<name>`, and the detached base worktree `.claude/worktrees/<pre
    a file that an open PR edits. An item whose own files one edits is left out, a fix in such a
    shared file is not made, and the report names each with that PR.
 4. Read what earlier sweeps left in `test/model-sweep/runs/` of the main checkout:
-   - a `sweep-*/` without `report.md` never ended. Its files changed so recently that it may still
-     run: leave the items of its `scope.txt` out and say so. Otherwise run `worktrees.sh remove`
-     on its prefix, name each `LEFT` line in this report and never force one, and write a
-     `report.md` there saying that it never ended. Its open PRs leave their items out (step 3);
-     everything else runs again.
+   - a `sweep-*/` without `report.md` never ended. It may still run when something changed
+     recently in it, in its worktrees, or in the `test/cheap-model-test/runs/` logs of the items
+     in its `scope.txt`; in doubt, too, leave it alone, leave those items out and say so.
+     Otherwise run `worktrees.sh remove` on its prefix, name each `LEFT` line in this report and
+     never force one, and write a `report.md` there saying that it never ended. Its open PRs leave
+     their items out (step 3); everything else runs again.
    - the "Not fixed" list of the latest `report.md` that has one: each item in the current scope
-     becomes the aim of one fresh task, and the new report says what became of it. None: say so
-     and go on. The list is kept nowhere else.
+     becomes the aim of one fresh task, and the new report says what became of it. An item this
+     sweep does not test, out of scope or not reached, goes unchanged into the new list, because
+     the list is kept nowhere else. No such report: say so and go on.
 5. The prefix is `sweep-<YYYYMMDD-HHmm>`, the run log directory `test/model-sweep/runs/<prefix>/`
    in the main checkout. Save there `git worktree list --porcelain` as `worktrees-before.txt`, and
    the items in scope, one per line, as `scope.txt`, in the order they will run: first those
@@ -332,10 +334,11 @@ One per sweep, `runs/<prefix>/report.md`:
   usage window;
 - what was not tested and why, and every worktree or branch left behind;
 - what became of each earlier "Not fixed" item;
-- last, a short "Not fixed" list, one line per item, most important first, holding only three
-  kinds of item: a cheap-model failure that was counted and stays unfixed (no allowed change
-  fixed it, its fix was judged to cost more than it gains, or the 3 attempts ran out); a
-  contradiction where either side could be right; a failing install-script harness.
+- last, a short "Not fixed" list, one line per item, most important first, holding the earlier items
+  that were not tested this time and only three kinds of new item: a cheap-model failure that was
+  counted and stays unfixed (no allowed change fixed it, its fix was judged to cost more than it
+  gains, or the 3 attempts ran out); a contradiction where either side could be right; a failing
+  install-script harness.
 
 **The closing answer** goes in the chat, in plain words, so that the owner opens no file:
 

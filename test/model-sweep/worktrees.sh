@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Worktrees and branches of one model sweep (MODEL-SWEEP.md): creates them, lists them, and at
-# the end removes the ones that hold nothing unpublished.
+# Worktrees and branches of one model sweep (MODEL-SWEEP.md): creates them, and at the end removes
+# the ones that hold nothing unpublished.
 # Usage: worktrees.sh add-base <prefix> <base-sha>
 #        worktrees.sh add <prefix> <base-sha> <name>...
-#        worktrees.sh list <prefix>
 #        worktrees.sh remove <prefix>
 # Works on the repository of the current directory, <main> being its main checkout. Writes the
 # worktrees <main>/.claude/worktrees/<prefix>-base and <prefix>-<name>, the branches
@@ -17,7 +16,6 @@ set -u
 usage() {
   echo "usage: worktrees.sh add-base <prefix> <base-sha>" >&2
   echo "       worktrees.sh add <prefix> <base-sha> <name>..." >&2
-  echo "       worktrees.sh list <prefix>" >&2
   echo "       worktrees.sh remove <prefix>" >&2
   exit 2
 }
@@ -99,15 +97,6 @@ case "$cmd" in
       git -C "$main" worktree add -b "$branch" "$path" "$base" >/dev/null || exit 1
       echo "CREATED $path $branch"
     done
-    ;;
-
-  list)
-    [ $# -eq 0 ] || usage
-    while IFS=$'\t' read -r path head branch <&3; do
-      state=clean
-      [ -z "$(git -C "$path" status --porcelain 2>/dev/null)" ] || state=changed
-      printf '%s\t%s\t%s\t%s\n' "$path" "$branch" "$head" "$state"
-    done 3< <(sweep_worktrees)
     ;;
 
   remove)
