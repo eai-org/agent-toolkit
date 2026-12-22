@@ -19,18 +19,17 @@ merges, never force-pushes.
 ## Session setup
 
 The session runs in the main checkout, on any branch, in permission mode `auto`, the setup in
-which no command of a sweep waits for an answer; a Bash sandbox may be on. Hosts:
-`api.anthropic.com` (every test run) and `github.com` port 22 (`git fetch` in the main checkout,
-over SSH).
+which no command of a sweep waits for an answer; a Bash sandbox may be on. Host:
+`api.anthropic.com` (every test run).
 
 These cannot run inside the sandbox and are run outside it:
 
 - [worktrees.sh](worktrees.sh): the sandbox keeps `.git/worktrees` read-only.
-- `git add`, `git commit` and `git fetch` inside a sweep worktree, the fetch of self-review
-  included: a linked worktree keeps its index, `HEAD` and `FETCH_HEAD` under
-  `.git/worktrees/<name>/`.
-- `git push -u`: it records the branch's upstream in `.git/config`, which the sandbox keeps
+- `git fetch`, the one of self-review included, `git ls-remote` and `git push`: the sandbox
+  hides the SSH key, and `push -u` records the branch's upstream in `.git/config`, which it keeps
   read-only.
+- `git add` and `git commit` inside a sweep worktree: a linked worktree keeps its index and
+  `HEAD` under `.git/worktrees/<name>/`.
 - `gh`: it fails there with a certificate error.
 - `bash test/auto-update/run.sh`: it writes `.git` directories under its `runs/`.
 
@@ -66,9 +65,15 @@ there, so the sweep opens the docs PR for that fix alone, also when the scope do
 `worktrees.sh` acts on the repository of the current directory and is the only place a sweep's
 worktree and branch names are formed: the worktree `.claude/worktrees/<prefix>-<name>` on the
 branch `<prefix>/<name>`, and the detached base worktree `.claude/worktrees/<prefix>-base`.
+`bash test/sweep-scripts/run.sh` checks the scripts of both sweeps in throwaway repos, outside
+the sandbox: it belongs after an edit to one of them.
 
-1. The go-ahead check (Start). In a linked worktree (`git rev-parse --git-common-dir` is not
-   `.git`) stop with one line: open a session in `<main checkout>` and type the command there.
+1. The go-ahead check (Start). In a linked worktree
+   (`git rev-parse --path-format=absolute --git-dir --git-common-dir` prints two different
+   paths) stop with one line: open a session in `<main checkout>` and type the command there.
+   Stop with one line too while a quality sweep may still be running, as "One sweep at a time"
+   in [QUALITY-SWEEP.md](../quality-sweep/QUALITY-SWEEP.md) judges it for a `quality-sweep-*/`:
+   each kind would open pull requests on the other's items.
 2. `git fetch origin`. The default branch comes from `git ls-remote --symref origin HEAD`; the
    base is its tip as just fetched. A failed fetch ends the sweep: "could not run". When a named
    item differs between this checkout and the base, the opening line says that the sweep tests the
@@ -334,8 +339,8 @@ task got no result stays, and so do all lines of an item that was not tested.
 One per sweep, `runs/<prefix>/report.md`:
 
 - the tables that `python3 -I test/model-sweep/collect.py report <prefix>` prints from the item
-  files: one line per changed skill or rule sorted by growth, the cost per item in scope, the
-  usage window;
+  files: one line per changed item, skills and rules sorted by growth, the cost per item in
+  scope, the usage window;
 - what was not tested and why, and every worktree or branch left behind;
 - what became of each earlier "Not fixed" item;
 - last, a short "Not fixed" list of this sweep, one line per problem, most important first, holding

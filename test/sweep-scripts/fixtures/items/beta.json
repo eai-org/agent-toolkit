@@ -1,0 +1,14 @@
+{
+  "name": "beta", "type": "rule",
+  "branch": "the-sweep/beta", "pr": "https://example.invalid/pull/2", "changed": true,
+  "words_before": 300, "words_after": 280, "walk_through_only": true,
+  "test_runs": {
+    "before": "test/cheap-model-test/runs/2026-01-02-0330-beta",
+    "after": "test/cheap-model-test/runs/2026-01-02-0340-beta",
+    "other": []
+  },
+  "agent_usage": null,
+  "not_fixed": [{"kind": "failure", "text": "a failure that stays"}],
+  "not_tested": ["the recheck was killed"],
+  "earlier_items": []
+}

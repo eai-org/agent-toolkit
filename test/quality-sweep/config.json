@@ -1,0 +1,12 @@
+{
+  "articles_feed": "https://medium.com/feed/engineering-in-the-age-of-ai",
+  "roles": {
+    "item":         {"model": "session", "effort": "xhigh"},
+    "study":        {"model": "session", "effort": "xhigh"},
+    "web":          {"model": "session", "effort": "xhigh"},
+    "first_judge":  {"model": "session", "effort": "xhigh"},
+    "second_judge": {"models": ["opus", "fable"], "effort": "xhigh"},
+    "reviewer":     {"model": "session", "effort": "xhigh"},
+    "chore":        {"model": "sonnet"}
+  }
+}

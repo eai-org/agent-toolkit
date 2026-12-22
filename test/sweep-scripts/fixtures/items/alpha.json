@@ -1,0 +1,18 @@
+{
+  "name": "alpha", "type": "skill",
+  "branch": "the-sweep/alpha", "pr": "https://example.invalid/pull/1", "changed": true,
+  "words_before": 500, "words_after": 520, "walk_through_only": false,
+  "test_runs": {
+    "before": "test/cheap-model-test/runs/2026-01-02-0304-alpha",
+    "after": "test/cheap-model-test/runs/2026-01-02-0310-alpha",
+    "other": ["test/cheap-model-test/runs/2026-01-02-0320-alpha"]
+  },
+  "agent_usage": {"tokens": 1000},
+  "not_tested": [],
+  "earlier_items": [],
+  "unit": "alpha",
+  "edits": [{"id": "e1", "state": "kept"}, {"id": "e2", "state": "refused", "why": "it changes the output"}],
+  "ideas": [{"id": "an-idea", "value": "low", "what": "w", "where": "x", "why": "y", "from": "z"}],
+  "ideas_settled": ["beta/old-idea"],
+  "waiting": ["a fix that pull request 9 blocks"]
+}

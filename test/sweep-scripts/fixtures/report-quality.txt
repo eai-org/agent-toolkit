@@ -1,0 +1,33 @@
+## Changed
+
+- `alpha`: 500 → 520 words (+20); cheap-model test: 1 of 3 tasks pass (not tested: third) → 2 of 3 tasks pass (not tested: third); https://example.invalid/pull/1
+- `beta`: 300 → 280 words (-20); cheap-model test: the bar could not be applied → test did not finish; walk-through only; https://example.invalid/pull/2
+- `docs`: https://example.invalid/pull/3
+- `fix-colon`: no PR
+- `workflow-band`: https://example.invalid/pull/4
+
+## Cost
+
+Tokens and money as the CLI reported them for the test runs. The agent's own use is the figure its item file holds.
+
+| Item | Tasks | Headless calls | Per model id | Total USD | Agent tokens |
+| --- | --- | --- | --- | --- | --- |
+| `alpha` | 3 | 19 | `cheap-1`: 150 in, 260 out, 370 cache read, 480 cache write, 0.7500 USD<br>`strong-1`: 15 in, 26 out, 37 cache read, 48 cache write, 1.3750 USD | 2.1250 | 1000 |
+| `beta` | 1 | 2 | `helper-1`: 1 in, 2 out, 3 cache read, 4 cache write, 0.0625 USD | 0.0625 | not measured |
+| `docs` | 0 | 0 | no test run | 0.0000 | 7 |
+| `fix-colon` | 0 | 0 | no test run | 0.0000 | not measured |
+| `gamma` | 1 | 2 | `helper-1`: 1 in, 2 out, 3 cache read, 4 cache write, 0.0625 USD | 0.0625 | 50 |
+| `install-scripts` | 0 | 0 | no test run | 0.0000 | not measured |
+| `workflow-band` | 0 | 0 | no test run | 0.0000 | 300 |
+| Total | | 21 | `cheap-1`: 150 in, 260 out, 370 cache read, 480 cache write, 0.7500 USD<br>`helper-1`: 1 in, 2 out, 3 cache read, 4 cache write, 0.0625 USD<br>`strong-1`: 15 in, 26 out, 37 cache read, 48 cache write, 1.3750 USD | 2.1875 | 1357 (3 not measured) |
+
+Calls that ended without a result line, so without full figures: alpha 1.
+
+Tests that did not finish, so without any figures: `beta`: test/cheap-model-test/runs/2026-01-02-0340-beta.
+
+## Usage window
+
+| Window | Earliest reading | Latest reading |
+| --- | --- | --- |
+| five_hour | 10% | not reported |
+| seven_day | 40% | 42% |
