@@ -1,21 +1,29 @@
 #!/usr/bin/env python3
-# Word counts and report tables of a model sweep (MODEL-SWEEP.md).
+# Word counts and report tables of a sweep. The prefix says which sweep it is:
+# sweep-<YYYYMMDD-HHmm> is a model sweep (MODEL-SWEEP.md), quality-sweep-<YYYYMMDD-HHmm> a quality
+# sweep (QUALITY-SWEEP.md).
 # Usage: python3 -I collect.py words <skill-dir | rule-file>
 #        python3 -I collect.py report <prefix>
-# words prints one number: `wc -w` over every .md file of the skill's directory, or over the
-# rule's file. report reads test/model-sweep/runs/<prefix>/items/*.json in the main checkout and
-# the results.json of each cheap-model test run they name, and prints the tables Changed, Cost
-# and Usage window as markdown. It writes no file.
-# Exit codes: 0 done, 2 usage error, or an item file or results.json that cannot be read.
+# words prints one number: `wc -w`, in the C locale, over every .md file of the skill's directory
+# or over the rule's file. report reads the items/*.json of the sweep's run log in the main
+# checkout, test/model-sweep/runs/<prefix>/ or test/quality-sweep/runs/<prefix>/, and the
+# results.json of each cheap-model test run they name, and prints the tables Changed, Cost and
+# Usage window as markdown. An item of a quality sweep may also have the type workflow-band, and
+# report skips the fields of an item that it does not use. It writes no file.
+# Exit codes: 0 done, 2 usage error, or an item file or results.json that cannot be read or used.
 
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TYPES = ("skill", "rule", "docs", "defect-fix", "install-scripts")
+# per kind of sweep: how its prefix starts, its folder under test/, the types of its items
+SWEEPS = (("sweep-", "model-sweep", TYPES),
+          ("quality-sweep-", "quality-sweep", TYPES + ("workflow-band",)))
 FAILED = ("failure", "fails-on-strong-too")
 FIGURES = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens",
            "costUSD")
@@ -34,11 +42,27 @@ def count_words(path):
         files = [path]
     else:
         fail("neither a skill directory nor a rule file: " + path)
-    text = b""
+    texts = []
     for name in files:
-        with open(name, "rb") as f:
-            text += f.read()
-    return int(subprocess.run(["wc", "-w"], input=text, capture_output=True).stdout.split()[0])
+        try:
+            with open(name, "rb") as f:
+                texts.append(f.read())
+        except OSError as err:
+            fail("cannot read %s: %s" % (name, err))
+    # the newline keeps the last word of a file apart from the first word of the next one, and
+    # the C locale keeps the count the same in every caller's locale
+    counted = subprocess.run(["wc", "-w"], input=b"\n".join(texts), capture_output=True,
+                             env=dict(os.environ, LC_ALL="C"))
+    return int(counted.stdout.split()[0])
+
+
+def sweep_of(prefix):
+    """The folder under test/ that holds the run logs of this sweep, and the types of its items."""
+    for start, folder, types in SWEEPS:
+        if re.fullmatch(re.escape(start) + "[0-9]{8}-[0-9]{4}", prefix):
+            return folder, types
+    fail("the prefix must look like sweep-YYYYMMDD-HHmm or quality-sweep-YYYYMMDD-HHmm: "
+         + prefix)
 
 
 def main_checkout():
@@ -68,9 +92,9 @@ def run_folders(runs):
     return [folder for folder in folders if folder]
 
 
-def check_item(item):
-    if not isinstance(item.get("name"), str) or item.get("type") not in TYPES:
-        return "it needs a name and a type among " + ", ".join(TYPES)
+def check_item(item, types):
+    if not isinstance(item.get("name"), str) or item.get("type") not in types:
+        return "it needs a name and a type among " + ", ".join(types)
     if item["type"] in ("skill", "rule"):
         for key in ("words_before", "words_after"):
             if not isinstance(item.get(key), int):
@@ -80,6 +104,8 @@ def check_item(item):
         return "test_runs must be an object, and its field other a list"
     if not all(isinstance(folder, str) for folder in run_folders(runs)):
         return "a run in test_runs must be the path of its run log"
+    if not isinstance(item.get("agent_usage") or {}, dict):
+        return "agent_usage must be an object or null"
     return None
 
 
@@ -87,6 +113,26 @@ def check_results(results):
     for key in ("tasks", "task_set_size", "cost", "counts", "usage_window", "started"):
         if key not in results:
             return "it has no " + key
+    tasks, cost, window = results["tasks"], results["cost"], results["usage_window"]
+    if not isinstance(tasks, list) or not all(
+            isinstance(task, dict) and isinstance(task.get("id"), str)
+            and isinstance(task.get("result"), str)
+            and isinstance(task.get("confirmation") or {}, dict) for task in tasks):
+        return "tasks must be a list, and each task an object with an id and a result"
+    if not isinstance(results["task_set_size"], int) or not isinstance(results["started"], str):
+        return "task_set_size must be a number and started a time"
+    if not isinstance(cost, dict) or not isinstance(cost.get("models"), dict) or not all(
+            isinstance(row, dict) for row in cost["models"].values()):
+        return "cost must be an object, and its field models one object per model id"
+    if not isinstance(results["counts"], dict) or not isinstance(results.get("bar") or {}, dict):
+        return "counts and bar must be objects"
+    if not isinstance(window, dict):
+        return "usage_window must be an object"
+    for end in ("first", "last"):
+        readings = window.get(end) or {}
+        if not isinstance(readings, dict) or not all(
+                isinstance(reading, dict) for reading in readings.values()):
+            return "%s in usage_window must hold one reading per window" % end
     return None
 
 
@@ -133,19 +179,24 @@ def cost_cell(models):
 
 
 def report(prefix):
+    sweep, types = sweep_of(prefix)
     main = main_checkout()
-    paths = sorted(glob.glob(os.path.join(main, "test", "model-sweep", "runs", prefix, "items",
-                                          "*.json")))
+    item_files = os.path.join(main, "test", sweep, "runs", prefix, "items")
+    paths = sorted(glob.glob(os.path.join(glob.escape(item_files), "*.json")))
     if not paths:
-        fail("no item file under test/model-sweep/runs/%s/items/ in %s" % (prefix, main))
-    items = [load(path, check_item) for path in paths]
+        fail("no item file under test/%s/runs/%s/items/ in %s" % (sweep, prefix, main))
+    items = [load(path, lambda item: check_item(item, types)) for path in paths]
     runs = {}
+
+    def where(folder):
+        """One spelling per run log, however an item file names it."""
+        return os.path.realpath(os.path.join(main, folder))
 
     def results_of(folder):
         """None for no folder, an empty object for the log of a killed test."""
         if not folder:
             return None
-        folder = os.path.normpath(os.path.join(main, folder))
+        folder = where(folder)
         if folder not in runs:
             path = os.path.join(folder, "results.json")
             if os.path.isdir(folder) and not os.path.exists(path):
@@ -158,12 +209,15 @@ def report(prefix):
         named = item.get("test_runs") or {}
         item["before"], item["after"] = results_of(named.get("before")), results_of(
             named.get("after"))
-        item["runs"] = []
+        item["runs"], seen = [], set()
         for folder in run_folders(named):
+            if where(folder) in seen:
+                continue
+            seen.add(where(folder))
             results = results_of(folder)
             if not results:
                 unfinished.append("`%s`: %s" % (item["name"], folder))
-            elif not any(results is seen for seen in item["runs"]):
+            else:
                 item["runs"].append(results)
 
     out = ["## Changed", ""]
@@ -256,6 +310,8 @@ def main(argv):
     if len(argv) == 2 and argv[0] == "words":
         print(count_words(argv[1]))
     elif len(argv) == 2 and argv[0] == "report":
+        # report.md is UTF-8, whatever the caller's locale is
+        sys.stdout.reconfigure(encoding="utf-8")
         report(argv[1])
     else:
         fail("usage: collect.py words <skill-dir | rule-file> | report <prefix>")

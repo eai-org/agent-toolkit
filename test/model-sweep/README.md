@@ -40,6 +40,8 @@ a skill description says. It edits only markdown files and `openpack.json`.
 - It tests the version on `origin/main`, not your local changes. For those, use
   `/cheap-model-test`.
 - It leaves out a skill or rule that already has an open pull request.
+- It does not start while a [quality sweep](../quality-sweep/README.md) is running, because both
+  would open pull requests on the same skills.
 - It opens each pull request as soon as that skill is done. If the sweep stops halfway, you keep
   the finished ones.
 - The full report is in `test/model-sweep/runs/<date>/report.md`, which git ignores.

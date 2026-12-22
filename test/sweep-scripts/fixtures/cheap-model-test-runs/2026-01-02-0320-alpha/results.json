@@ -1,0 +1,19 @@
+{
+  "mode": "strong",
+  "only": ["second"],
+  "task_set_size": 3,
+  "started": "2026-01-02T03:20:00",
+  "bar": {"model": "cheap-1", "effort": "low", "applied": true},
+  "tasks": [
+    {"id": "second", "result": "strong-pass", "confirmation": {"state": null, "reason": ""}}
+  ],
+  "cost": {
+    "models": {
+      "strong-1": {"inputTokens": 5, "outputTokens": 6, "cacheReadInputTokens": 7, "cacheCreationInputTokens": 8, "costUSD": 0.125}
+    },
+    "total_usd": 0.125,
+    "unmeasured_calls": 0
+  },
+  "counts": {"tasks": 1, "headless_calls": 1},
+  "usage_window": {"first": {}, "last": {}}
+}
