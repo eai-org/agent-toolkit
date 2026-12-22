@@ -7,8 +7,9 @@
 #        worktrees.sh remove <prefix>
 # Works on the repository of the current directory, <main> being its main checkout. Writes the
 # worktrees <main>/.claude/worktrees/<prefix>-base and <prefix>-<name>, the branches
-# <prefix>/<name>, and <main>/test/model-sweep/runs/<prefix>/base-sha. remove reads origin
-# (git ls-remote) and the open pull requests (gh), and never deletes a remote branch.
+# <prefix>/<name>, and <main>/test/model-sweep/runs/<prefix>/base-sha. remove deletes a branch
+# with commits only when a pull request, open or not, ends at the same commit (gh), and never
+# deletes a remote branch.
 # Exit codes: 0 done (remove says per worktree what it left), 1 a path or branch already exists
 # or a git command failed, 2 usage error.
 set -u
@@ -122,7 +123,6 @@ case "$cmd" in
         echo "LEFT $path: uncommitted or untracked changes"
         continue
       fi
-      flag=""
       if [ "$branch" = - ]; then
         if [ -z "$base" ] || [ "$head" != "$base" ]; then
           echo "LEFT $path: detached and not at the sweep's base commit"
@@ -131,42 +131,30 @@ case "$cmd" in
       elif [ "${branch#"$prefix"/}" = "$branch" ]; then
         echo "LEFT $path: its branch $branch is not one of this sweep"
         continue
-      elif [ -n "$base" ] && [ "$head" = "$base" ]; then
-        # no upstream and no commit of its own, so -d could refuse it for nothing
-        flag="-D"
-      else
-        remote="$(git -C "$main" ls-remote origin "refs/heads/$branch" 2>/dev/null)" || {
-          echo "LEFT $path: could not ask origin for $branch"
+      elif [ "$head" != "$base" ]; then
+        prs="$(cd "$main" && gh pr list --head "$branch" --state all --json headRefOid \
+          --jq '.[].headRefOid' 2>/dev/null)" || {
+          echo "LEFT $path: could not ask for the pull request of $branch"
           continue
         }
-        if [ "${remote%%[[:space:]]*}" != "$head" ]; then
-          echo "LEFT $path: $branch is not on origin at this commit"
-          continue
-        fi
-        prs="$(cd "$main" && gh pr list --head "$branch" --state open --json number 2>/dev/null)" || {
-          echo "LEFT $path: could not ask for the open pull request of $branch"
+        grep -qxF -- "$head" <<<"$prs" || {
+          echo "LEFT $path: no pull request of $branch ends at this commit"
           continue
         }
-        case "$prs" in
-          *'"number"'*) flag="-d" ;;
-          *)
-            echo "LEFT $path: $branch has no open pull request"
-            continue
-            ;;
-        esac
       fi
       if ! git -C "$main" worktree remove "$path" 2>/dev/null; then
         echo "LEFT $path: git worktree remove refused it"
         continue
       fi
       echo "REMOVED $path"
-      [ -n "$flag" ] || continue
-      if [ "$flag" = -D ] && [ "$(git -C "$main" rev-parse "refs/heads/$branch")" != "$base" ]; then
+      [ "$branch" != - ] || continue
+      if [ "$(git -C "$main" rev-parse "refs/heads/$branch")" != "$head" ]; then
         echo "LEFT branch $branch: it got a commit after the check"
         continue
       fi
-      git -C "$main" branch "$flag" "$branch" >/dev/null 2>&1 ||
-        echo "LEFT branch $branch: git branch $flag refused it"
+      # -d would refuse a branch whose upstream is gone or that was squashed on merge
+      git -C "$main" branch -D "$branch" >/dev/null 2>&1 ||
+        echo "LEFT branch $branch: git branch -D refused it"
     done 3< <(sweep_worktrees)
     ;;
 

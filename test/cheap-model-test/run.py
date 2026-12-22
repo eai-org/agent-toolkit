@@ -4,17 +4,14 @@
 # Usage: python3 -I run.py run <target> --tasks <task-set-dir> [--mode ladder|recheck|strong]
 #            [--baseline-run <run-dir>] [--only <task-id>...]
 #        python3 -I run.py confirm <run-dir> <task-id> confirmed|rejected "<reason>"
-#        python3 -I run.py check-startup <stream.jsonl> --kind <kind or helper>
-#            [--instructions <jsonl>] [--work <dir>] [--put-skill <name>...] [--rule <path>]
-#            [--bundled <file with one skill name per line>]
 #        python3 -I run.py selfcheck
 # Reads config.json beside this script, the target with the skills it depends on (openpack.json
 # of the target's checkout) and the task set. Writes the run log to
 # test/cheap-model-test/runs/<YYYY-MM-DD-HHmm>-<target>/ in the main checkout: results.json,
-# report.md, tasks/, baseline/ and one directory per run. Launches `claude`, or $CMT_CLAUDE when
-# set (the stub of selfcheck).
+# report.md, tested/, tasks/, baseline/ and one directory per run. Launches `claude`, or
+# $CMT_CLAUDE when set (the stub of selfcheck).
 # Exit codes: run 0 the test ran to a report, 1 a task or the baseline ended untested, 2 usage or
-# setup error; confirm 0 or 2; check-startup 0 clean, 1 void, 2 usage; selfcheck 0 pass, 1 fail.
+# setup error; confirm 0 or 2; selfcheck 0 pass, 1 fail.
 
 import argparse
 import concurrent.futures
@@ -45,8 +42,9 @@ FIGURES = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreation
            "costUSD")
 KEPT_ENV = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN")
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-LOG_DIR_RE = re.compile(r"^(tasks|baseline(-failed[0-9]+)?)$")
+LOG_DIR_RE = re.compile(r"^(tasks|tested|baseline(-failed[0-9]+)?)$")
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
+REFUSED_CALL = "<tool_use_error>Error: No such tool available"
 
 OK_PROMPT = "Reply with exactly: OK"
 BASELINE_LINE = "This folder is used for a short connection check.\n"
@@ -183,12 +181,32 @@ class Target:
         self.root = os.path.dirname(os.path.dirname(self.path))
         self.deps = find_dependencies(self)
 
-    def sources(self):
+    def skills(self):
+        return ([self.name] if self.type == "skill" else []) + self.deps
+
+    def freeze(self, dest):
+        """This target copied to dest with the skills it depends on and the manifest, so that an
+        edit made during the test reaches neither a run nor a verdict."""
+        rel = os.path.relpath(self.path, self.root)
+        try:
+            for name in self.skills():
+                shutil.copytree(os.path.join(self.root, "skills", name),
+                                os.path.join(dest, "skills", name))
+            if self.type == "rule":
+                os.makedirs(os.path.join(dest, "rules"))
+                shutil.copyfile(self.path, os.path.join(dest, rel))
+            shutil.copyfile(os.path.join(self.root, "openpack.json"),
+                            os.path.join(dest, "openpack.json"))
+        except OSError as err:
+            raise SetupError("cannot copy the tested text to %s: %s" % (dest, err))
+        return Target(os.path.join(dest, rel))
+
+    def hashes(self):
+        """The hash of each file of the target itself, by its path from the root."""
         if self.type == "rule":
-            paths = [self.path]
-        else:
-            paths = [os.path.join(self.path, rel) for rel in tree_files(self.path)]
-        return [{"path": path, "sha256": sha256_file(path)} for path in paths]
+            return {"rules/%s.md" % self.name: sha256_file(self.path)}
+        return {"skills/%s/%s" % (self.name, rel): sha256_file(os.path.join(self.path, rel))
+                for rel in tree_files(self.path)}
 
     def text_under_test(self):
         if self.type == "rule":
@@ -254,6 +272,25 @@ def find_dependencies(target):
         deps.append(dep)
         todo += required("skills", dep) + linked_siblings(target.root, dep)
     return deps
+
+
+def same_text(target, old, log):
+    """Whether the ladder run with these results and this log tested the text of this frozen
+    target, the skills it depends on included. None when the log cannot tell."""
+    def text(root):
+        # the manifest says which skills go along, and holds entries of others too
+        return {rel: sha256_file(os.path.join(root, rel)) for rel in tree_files(root)
+                if rel != "openpack.json"}
+
+    tested, then = os.path.join(log, "tested"), old["target"]
+    if os.path.isdir(tested):
+        return text(tested) == text(target.root)
+    hashes = {os.path.relpath(source["path"], then["root"]): source["sha256"]
+              for source in then["sources"]}
+    if hashes != target.hashes() or sorted(then["dependencies"]) != sorted(target.deps):
+        return False
+    # a log without tested/ has no hash of those skills
+    return None if target.deps else True
 
 
 # ---------------------------------------------------------------- task set
@@ -326,7 +363,7 @@ def copy_tasks(tasks, dest):
         shutil.copyfile(os.path.join(task.dir, "task.json"),
                         os.path.join(dest, task.id, "task.json"))
         if task.fixture:
-            shutil.copytree(task.fixture, os.path.join(dest, task.id, "fixture"))
+            task.fixture = shutil.copytree(task.fixture, os.path.join(dest, task.id, "fixture"))
 
 
 # ---------------------------------------------------------------- run folder
@@ -339,7 +376,7 @@ class Folder:
         self.top = tempfile.mkdtemp(prefix="cmt-")
         self.work = os.path.join(self.top, "work")
         self.meta = os.path.join(self.top, "meta")
-        self.put_skills, self.rule_copy, self.sources = [], None, []
+        self.put_skills, self.rule_copy = [], None
         try:
             os.makedirs(self.work)
             os.makedirs(self.meta)
@@ -352,8 +389,7 @@ class Folder:
             raise
 
     def fill(self, target):
-        names = ([target.name] if target.type == "skill" else []) + target.deps
-        for name in names:
+        for name in target.skills():
             shutil.copytree(os.path.join(target.root, "skills", name),
                             os.path.join(self.work, ".claude", "skills", name))
             self.put_skills.append(name)
@@ -361,7 +397,6 @@ class Folder:
             self.rule_copy = os.path.join(self.work, ".claude", "rules", target.name + ".md")
             os.makedirs(os.path.dirname(self.rule_copy))
             shutil.copyfile(target.path, self.rule_copy)
-        self.sources = target.sources()
 
     def instructions(self):
         return read_instructions(os.path.join(self.meta, "instructions.jsonl"))
@@ -520,7 +555,8 @@ class Call:
             turn.append(record)
             if record.get("type") == "result":
                 if record.get("is_error"):
-                    self._die("the result line reports an error: %s" % record.get("subtype"))
+                    self._die("the result line reports an error: %s"
+                              % str(record.get("result") or record.get("subtype"))[:300])
                     break
                 return turn
         return None
@@ -597,14 +633,14 @@ def model_ids(records):
 # ---------------------------------------------------------------- proof of isolation
 
 
-def check_startup(records, instructions, tool_set, work=None, put_skills=(), expected=(),
+def check_startup(records, instructions, tool_set, work, put_skills=(), expected=(),
                   bundled=None, installed=None, structured=False):
     """What a run loaded, from the CLI's own records, and the reasons the run is void.
 
-    instructions is the hook's log, or None to skip the checks on it. bundled is the set of
-    skills every run lists, or None to skip the check on skills. installed is given for the
-    baseline only: the names that may not show up among its skills. Returns the summary for
-    startup.json and a list of (code, text) reasons, empty for a clean run.
+    instructions is the hook's log. bundled is the set of skills every run lists, None for the
+    baseline, which finds it out. installed is given for the baseline only: the names that may
+    not show up among its skills. Returns the summary for startup.json and a list of
+    (code, text) reasons, empty for a clean run.
     """
     inits = [r for r in records if r.get("type") == "system" and r.get("subtype") == "init"]
     allowed = set(tool_set) | ({"StructuredOutput"} if structured else set())
@@ -653,35 +689,35 @@ def check_startup(records, instructions, tool_set, work=None, put_skills=(), exp
     if memory:
         reasons.append(("memory", "memory is on: the startup record has memory_paths"))
 
-    loaded = []
-    if instructions is not None:
-        outside = []
-        for record in instructions:
-            path = record.get("file_path") if record else None
-            if not isinstance(path, str):
-                outside.append("(an unreadable record)")
-                continue
-            loaded.append({"file_path": path, "memory_type": record.get("memory_type"),
-                           "load_reason": record.get("load_reason")})
-            if work is None or not inside(path, work):
-                outside.append(path)
-        if outside:
-            reasons.append(("instruction-outside", "instruction file from outside the run "
-                            "folder: " + ", ".join(outside)))
-        at_start = {os.path.realpath(r["file_path"]) for r in loaded
-                    if r["load_reason"] == "session_start"}
-        missing = [path for path in expected if os.path.realpath(path) not in at_start]
-        if missing:
-            reasons.append(("instruction-missing", "not loaded at session start: "
-                            + ", ".join(missing)))
+    loaded, outside = [], []
+    for record in instructions:
+        path = record.get("file_path") if record else None
+        if not isinstance(path, str):
+            outside.append("(an unreadable record)")
+            continue
+        loaded.append({"file_path": path, "memory_type": record.get("memory_type"),
+                       "load_reason": record.get("load_reason")})
+        if not inside(path, work):
+            outside.append(path)
+    if outside:
+        reasons.append(("instruction-outside", "instruction file from outside the run folder: "
+                        + ", ".join(outside)))
+    at_start = {os.path.realpath(r["file_path"]) for r in loaded
+                if r["load_reason"] == "session_start"}
+    missing = [path for path in expected if os.path.realpath(path) not in at_start]
+    if missing:
+        reasons.append(("instruction-missing", "not loaded at session start: "
+                        + ", ".join(missing)))
 
-    called = []
-    for record in records:
-        if record.get("type") == "assistant":
-            for block in blocks(record):
-                if block.get("type") == "tool_use" and block.get("name") not in called:
-                    called.append(block.get("name"))
-    stray = [str(t) for t in called if t not in allowed]
+    refused = {block.get("tool_use_id") for record in records if record.get("type") == "user"
+               for block in blocks(record)
+               if block.get("type") == "tool_result" and block.get("is_error")
+               and result_text(block.get("content")).startswith(REFUSED_CALL)}
+    calls = [block for record in records if record.get("type") == "assistant"
+             for block in blocks(record) if block.get("type") == "tool_use"]
+    called = list(dict.fromkeys(block.get("name") for block in calls))
+    stray = dict.fromkeys(str(block.get("name")) for block in calls
+                          if block.get("name") not in allowed and block.get("id") not in refused)
     if stray:
         reasons.append(("tool-called", "call of a tool outside the allowed set: "
                         + ", ".join(stray)))
@@ -703,7 +739,7 @@ def check_startup(records, instructions, tool_set, work=None, put_skills=(), exp
             "per_turn_effort_active")),
         "claude_code_version": first.get("claude_code_version"),
         "memory_paths": memory,
-        "work": os.path.realpath(work) if work else None,
+        "work": os.path.realpath(work),
         "instructions_loaded": loaded,
         "permission_denials": [r.get("permission_denials") or [] for r in records
                                if r.get("type") == "result"],
@@ -1008,7 +1044,7 @@ def run_once(ctx, task, label, role, effort):
             call.records, folder.instructions(), ctx.cfg["tools"][task.kind], work=folder.work,
             put_skills=folder.put_skills, bundled=ctx.bundled,
             expected=[folder.rule_copy] if folder.rule_copy else [])
-        summary.update(kind=task.kind, role=role, effort=effort, sources=folder.sources)
+        summary.update(kind=task.kind, role=role, effort=effort)
         folder.save(run_dir, summary)
     finally:
         folder.remove()
@@ -1132,11 +1168,18 @@ def strong_only(ctx, entry, task):
         entry["result"] = "strong-pass" if run["status"] == "pass" else "strong-fail"
 
 
-def run_baseline(ctx):
+def no_access(call):
+    """Whether the CLI has no login, is refused or cannot connect. A new try ends the same way:
+    the CLI itself repeats a failed connection for minutes."""
+    last = call.results[-1] if call.results else {}
+    return (last.get("api_error") in ("no_credential", "connection_failed")
+            or last.get("api_error_status") in (401, 403))
+
+
+def run_baseline(ctx, installed):
     """The first call of a test. It shows that the hook still reports, that no MCP server
     connects after the first startup record, and which skills every run lists."""
     tries = 1 + ctx.cfg["bounds"]["retries"]
-    installed = installed_skill_names(ctx.target.root)
     dest = os.path.join(ctx.log, "baseline")
     for n in range(tries):
         folder = Folder()
@@ -1163,15 +1206,15 @@ def run_baseline(ctx):
             ctx.bundled = set(summary["skills"])
             ctx.version = summary["claude_code_version"]
             return {"status": "pass", "reasons": [], "attempts": n + 1, "log": "baseline"}
-        if n + 1 < tries:
-            os.rename(dest, os.path.join(ctx.log, "baseline-failed%d" % (n + 1)))
-    return {"status": "dead" if call.dead else "void", "reasons": why, "attempts": tries,
-            "log": "baseline"}
+        if n + 1 == tries or no_access(call):
+            return {"status": "dead" if call.dead else "void", "reasons": why, "attempts": n + 1,
+                    "log": "baseline"}
+        os.rename(dest, os.path.join(ctx.log, "baseline-failed%d" % (n + 1)))
 
 
 def do_run(args, runs_root=None):
     cfg = load_config()
-    target = Target(args.target)
+    source = Target(args.target)
     earlier = None
     if args.mode == "recheck":
         if not args.baseline_run:
@@ -1180,7 +1223,7 @@ def do_run(args, runs_root=None):
         if old.get("mode") != "ladder":
             raise SetupError("--baseline-run must be the log of a ladder run, and %s is the "
                              "log of a %s run" % (args.baseline_run, old.get("mode")))
-        if (old["target"]["name"], old["target"]["type"]) != (target.name, target.type):
+        if (old["target"]["name"], old["target"]["type"]) != (source.name, source.type):
             raise SetupError("the baseline run tested the %s %s, not this target"
                              % (old["target"]["type"], old["target"]["name"]))
         for key in ("cheap", "helper", "tools"):
@@ -1194,7 +1237,7 @@ def do_run(args, runs_root=None):
     tasks_dir = args.tasks or (os.path.join(args.baseline_run, "tasks") if earlier else None)
     if not tasks_dir:
         raise SetupError("--tasks <task-set-dir> is needed")
-    tasks = load_tasks(tasks_dir, target, cfg["bounds"]["max_turns_cap"])
+    tasks = load_tasks(tasks_dir, source, cfg["bounds"]["max_turns_cap"])
     unknown = [name for name in args.only or [] if name not in [task.id for task in tasks]]
     if unknown:
         raise SetupError("--only names no task of the set: " + ", ".join(unknown))
@@ -1204,7 +1247,7 @@ def do_run(args, runs_root=None):
     stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
     n = 1
     while True:
-        log = os.path.join(runs_root, "%s-%s%s" % (stamp, target.name, "" if n == 1 else "-%d" % n))
+        log = os.path.join(runs_root, "%s-%s%s" % (stamp, source.name, "" if n == 1 else "-%d" % n))
         try:
             os.makedirs(runs_root, exist_ok=True)
             os.mkdir(log)
@@ -1213,11 +1256,16 @@ def do_run(args, runs_root=None):
             n += 1
         except OSError as err:
             raise SetupError("cannot write the run log %s: %s" % (log, err))
+    target = source.freeze(os.path.join(log, "tested"))
     copy_tasks(tasks, os.path.join(log, "tasks"))
+    ladder_run = None
+    if earlier is not None:
+        ladder_run = {"same_text": same_text(target, old, args.baseline_run),
+                      "helper_models": old["models"]["helper"]}
 
     ctx = Ctx(cfg, target, log, args.mode)
     started = datetime.datetime.now().isoformat(timespec="seconds")
-    baseline = run_baseline(ctx)
+    baseline = run_baseline(ctx, installed_skill_names(source.root))
     if earlier is not None and baseline["status"] == "pass":
         now, then = sorted(ctx.meter.role_models["cheap"]), old["models"]["cheap"]
         if now != then:
@@ -1245,11 +1293,13 @@ def do_run(args, runs_root=None):
     meter = ctx.meter
     cheap_ids = sorted(meter.role_models["cheap"])
     results = {
-        "target": {"path": target.path, "name": target.name, "type": target.type,
-                   "root": target.root, "dependencies": target.deps,
-                   "sources": target.sources()},
+        "target": {"path": source.path, "name": source.name, "type": source.type,
+                   "root": source.root, "dependencies": target.deps,
+                   "sources": [{"path": os.path.join(source.root, rel), "sha256": digest}
+                               for rel, digest in target.hashes().items()]},
         "mode": args.mode,
         "baseline_run": os.path.abspath(args.baseline_run) if args.baseline_run else None,
+        "ladder_run": ladder_run,
         "only": args.only,
         "task_set_size": len(tasks),
         "started": started,
@@ -1269,7 +1319,7 @@ def do_run(args, runs_root=None):
         "usage_window": {"first": meter.first, "last": meter.last},
     }
     write_json(os.path.join(log, "results.json"), results)
-    write_text(os.path.join(log, "report.md"), render_report(results, log))
+    write_text(os.path.join(log, "report.md"), render_report(results))
     print("report: " + os.path.join(log, "report.md"))
     print(claim_line(results))
     print(usage_line(meter.last))
@@ -1283,6 +1333,24 @@ def do_run(args, runs_root=None):
 
 def rejected(entry):
     return entry["result"] in FAILED and entry["confirmation"]["state"] == "rejected"
+
+
+def recheck_notes(results):
+    """What stands between a recheck and the ladder run it is read against, as sentences."""
+    then, now = results.get("ladder_run"), results["models"]["helper"]
+    if not then:
+        return ""
+    notes = ""
+    if then["same_text"]:
+        notes += (" The tested text is the same as in the ladder run, so no result here is the "
+                  "effect of an edit.")
+    elif then["same_text"] is None:
+        notes += " The ladder run's log cannot tell whether the tested text is the same."
+    if now and now != then["helper_models"]:
+        notes += (" The verdicts come from another model (`%s`) than those of the ladder run "
+                  "(`%s`), so the results do not compare."
+                  % (", ".join(now), ", ".join(then["helper_models"])))
+    return notes
 
 
 def claim_line(results):
@@ -1303,15 +1371,17 @@ def claim_line(results):
                    count.get("not-tested", 0)))
     if not bar["applied"]:
         return ("The bar could not be applied: `%s` takes no effort levels. No pass claim."
-                % bar["model"])
+                % bar["model"] + recheck_notes(results))
     if mode == "recheck":
         return ("%s checked again on `%s` at `%s` effort: %d pass, %d fixed, %d still failing, "
                 "%d worse, %d not tested."
                 % (tasks, bar["model"], bar["effort"], count.get("pass", 0),
                    count.get("fixed", 0), count.get("still-failing", 0), count.get("worse", 0),
-                   count.get("not-tested", 0)))
+                   count.get("not-tested", 0)) + recheck_notes(results))
     if count.get("pass", 0) == total and not results["only"]:
-        return "Passes on `%s` at `%s` effort." % (bar["model"], bar["effort"])
+        return ("Passes on `%s` at `%s` effort (%s%s)."
+                % (bar["model"], bar["effort"], tasks,
+                   ", walk-through only" if results["walk_through_only"] else ""))
     failures = count.get("failure", 0) + count.get("fails-on-strong-too", 0)
     line = ("%s on `%s` at `%s` effort: %d passed, %d failure%s counted, %d not tested"
             % (tasks, bar["model"], bar["effort"], count.get("pass", 0), failures,
@@ -1341,7 +1411,7 @@ def verdict_lines(run):
     return lines
 
 
-def render_report(results, log):
+def render_report(results):
     target, mode = results["target"], results["mode"]
     names = {"fails-on-strong-too": "fails on the strong model too", "not-tested": "not tested",
              "still-failing": "still failing", "strong-pass": "passes on the strong model",
@@ -1446,22 +1516,7 @@ def render_report(results, log):
     out += ["", "Total: %.4f USD over %d headless calls. Calls that ended without a result line, "
             "so without full figures: %d." % (cost["total_usd"],
                                              results["counts"]["headless_calls"],
-                                             cost["unmeasured_calls"])]
-
-    out += ["", "## Run log", "",
-            "`%s` holds `results.json`, this report, `tasks/` (the task set as it ran) and "
-            "`baseline/` (the first call of the test). Each run has its own directory, "
-            "`<task id>/<run label>/`:" % log, "",
-            "- `stream.jsonl`: every line the CLI printed;",
-            "- `instructions.jsonl`: the instruction files the CLI loaded (absent when it "
-            "loaded none);",
-            "- `stderr.txt`;",
-            "- `startup.json`: what the run loaded, and why it is void when it is;",
-            "- `files/`: the run folder after the run, without `.claude/`;",
-            "- `transcript.md` and `verdict.json`, with the verdict call's own log in `verdict/` "
-            "(and `verdict-rerun/`);",
-            "- `played-user/turn-<N>/`: each call that played the user, with its `reply.txt`.",
-            ""]
+                                             cost["unmeasured_calls"]), ""]
     return "\n".join(out)
 
 
@@ -1480,52 +1535,12 @@ def do_confirm(args):
     log = os.path.abspath(args.run_dir)
     try:
         write_json(path, results)
-        write_text(os.path.join(log, "report.md"), render_report(results, log))
+        write_text(os.path.join(log, "report.md"), render_report(results))
     except OSError as err:
         raise SetupError("cannot write the run log %s: %s" % (log, err))
     print("report: " + os.path.join(log, "report.md"))
     print(claim_line(results))
     return 0, log
-
-
-def do_check_startup(args):
-    cfg = load_config()
-    if args.kind not in cfg["tools"]:
-        raise SetupError("--kind must be one of %s" % ", ".join(cfg["tools"]))
-    records = []
-    try:
-        with open(args.stream, encoding="utf-8", errors="replace") as f:
-            for number, line in enumerate(f, 1):
-                if line.strip():
-                    records.append(json.loads(line))
-    except OSError as err:
-        raise SetupError("cannot read the stream %s: %s" % (args.stream, err))
-    except ValueError:
-        raise SetupError("%s: line %d is not JSON" % (args.stream, number))
-    records = [record for record in records if isinstance(record, dict)]
-    instructions = None
-    if args.instructions:
-        if not args.work:
-            raise SetupError("--instructions needs --work <dir>, the run's work folder")
-        instructions = read_instructions(args.instructions)
-    elif args.rule:
-        raise SetupError("--rule needs --instructions <jsonl>")
-    bundled = None
-    if args.bundled:
-        bundled = {line.strip() for line in read_text(args.bundled).splitlines() if line.strip()}
-    _, reasons = check_startup(
-        records, instructions, cfg["tools"][args.kind], work=args.work,
-        put_skills=args.put_skill or [], expected=[args.rule] if args.rule else [],
-        bundled=bundled, structured=args.kind == "helper")
-    if bundled is None:
-        print("NOTE the skills were not checked: no --bundled list")
-    if instructions is None:
-        print("NOTE the instruction files were not checked: no --instructions log")
-    for _, text in reasons:
-        print("VOID " + text)
-    if not reasons:
-        print("OK")
-    return (1 if reasons else 0), None
 
 
 # ---------------------------------------------------------------- selfcheck
@@ -1565,9 +1580,14 @@ def next_verdict():
     return {"verdict": "FAIL", "rule_broken": "a rule", "evidence": ["a quote"], "reason": "stub"}
 
 
+API_ERRORS = {"no-login": ("no_credential", None), "no-network": ("connection_failed", None),
+              "blocked": ("request_forbidden", 403), "overloaded": (None, 529)}
 mode = os.environ.get("CMT_STUB_MODE", "ok")
 if bump(os.environ["CMT_STUB_COUNT"]) > 1 and mode == "die-after-baseline":
     sys.exit(1)
+if mode == "edit-target":
+    with open(os.environ["CMT_STUB_TARGET"], "a") as f:
+        f.write("EDITED\n")
 
 settings = json.loads(opt("--settings"))
 log = shlex.split(settings["hooks"]["InstructionsLoaded"][0]["hooks"][0]["command"])[-1]
@@ -1590,7 +1610,7 @@ put = os.path.join(cwd, ".claude", "skills")
 if os.path.isdir(put):
     skills += sorted(os.listdir(put))
 if mode == "leak-skill":
-    skills.append("demo")
+    skills.append("unrelated")
 model = "stub-" + opt("--model")
 plays_user = not tools and not schema
 
@@ -1613,6 +1633,9 @@ def turn(n):
         info = {"unifiedWindows": {"seven_day": window}}
         emit({"type": "rate_limit_event", "rate_limit_info": info})
     text = "DONE" if plays_user and mode == "user-done" else "stub answer %d" % n
+    if os.path.isfile(os.path.join(put, "demo", "SKILL.md")):
+        with open(os.path.join(put, "demo", "SKILL.md")) as f:
+            text += "\n" + f.read()
     emit({"type": "assistant", "message": {"model": model, "role": "assistant",
                                            "content": [{"type": "text", "text": text}]}})
     use = {"inputTokens": 10 * n, "outputTokens": 5 * n, "cacheReadInputTokens": 0,
@@ -1622,6 +1645,9 @@ def turn(n):
               "modelUsage": {model: use}}
     if schema:
         result["structured_output"] = verdict
+    if mode in API_ERRORS:
+        error, status = API_ERRORS[mode]
+        result.update(is_error=True, api_error=error, api_error_status=status, result=mode)
     emit(result)
 
 
@@ -1657,8 +1683,12 @@ def selfcheck():
         return record
 
     def use(tool):
-        block = {"type": "tool_use", "name": tool, "input": {}}
+        block = {"type": "tool_use", "id": "call", "name": tool, "input": {}}
         return {"type": "assistant", "message": {"model": "m", "content": [block]}}
+
+    def tool_error(text):
+        block = {"type": "tool_result", "tool_use_id": "call", "is_error": True, "content": text}
+        return {"type": "user", "message": {"role": "user", "content": [block]}}
 
     canned = [
         ("a clean run", [init(), use("Read"), done], [loaded], []),
@@ -1680,6 +1710,10 @@ def selfcheck():
          ["instruction-missing"]),
         ("a call of a tool outside the set", [init(), use("Bash"), done], [loaded],
          ["tool-called"]),
+        ("a call of a tool outside the set that ran and failed",
+         [init(), use("Bash"), tool_error("Exit code 1"), done], [loaded], ["tool-called"]),
+        ("a call of a tool outside the set that the CLI refused",
+         [init(), use("Bash"), tool_error(REFUSED_CALL + ": Bash."), done], [loaded], []),
     ]
     for name, records, log, want in canned:
         _, reasons = check_startup(records, log, ["Read", "Skill"], work=work,
@@ -1709,12 +1743,16 @@ def selfcheck():
     cfg = load_config()
     tries = 1 + cfg["bounds"]["retries"]
     tmp = tempfile.mkdtemp(prefix="cmt-selfcheck-")
-    names = ("CMT_CLAUDE", "CMT_STUB_QUEUE", "CMT_STUB_COUNT", "CMT_STUB_MODE")
+    names = ("CMT_CLAUDE", "CMT_STUB_QUEUE", "CMT_STUB_COUNT", "CMT_STUB_MODE", "CMT_STUB_TARGET")
     saved = {name: os.environ.get(name) for name in names}
     try:
         skill = os.path.join(tmp, "checkout", "skills", "demo")
-        write_text(os.path.join(skill, "SKILL.md"),
-                   "---\nname: demo\ndescription: A skill for the selfcheck\n---\n\nSay hello.\n")
+        demo_file = os.path.join(skill, "SKILL.md")
+        demo_text = ("---\nname: demo\ndescription: A skill for the selfcheck\n---\n\n"
+                     "Say hello as in [greet](../greet/SKILL.md).\n")
+        write_text(demo_file, demo_text)
+        for name in ("greet", "unrelated"):
+            write_text(os.path.join(tmp, "checkout", "skills", name, "SKILL.md"), "Hello.\n")
         write_text(os.path.join(tmp, "checkout", "openpack.json"), '{"provides": []}\n')
         write_text(os.path.join(tmp, "stub.py"), STUB)
         launcher = os.path.join(tmp, "claude")
@@ -1724,13 +1762,17 @@ def selfcheck():
         spec = {"kind": "real-task", "target": "the greeting", "prompt": "/demo",
                 "expect": "It says hello."}
         write_text(os.path.join(tmp, "tasks", "one", "task.json"), json.dumps(spec))
-        write_text(os.path.join(tmp, "taken", "baseline", "task.json"), json.dumps(spec))
+        for name in ("baseline", "tested"):
+            write_text(os.path.join(tmp, "taken-" + name, name, "task.json"), json.dumps(spec))
+        dry = dict(spec, kind="walk-through")
+        for name in ("one", "two"):
+            write_text(os.path.join(tmp, "dry", name, "task.json"), json.dumps(dry))
         spec.update(kind="played-user", played_user={"brief": "Keep talking.", "max_turns": 2})
         write_text(os.path.join(tmp, "played", "one", "task.json"), json.dumps(spec))
         spec["played_user"]["max_turns"] = 1
         write_text(os.path.join(tmp, "played-once", "one", "task.json"), json.dumps(spec))
         os.environ.update(CMT_CLAUDE=launcher, CMT_STUB_QUEUE=os.path.join(tmp, "queue"),
-                          CMT_STUB_COUNT=os.path.join(tmp, "count"))
+                          CMT_STUB_COUNT=os.path.join(tmp, "count"), CMT_STUB_TARGET=demo_file)
 
         task = Task(os.path.join(tmp, "tasks", "one"), Target(skill),
                     cfg["bounds"]["max_turns_cap"])
@@ -1758,9 +1800,18 @@ def selfcheck():
         def again(log, verdicts):
             return run(verdicts, "--mode", "recheck", "--baseline-run", log, tasks=None)
 
+        def claim(log):
+            return read_text(os.path.join(log, "report.md")).split("\n\n")[2]
+
         code, passed, _, entry, labels = run(["PASS"])
         check("ladder, PASS: pass after one run",
               code == 0 and entry["result"] == "pass" and labels == ["low-1"])
+        bar = "Passes on `stub-%s` at `%s` effort " % (cfg["cheap"]["model"],
+                                                       cfg["cheap"]["effort"])
+        code, log, _, _, _ = run(["PASS", "PASS"], tasks="dry")
+        check("the pass claim says how many tasks and whether all were walk-throughs",
+              claim(passed) == bar + "(1 task)."
+              and claim(log) == bar + "(2 tasks, walk-through only).")
         code, _, _, entry, labels = run(["FAIL", "PASS"])
         check("ladder, FAIL PASS: pass, with the note",
               code == 0 and entry["result"] == "pass" and labels == ["low-1", "low-2"]
@@ -1781,14 +1832,39 @@ def selfcheck():
               and all(r["status"] == "dead" for r in entry["runs"]))
         for mode, name in (("no-hook", "a hook that reports nothing"),
                            ("late-mcp", "an MCP server in the second startup record"),
-                           ("leak-skill", "the tested skill in the baseline's list")):
+                           ("leak-skill", "a skill of the checkout in the baseline's list")):
             code, _, results, entry, labels = run(["PASS"], mode=mode)
             check("%s: void baseline, exit 1" % name,
                   code == 1 and results["baseline"]["status"] == "void"
                   and entry["result"] == "not-tested" and not labels)
+        for mode, name, want in (("no-login", "has no login", 1),
+                                 ("no-network", "cannot connect", 1),
+                                 ("blocked", "is refused", 1),
+                                 ("overloaded", "meets an overloaded API", tries)):
+            code, _, results, _, _ = run([], mode=mode)
+            check("a CLI that %s: dead baseline after %d of %d attempts" % (name, want, tries),
+                  code == 1 and results["baseline"]["status"] == "dead"
+                  and results["baseline"]["attempts"] == want)
+
+        code, log, results, _, _ = run(["PASS"], mode="edit-target")
+        seen = [read_text(os.path.join(log, "one", "low-1", *name)) for name in (
+            ("transcript.md",), ("verdict", "prompt.txt"))]
+        source = results["target"]["sources"][0]
+        check("a target edited while the test runs: run, verdict and hash are of the text at the "
+              "start",
+              "EDITED" in read_text(demo_file)
+              and all("Say hello" in text and "EDITED" not in text for text in seen)
+              and source == {"path": demo_file,
+                             "sha256": hashlib.sha256(demo_text.encode()).hexdigest()}
+              and results["target"]["path"] == skill)
+        write_text(demo_file, demo_text)
+
         code, fixed, _, entry, labels = again(failure, ["PASS", "PASS"])
         check("recheck of a failure, PASS PASS: fixed",
               code == 0 and entry["result"] == "fixed" and labels == ["low-1", "low-2"])
+        check("recheck of the same text: the claim says so",
+              "The tested text is the same as in the ladder run" in claim(fixed)
+              and "do not compare" not in claim(fixed))
         code, _, _, entry, labels = again(failure, ["PASS", "FAIL"])
         check("recheck of a failure, PASS FAIL: still failing",
               code == 0 and entry["result"] == "still-failing")
@@ -1815,6 +1891,30 @@ def selfcheck():
             write_json(os.path.join(copy, "results.json"), results)
             return copy
 
+        old_log = changed("old-log", lambda r: None)
+        shutil.rmtree(os.path.join(old_log, "tested"))
+        _, log, _, _, _ = again(old_log, ["FAIL"])
+        check("recheck against a log without tested/, with a skill it depends on: cannot tell",
+              "cannot tell whether the tested text is the same" in claim(log))
+        greet = os.path.join(tmp, "checkout", "skills", "greet", "SKILL.md")
+        write_text(greet, "Good morning.\n")
+        _, log, _, _, _ = again(failure, ["PASS", "PASS"])
+        check("recheck after an edit to a skill the target depends on: not the same text",
+              claim(log).endswith("0 not tested."))
+        write_text(greet, "Hello.\n")
+        write_text(demo_file, demo_text + "Smile.\n")
+        _, log, _, _, _ = again(old_log, ["FAIL"])
+        check("recheck of an edited target against a log without tested/: not the same text",
+              claim(log).endswith("0 not tested."))
+        write_text(demo_file, demo_text)
+
+        code, log, _, entry, _ = again(
+            changed("other-judge", lambda r: r["models"].update(helper=["stub-old"])),
+            ["PASS", "PASS"])
+        check("recheck judged by another model than the ladder run: the claim names both",
+              code == 0 and entry["result"] == "fixed"
+              and "another model (`stub-%s`) than those of the ladder run (`stub-old`)"
+              % cfg["helper"]["model"] in claim(log))
         code, log, _, _, _ = again(
             changed("other-config", lambda r: r["config"]["cheap"].update(effort="other")), [])
         check("recheck against a ladder run made with another config: exit 2",
@@ -1842,8 +1942,10 @@ def selfcheck():
         check("a verdict call that dies: not tested, and the run says why",
               code == 1 and entry["result"] == "not-tested"
               and "exit code 3" in "; ".join(entry["runs"][0]["reasons"]))
-        code, log, _, _, _ = run(["PASS"], tasks="taken")
-        check("a task named like a directory of the run log: exit 2", code == 2 and log is None)
+        for name in ("baseline", "tested"):
+            code, log, _, _, _ = run(["PASS"], tasks="taken-" + name)
+            check("a task named %s, like a directory of the run log: exit 2" % name,
+                  code == 2 and log is None)
     finally:
         for name, value in saved.items():
             if value is None:
@@ -1873,14 +1975,6 @@ def cli(argv, runs_root=None):
     confirm.add_argument("task_id")
     confirm.add_argument("decision", choices=("confirmed", "rejected"))
     confirm.add_argument("reason")
-    check = commands.add_parser("check-startup", help="check what a recorded run loaded")
-    check.add_argument("stream")
-    check.add_argument("--kind", required=True)
-    check.add_argument("--instructions")
-    check.add_argument("--work")
-    check.add_argument("--put-skill", nargs="*")
-    check.add_argument("--rule")
-    check.add_argument("--bundled")
     commands.add_parser("selfcheck", help="check this script with a stub CLI, without a model")
     args = parser.parse_args(argv)
     try:
@@ -1888,8 +1982,6 @@ def cli(argv, runs_root=None):
             return do_run(args, runs_root)
         if args.command == "confirm":
             return do_confirm(args)
-        if args.command == "check-startup":
-            return do_check_startup(args)
         return selfcheck()
     except SetupError as err:
         print("run.py: %s" % err, file=sys.stderr)

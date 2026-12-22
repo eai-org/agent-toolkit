@@ -63,6 +63,11 @@ def load(path, check):
     return data
 
 
+def run_folders(runs):
+    folders = [runs.get("before"), runs.get("after")] + (runs.get("other") or [])
+    return [folder for folder in folders if folder]
+
+
 def check_item(item):
     if not isinstance(item.get("name"), str) or item.get("type") not in TYPES:
         return "it needs a name and a type among " + ", ".join(TYPES)
@@ -70,20 +75,27 @@ def check_item(item):
         for key in ("words_before", "words_after"):
             if not isinstance(item.get(key), int):
                 return "a %s needs the number %s" % (item["type"], key)
+    runs = item.get("test_runs") or {}
+    if not isinstance(runs, dict) or not isinstance(runs.get("other") or [], list):
+        return "test_runs must be an object, and its field other a list"
+    if not all(isinstance(folder, str) for folder in run_folders(runs)):
+        return "a run in test_runs must be the path of its run log"
     return None
 
 
 def check_results(results):
-    for key in ("tasks", "cost", "counts", "usage_window", "started"):
+    for key in ("tasks", "task_set_size", "cost", "counts", "usage_window", "started"):
         if key not in results:
             return "it has no " + key
     return None
 
 
 def passing(results):
-    """'x of y tasks pass' for one test run, naming the tasks that were not tested."""
+    """'x of y tasks pass' for one test run, y being the whole task set, with what is missing."""
     if results is None:
         return "not tested"
+    if not results:
+        return "test did not finish"
     if not (results.get("bar") or {}).get("applied", True):
         return "the bar could not be applied"
     passed, untested = 0, []
@@ -94,9 +106,15 @@ def passing(results):
             passed += 1
         elif task["result"] == "not-tested" or thrown_out:
             untested.append(task["id"])
-    text = "%d of %d tasks pass" % (passed, len(results["tasks"]))
+    size = results["task_set_size"]
+    missing = []
+    if size > len(results["tasks"]):
+        missing.append("%d not run" % (size - len(results["tasks"])))
     if untested:
-        text += " (not tested: %s)" % ", ".join(untested)
+        missing.append("not tested: " + ", ".join(untested))
+    text = "%d of %d tasks pass" % (passed, size)
+    if missing:
+        text += " (%s)" % "; ".join(missing)
     return text
 
 
@@ -124,21 +142,28 @@ def report(prefix):
     runs = {}
 
     def results_of(folder):
+        """None for no folder, an empty object for the log of a killed test."""
         if not folder:
             return None
         folder = os.path.normpath(os.path.join(main, folder))
         if folder not in runs:
-            runs[folder] = load(os.path.join(folder, "results.json"), check_results)
+            path = os.path.join(folder, "results.json")
+            if os.path.isdir(folder) and not os.path.exists(path):
+                return {}
+            runs[folder] = load(path, check_results)
         return runs[folder]
 
+    unfinished = []
     for item in items:
         named = item.get("test_runs") or {}
         item["before"], item["after"] = results_of(named.get("before")), results_of(
             named.get("after"))
         item["runs"] = []
-        for results in [item["before"], item["after"]] + [
-                results_of(folder) for folder in named.get("other") or []]:
-            if results is not None and not any(results is seen for seen in item["runs"]):
+        for folder in run_folders(named):
+            results = results_of(folder)
+            if not results:
+                unfinished.append("`%s`: %s" % (item["name"], folder))
+            elif not any(results is seen for seen in item["runs"]):
                 item["runs"].append(results)
 
     out = ["## Changed", ""]
@@ -193,6 +218,9 @@ def report(prefix):
         sum(results["cost"].get("total_usd") or 0 for results in runs.values()), agent_total))
     out += ["", "Calls that ended without a result line, so without full figures: %s."
             % (", ".join(unmeasured) or "none")]
+    if unfinished:
+        out += ["", "Tests that did not finish, so without any figures: %s."
+                % ", ".join(dict.fromkeys(unfinished))]
 
     out += ["", "## Usage window", ""]
     ordered = sorted(runs.values(), key=lambda results: results["started"])

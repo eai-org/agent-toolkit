@@ -2,7 +2,9 @@
 
 Runs one skill or one rule on the cheap model, in isolated headless Claude Code runs, and reports
 where it fails. It edits nothing, so it is usable alone after any edit to a skill or rule. It
-calls models, so it costs tokens. Claude Code only. Repo-internal: `test/` is never installed.
+calls models, so it costs tokens. Claude Code only. Repo-internal: `test/` is never installed. A
+user starts it with `/cheap-model-test <name>`
+([SKILL.md](../../.claude/skills/cheap-model-test/SKILL.md)).
 
 ## Roles
 
@@ -21,15 +23,15 @@ and bounds.
 
 ## Session setup
 
-A logged-in `claude` CLI, `python3`, and the host `api.anthropic.com` reachable. A Bash sandbox
-may stay on when the session's folder is the main checkout. From a linked worktree the run logs
-lie outside the session's folder, and a sandbox that confines writes to that folder refuses them:
-run `run.py run` and `run.py confirm` outside the sandbox there.
+A logged-in `claude` CLI, `python3`, and the host `api.anthropic.com` reachable: in a Bash sandbox,
+allow it for the command. From a linked worktree the run logs lie outside the session's folder, and
+a sandbox that confines writes to that folder refuses them: run `run.py run` and `run.py confirm`
+outside the sandbox there. `run.py selfcheck` works inside it.
 
 Nothing is saved under `~/.claude/projects/`. The script removes only its own temp folders, so
 the empty folder the CLI leaves per run in its own temp directory stays.
 
-Tried on CLI 2.1.337. A newer CLI that loads things differently makes runs void, not wrong.
+Tried on CLI 2.1.354. A newer CLI that loads things differently makes runs void, not wrong.
 `python3 -I test/cheap-model-test/run.py selfcheck` checks the script itself against a stub CLI,
 without a model call: it belongs after an edit to `run.py`, not before a test.
 
@@ -61,7 +63,8 @@ they show any of:
 6. memory switched on;
 7. an instruction file loaded from outside the run folder;
 8. the tested rule not loaded at session start;
-9. a call of a tool outside that tool set.
+9. a call of a tool outside that tool set, unless the CLI refused it with "No such tool
+   available": then nothing ran.
 
 1 to 6 come from the CLI's startup records; 7 and 8 from a hook that logs each instruction file
 the CLI loads, which the startup record does not show; 9 catches a tool that reached the model
@@ -70,9 +73,6 @@ after its startup record. Each run's `startup.json` holds what it loaded and its
 The first call of a test, the **baseline**, shows what no single run can: that the hook still
 reports, that no MCP server connects after the first startup record, and that no installed skill
 passes as bundled. A void baseline ends the test: nothing was tested.
-
-`run.py check-startup <stream.jsonl> --kind <kind or helper>` runs the same checks on a recorded
-stream; `--help` lists its other inputs.
 
 ## Kinds of test
 
@@ -92,9 +92,13 @@ the rule, never with a `walk-through`.
 
 ## Tasks
 
-The session writes the task set in scratch space, hard cases included: one directory per task,
-named by the task id (lowercase letters, digits and single dashes; not `tasks`, `baseline` or
-`baseline-failed<N>`, which the run log uses), holding `task.json` and an optional `fixture/`
+Aim the tasks at the parts whose breach would hurt a user most, hard cases included. Two or three
+are a normal set; more only when the text has more such parts. The closing answer names the parts
+no task covers.
+
+The session writes the task set in scratch space: one directory per task,
+named by the task id (lowercase letters, digits and single dashes; not `tasks`, `tested`,
+`baseline` or `baseline-failed<N>`, which the run log uses), holding `task.json` and an optional `fixture/`
 tree. Its files land at the root of the run folder, the model's current directory:
 `fixture/PLAN.md` becomes `PLAN.md`.
 
@@ -112,8 +116,8 @@ tree. Its files land at the root of the run folder, the model's current director
   heading, quote the sentence.
 - `prompt`: for a skill, the slash command a user would type, `/<name> <arguments>`. It starts
   the skill, so whether a model would pick the skill from its description is not tested. For a
-  rule, a plain request. For a walk-through, the case and the questions: the script puts the
-  dry-run frame before them.
+  rule, a plain request that does not itself ask for the breach. For a walk-through, the case and
+  the questions: the script puts the dry-run frame before them.
 - `expect`: keep it to what the task aims at. It tells the verdict agent where to look and adds
   no rule: the verdict agent judges the whole run against the whole tested text, so a run can
   fail on a sentence other than the target.
@@ -142,8 +146,11 @@ same tasks again, so results before and after an edit compare.
    ```
 
    It prints the report's path, one summary line and the last usage reading. Exit 0: the test
-   ran to a report; 1: a task or the baseline ended untested; 2: a usage or setup error.
-4. Read `report.md`.
+   ran to a report; 1: a task or the baseline ended untested; 2: a usage or setup error. A test
+   takes several minutes, longer with more tasks, and a killed one writes no report: run it in the
+   background, or with a timeout of 10 minutes.
+4. Read `report.md`. For a task that ended not tested, read the reason, then run it again with
+   `--tasks <run-dir>/tasks --only <task-id>`.
 5. Confirm or reject each counted failure, before calling it a failure, from the transcript and
    verdict of each of its failed runs and from its strong-model run:
 
@@ -154,7 +161,8 @@ same tasks again, so results before and after an edit compare.
    Confirm when the quoted evidence is in the transcript and breaks the quoted sentence of the
    tested text. That holds also when the sentence is not the task's target, or when the runs
    break different sentences: the reason says so. Reject when a verdict misreads the transcript
-   or the text.
+   or the text. When the strong model passed without ever meeting the broken sentence, the reason
+   says so: its pass proves nothing about that sentence.
 6. A failure the strong model shares: the task is at fault when its prompt, fixture, brief or
    `expect` asks for what the tested text does not state, or makes following the text impossible
    in the run folder. Then either repair it once in a new task set (a copy of the whole set with
@@ -187,11 +195,15 @@ when it passes twice in a row, else `still-failing`. A task that passed runs onc
 after a fail: two fails make it `worse`. A task with no usable earlier result (not tested, its
 failure rejected, or changed since) is not run and is reported as not tested. A recheck is
 refused when `config.json` no longer gives the cheap role, the helper role and the tool sets of
-the ladder run, and tests nothing when the cheap model's id has changed since.
+the ladder run, and tests nothing when the cheap model's id has changed since. The claim line and
+the summary line say when the tested text is the same as in the ladder run, so that nobody reads a
+result as the effect of an edit, and when the verdicts come from another model, so that the
+results do not compare: run a new ladder then.
 
 A void run, or a **dead** one (timed out, a non-zero exit, a line that is not JSON, no result
 line, or an error result such as the cost cap), is missing, never a failure: it is repeated in a
-fresh folder, then the task is reported as not tested.
+fresh folder, then the task is reported as not tested. Only a baseline that dies because the CLI
+is not logged in, is refused or cannot connect is not repeated.
 
 ## Bounds
 
@@ -208,7 +220,9 @@ checkout, also when run from a linked worktree, which does not share ignored fil
   ids per role; per task its file hashes, runs, result and confirmation; cost per model id, the
   number of headless calls, and the first and last usage reading.
 - `report.md`: below.
-- `tasks/`: the task set as it ran.
+- `tasks/`: the task set, and `tested/`: the target, the skills it depends on and `openpack.json`,
+  both copied at the start. Every run and verdict uses these copies, so an edit during a test does
+  not reach it.
 - `baseline/`: the first call of the test; a void or dead attempt that was repeated is kept as
   `baseline-failed<N>/`.
 - `<task-id>/<run label>/`, one per run, a retried one as `<label>-retry<N>`: `stream.jsonl`
@@ -220,10 +234,11 @@ checkout, also when run from a linked worktree, which does not share ignored fil
 `report.md` gives:
 
 - the target, date, mode, CLI version and, per role, the model ids as the CLI reported them;
-- one claim line and nothing wider: "Passes on `<model id>` at `<effort>` effort." only when
-  every task of a ladder run passes; otherwise the counts, or that the bar could not be applied
-  because the model takes no effort levels;
-- "walk-through only" when every task is one, and for a rule how it was loaded;
+- one claim line and nothing wider: "Passes on `<model id>` at `<effort>` effort (N tasks)." only
+  when every task of a ladder run passes, with "walk-through only" when every task is one;
+  otherwise the counts, or that the bar could not be applied because the model takes no effort
+  levels;
+- for a rule how it was loaded;
 - per task its kind, target, runs and result;
 - per counted failure the rule broken with the quoted evidence, the outcome of `low-2`,
   `medium-1` and `strong-1`, what that means, and the confirmation with its reason;
