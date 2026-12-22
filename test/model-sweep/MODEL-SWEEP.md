@@ -104,10 +104,10 @@ branch `<prefix>/<name>`, and the detached base worktree `.claude/worktrees/<pre
    once as the usage window allows. A worktree and its branch take the skill's or rule's name;
    the shared ones are named `docs` and `fix-<kind of defect>`.
 8. As each agent returns, finish its item before anything else: commit, push, PR (Pull requests),
-   so that a sweep cut short has published what is done. Replace the item's lines in `not-fixed.md`
-   with the `not_fixed` of its item file; those of an item that was not tested stay. Then one line
-   in the chat: the item, its PR or "no change", and how many of how many are done. An agent that
-   makes no more progress is stopped and reported as "did not return"; nothing waits for it.
+   so that a sweep cut short has published what is done. Update `not-fixed.md` (Item files). Then
+   one line in the chat: the item, its PR or "no change", and how many of how many are done. An
+   agent that makes no more progress is stopped and reported as "did not return"; nothing waits for
+   it.
 9. When all have returned, assign the defects still unfixed to the shared PRs (Pull requests),
    start an agent for each and finish each the same way.
 10. Write the report.
@@ -325,6 +325,10 @@ in a shared PR has `changed` true in its own item, with that PR and its branch. 
 left null when the agent's use is not known. An item that did not run has `words_after` equal to
 `words_before`.
 
+Each time an item file is written or updated, also for an item without an agent or by a shared-PR
+agent, the session replaces that item's lines in `not-fixed.md` with its `not_fixed`. A line whose
+task got no result stays, and so do all lines of an item that was not tested.
+
 ## Report
 
 One per sweep, `runs/<prefix>/report.md`:
@@ -357,5 +361,4 @@ owner.
 `test/model-sweep/runs/<prefix>/` (gitignored) in the main checkout: `base-sha`, `scope.txt`,
 `worktrees-before.txt`, `defects.md`, `items/<name>.json`, `self-review/<name>.md` (the full
 reports), `pr/<name>.md`, `report.md`. `not-fixed.md` lies beside these folders, one for all
-sweeps. The test's own logs stay in `test/cheap-model-test/runs/`;
-the item files point at them.
+sweeps. The test's own logs stay in `test/cheap-model-test/runs/`; the item files point at them.

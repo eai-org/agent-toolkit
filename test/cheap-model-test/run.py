@@ -42,6 +42,7 @@ FIGURES = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreation
            "costUSD")
 KEPT_ENV_RE = re.compile(
     r"^CLAUDE_(CONFIG_DIR|CODE_OAUTH_TOKEN|CODE_SKIP_[A-Z_]+_AUTH|"
+    r"CODE_CLIENT_(CERT|KEY|KEY_PASSPHRASE)|CODE_CERT_STORE|"
     r"CODE_USE_(BEDROCK|VERTEX|FOUNDRY|MANTLE|ANTHROPIC_AWS|ANTHROPIC_GOOGLE_CLOUD))$")
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LOG_DIR_RE = re.compile(r"^(tasks|tested|baseline(-failed[0-9]+)?)$")
