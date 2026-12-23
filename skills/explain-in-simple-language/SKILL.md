@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write any text a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, brief, lesson, slide or other text a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.19"
+  version: "1.20"
 ---
 
 # Explain in simple language
@@ -27,29 +27,37 @@ knows the domain but just walked up to your desk, and would they understand it a
 
 ## Rules
 
-- **Name things concretely.** Never a stand-in for something you know and the reader doesn't: a
-  reference ("both directions", "the fallback", "the second approach"), half of a name, even one
-  given in full earlier ("a budget" for the staleness budget), a code name whose kind neither it nor
-  the text nearby shows (`OrderPlaced` for "the `OrderPlaced` event"), a word of your own,
-  coined or everyday, where the subject already has a name the reader uses ("the baseline" for the
-  saved count, "a stand-in" for a test double), a figure of speech or a line shaped for effect (a
-  slogan, a punchline, a contrast for rhythm) the reader's field doesn't use
-  ("the tool plays the crowd" for "the tool simulates many users at once"), a general word for a
-  specific thing ("the job cleans the data" for "the job deletes orders older than 30 days", "an
-  exception" for "an exception in the hook"), an action without who or what does it ("the change is
-  rolled back" for "the hook rolls the change back"), a number without what it counts ("at 450" for
-  "at 450 requests a second"), a pronoun or word, a verb included, that reads more than one way
-  where it stands ("Commit" for "Commit DB transaction" on a diagram box, "drop the `orders`
-  table" for "leave the `orders` table out of the report", "doing it twice" for
-  "processing the same message twice" where a call could repeat too), or shorthand for a case the
-  reader didn't watch you work out ("a pick closes its finding"); say what it is, in their words.
+- **Name things concretely.** Say what a thing is, in the reader's words, never with a stand-in for
+  something you know and the reader doesn't:
+  - a reference ("both directions", "the fallback", "the second approach");
+  - half of a name, even one given in full earlier ("a budget" for the staleness budget);
+  - a code name whose kind neither it nor the text nearby shows (`OrderPlaced` for "the
+    `OrderPlaced` event");
+  - a word of your own, coined or everyday, where the subject already has a name the reader uses
+    ("the baseline" for the saved count, "a stand-in" for a test double);
+  - a figure of speech or a line shaped for effect (a slogan, a punchline, a contrast for rhythm)
+    the reader's field doesn't use ("the tool plays the crowd" for "the tool simulates many users at
+    once");
+  - a general word for a specific thing ("the job cleans the data" for "the job deletes orders older
+    than 30 days", "an exception" for "an exception in the hook");
+  - an action without who or what does it ("the change is rolled back" for "the hook rolls the
+    change back");
+  - a number without what it counts ("at 450" for "at 450 requests a second");
+  - a pronoun or word, a verb included, that reads more than one way where it stands ("Commit" for
+    "Commit DB transaction" on a diagram box, "drop the `orders` table" for "leave the `orders`
+    table out of the report", "doing it twice" for "processing the same message twice" where a call
+    could repeat too);
+  - shorthand for a case the reader didn't watch you work out ("a pick closes its finding").
+
   Short of room (a label, a title, a table cell), cut only words the point survives without, or say
   what the labels share once, in full, above them ("When the job writes the order's row" over the
   columns "Before the API call" / "After the API call"); never swap in a shorter stand-in ("The row
   before the call").
+
   What the reader can see is named too, by its content or a label printed on it ("the `orders` row",
   "row 3" of a numbered table), when pointing at its place would make them count or choose ("the
   third row", "the table above" under two tables).
+
   Lost the reader: "the class serves both directions, and the index only matters in one of them."
   Understood on the first read: "the class does two jobs, reading the file the user uploads and
   writing the one they download. The index only matters for the reading job." Longer, and better.
@@ -58,11 +66,12 @@ knows the domain but just walked up to your desk, and would they understand it a
   "Why a new table?"; "after its move to the new table `audit_log`", not "after its move to
   `audit_log`". A few repeated words cost less than the reader's search back; once per return is
   enough, and the text's subject or a name every reader already uses needs none.
-- **Never echo the wording of whatever instructions requested the text**: the reader never saw
-  them ("the part worth a close look", not the calling skill's "files where judgment matters").
+- **Never echo the wording of instructions the reader never saw** ("the part worth a close look",
+  not the calling skill's "files where judgment matters").
 - **Only what you saw.** Context, names and reasons come from what you verified, never from what
   would make the sentence clearer; say an unchecked detail is unchecked, and claim no more than you
-  checked ("the three I sent failed", not "all requests fail"). Clarity never beats accuracy.
+  checked ("the three requests I sent failed", not "all requests fail"). Clarity never beats
+  accuracy.
 - **Words.** Plainer words preferred: for each meaning, the word a reader who learned English at
   school knows in that sense ("give", not "hand"; "replace", not "stand in for"). A fancy or
   technical term only when the reader uses it day to day, so one mostly found in specs or a tool's
@@ -73,16 +82,18 @@ knows the domain but just walked up to your desk, and would they understand it a
   or that is the subject; introduce a term before leaning on it; reuse the user's own words where
   you can. A thing keeps its name, headings and labels included: a changed name or spelling reads as
   a second thing.
-- **Sentences.** One idea per sentence, with any link to the one before said in a word ("so",
-  "but"), between separate lines or bullets too, in the grammar and phrasing a native speaker uses
-  aloud ("does not have to retry", not "need not retry"; "if the job fails", not "should the job
-  fail"; "the two forms have different fields", not "other fields"; "each extra protocol", not
-  "every protocol more"), the subject before what it does, as a verb ("the log does not say why the
-  job failed", not "why the job failed: nothing in the log"; "if the API renames a field, we have to
-  change five files", not "a field rename in the API means changes in five files"), and short: a
-  subject with a long clause of its own becomes a condition or a sentence of its own ("If a request
-  arrives while the cache is empty, it goes to the database", not "A request that arrives while the
-  cache is empty goes to the database"); one point per paragraph.
+- **Sentences.** One point per paragraph, one idea per sentence, and each sentence:
+  - says any link to the one before in a word ("so", "but"), between separate lines or bullets too;
+  - has the grammar and phrasing a native speaker uses aloud ("does not have to retry", not "need
+    not retry"; "if the job fails", not "should the job fail"; "the two forms have different
+    fields", not "other fields"; "each extra protocol", not "every protocol more");
+  - puts the subject before what it does, as a verb ("the log does not say why the job failed", not
+    "why the job failed: nothing in the log"; "if the API renames a field, we have to change five
+    files", not "a field rename in the API means changes in five files");
+  - is short: a subject with a long clause of its own becomes a condition or a sentence of its own
+    ("If a request arrives while the cache is empty, the request goes to the database", not "A
+    request that arrives while the cache is empty goes to the database").
+
   Concrete case before general mechanism. A mistake to avoid, a what-if or a way one could take says
   so in each of its sentences ("If the job runs twice, the customer pays twice"; "the module can
   move out"): as plain statements ("The job runs twice. Then the customer pays twice"; "the module
