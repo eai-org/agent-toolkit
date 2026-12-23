@@ -58,5 +58,5 @@ corroborate with that agent's rules files or commit trailers before wiring it.
 | OpenCode | `opencode.json`, `.opencode/` |
 
 Codex, Kimi Code, Amp and others may leave no unique project trace (several agents read the
-neutral AGENTS.md natively); when the user names one, research it like any detected agent.
-AGENTS.md itself is agent-neutral — never treat it as a trace.
+neutral AGENTS.md natively); when the user names one, research and wire it like any detected
+agent. AGENTS.md itself is agent-neutral — never treat it as a trace.

@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.5"
+  version: "0.6"
 ---
 
 # Agentify project
@@ -59,8 +59,9 @@ Invocation: `/agentify-project [audit] [path]`
   governing-doc material (path-scoped rules are a Claude-specific disclosure mechanism); legacy
   commands may get a one-off note that they could become skills — the conversion itself is out of
   scope.
-- Record always-on line counts — entry files plus any rules file without a path scope (they load
-  every session): menu annotations now, coarse before-figure for `/context-checkup` later.
+- Record always-on line and word counts — entry files plus any rules file without a path scope
+  (they load every session): menu annotations now, coarse before-figure in words for
+  `/context-checkup` later.
 
 Done when every target-structure area has a detected state and every agent trace found is
 accounted for.
@@ -93,11 +94,11 @@ worktree: a tracked entry file the branch renames or replaces gets a report note
 sessions keep loading the main checkout's copy until the branch reaches it; an untracked one (the
 gitignored `CLAUDE.local.md`) gets target-structure §2's `CLAUDE.local.md` remedy, with no such
 note. AGENTS.md-only and third-party-only repos: same invariant — pointers only for the third-party
-agents detected, never a bare CLAUDE.md; seed AGENTS.md from whatever entry-file content exists.
-Greenfield (no entry file of any agent): minimal seed from cheap reconnaissance (README, package
-manifest / build files) — one-liner, **verified** build/test/run commands, planning-dir
-convention; deep doc generation is out of scope, the structure grows later via `/self-improve` and
-`/memory-doctor`.
+agents detected, a CLAUDE.md only when §2 calls for one; seed AGENTS.md from whatever entry-file
+content exists. Greenfield (no entry file of any agent): minimal seed from cheap reconnaissance
+(README, package manifest / build files) — one-liner, **verified** build/test/run commands,
+planning-dir convention; deep doc generation is out of scope, the structure grows later via
+`/self-improve` and `/memory-doctor`.
 
 **Slimming (mapping-first).** Draft one full mapping: each block → stays / moves to existing doc
 X / new doc Y, applying the keep-vs-extract test (target-structure §1); where a block's relevance
@@ -141,7 +142,7 @@ if any — skip silently otherwise:
 - `/memory-doctor` — when the agent accumulates project memory (e.g. auto memory) — to relocate
   saved lessons into the new docs structure and share them with the team; it no-ops harmlessly on
   empty memory, so no content check is needed.
-- `/context-checkup` — measure what now auto-loads, with the audit's always-on line counts as
+- `/context-checkup` — measure what now auto-loads, with the audit's always-on word counts as
   the coarse before-figure.
 
 ## Monorepos
