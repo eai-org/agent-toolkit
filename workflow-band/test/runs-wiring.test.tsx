@@ -64,6 +64,7 @@ test('a refined idea stays on the task this session wrote when another one chang
   tree[ROOT] = [...tree[ROOT]!, { name: 'dark-mode', kind: 'dir' }]
   tree[`${ROOT}/dark-mode`] = [{ name: 'dark-mode.REQUIREMENTS.md', kind: 'file', mtimeMs: 20 }]
   await $.tool.call({ tool: 'Write', file_path: `${ROOT}/dark-mode/dark-mode.REQUIREMENTS.md`, content: 'x' } as never)
+  await $.tool.call({ tool: 'Write', file_path: `${ROOT}/dark-mode/notes.txt`, content: 'x' } as never)
   tree[`${ROOT}/99-old`] = [{ name: '99-old.TICKET.md', kind: 'file', mtimeMs: 30 }]
   await $.turn.complete({ answer: '', durationMs: 1 } as never)
   expect((await ui.find({ key: 'run' }))?.text).toBe('▶ Run plan')
@@ -77,6 +78,13 @@ test('a self-review with arguments belongs to the shown task and its group', asy
   tree[`${ROOT}/123-x`] = [...tree[`${ROOT}/123-x`]!, { name: '123-x.SELF-REVIEW.md', kind: 'file' }]
   await $.turn.complete({ answer: '', durationMs: 1 } as never)
   expect((await ui.find({ key: 'run' }))?.text).not.toBe('▶ Run self-review')
+  await ui.unmount()
+})
+
+test('a self-review stays on the shown task when its arguments name another one', async ($, on) => {
+  const { ui, saved } = await band($, on, { runs: [] })
+  await $.skill.prompt({ skill: 'self-review', text: 'x\n\nARGUMENTS: 99' } as never)
+  expect(stored(saved).at(-1)).toMatchObject({ task: '123-x' })
   await ui.unmount()
 })
 

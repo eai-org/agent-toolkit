@@ -92,8 +92,8 @@ export const isTestCommand = (command: string) =>
 // jest and vitest count the test files on the line before, cargo prints a line per target
 const SUMMARY = /^.{0,200}\b(?:Tests:?\s+|test result: \w+\. )(?=\d).{0,200}\d (?:passed|failed)\b.*$|^.{0,200}\d (?:passed|failed)\b.{0,200} in [\d.]+s\b.*$/gm
 
-// failures on a line of a runner's summary: only a label or other counts stand before them
-const FAILURES = /^(?:.{0,200}\b(?:Tests|Test Suites|Test Files|Spec Files|test result|tests run):?[ \t]+|[ \t=]*)(?:(?:FAILED|ok)[.| ]+)?(?:\d+ [a-z ]+[,;|(] *)*([1-9]\d*) fail(?:ed|ing)?(?= *(?:[,;|()=]|in \d|$))|^[ \t]*[ℹ#] fail ([1-9]\d*)/m
+// failures on a summary line: a label or a runner's counts can stand before them, words after a comma can't
+const FAILURES = /^(?:.{0,200}\b(?:Tests|Test Suites|Test Files|Spec Files|test result|tests run):?[ \t]+|[ \t=]*)(?:(?:FAILED|ok)[.| ]+)?(?:\d+ (?:(?:passed|skipped|tests completed)(?: \([^)\n]*\))? *[,;|]|(?:scenarios?|steps?) \() *)*([1-9]\d*) fail(?:ed|ing)?(?= *(?:[,;] *(?:\d|$)|[|()=]|in \d|$))|^[ \t]*[ℹ#] fail ([1-9]\d*)/m
 
 const sum = (text: string, re: RegExp) => {
   const found = [...text.matchAll(re)]

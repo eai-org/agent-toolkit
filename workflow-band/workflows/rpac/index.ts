@@ -135,12 +135,16 @@ export const rpac: Workflow = {
     const groups = (await groupsOf(rpacFiles(task).plan, io)) ?? []
     if (s === 'execute-plan-tasks') {
       const planned = groups.flatMap((g) => g.tasks)
+      const plan = PLAN_ARG.exec(run.args)?.[0] ?? ''
+      const rest = run.args.slice(plan.length)
+      // a folder in the plan's path can read like a task id or a group
+      const words = /\.md["'`]?$/.test(plan) ? rest : run.args
       // an id can start a range (2.1-2.3) or have a comma after it
       const isNamed = (word: string, id: string) => word.startsWith(id) && !/^\.?\w/.test(word.slice(id.length))
-      const named = tokens(run.args).flatMap((word) => planned.filter((t) => isNamed(word, t.id)))[0]
-      const group = groups.find((g) => g.n === Number(/\bgroup (\d+)/i.exec(run.args)?.[1]))
+      const named = tokens(words).flatMap((word) => planned.filter((t) => isNamed(word, t.id)))[0]
+      const group = groups.find((g) => g.n === Number(/\bgroup (\d+)/i.exec(words)?.[1]))
       // any other words don't say which task runs, so a guess could mark the wrong one as stopped
-      const open = group?.tasks ?? (run.args.replace(PLAN_ARG, '').trim() ? [] : planned)
+      const open = group?.tasks ?? (rest.trim() ? [] : planned)
       const item = (named ?? open.find((t) => !t.done))?.id
       return item ? { ...run, item } : run
     }

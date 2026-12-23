@@ -84,3 +84,9 @@ test('a loose doc joins the only task in its folder, not a folder of several', (
   const many = tasksFrom([f('100-p/101-w.TICKET.md'), f('100-p/102-a.TICKET.md'), f('100-p/notes.md')])
   expect(many.flatMap((t) => rpacFiles(t).other)).toEqual([])
 })
+
+test('a loose doc of the main checkout joins its task in a worktree', () => {
+  const main = '/r/.agents/plans/123-x/notes.md'
+  const tasks = tasksFrom([{ path: '/w/.agents/plans/123-x/123-x.TICKET.md', mtimeMs: 1 }, { path: main, mtimeMs: 1 }])
+  expect(rpacFiles(tasks[0]!).other).toEqual([main])
+})

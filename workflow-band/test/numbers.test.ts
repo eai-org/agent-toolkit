@@ -56,6 +56,8 @@ test('a number of failures outside the summary fails no run', () => {
     'Imported 10 rows, 2 failed\n Test Files  3 passed (3)\n      Tests  12 passed (12)',
     '✔ gives up after 3 failed attempts (1ms)\nℹ pass 12\nℹ fail 0',
     'WARNING 2 failed logins\n===== 12 passed, 1 warning in 0.31s =====',
+    '3 uploaded, 2 failed\nTests:       12 passed, 12 total',
+    '2 failed, retrying\nTests:       12 passed, 12 total',
   ]) expect(tests(output)).toMatchObject({ state: 'pass', passed: 12 })
   expect(tests(' Test Files  1 failed | 2 passed (3)\n      Tests  12 passed (12)')).toMatchObject({ state: 'fail', failed: 1 })
   expect(tests('===== 1 failed, 12 passed in 63.21s (0:01:03) =====')).toMatchObject({ state: 'fail', failed: 1 })
@@ -72,6 +74,7 @@ test('after a pipe a run fails on a summary line that counts failures, whichever
   ]) expect(tests(output).state).toBe('pass')
   for (const output of [
     '  12 passing (31ms)\n  2 failing', '  2 failed\n    a.spec.ts\n  12 passed (3.2s)', 'FAILED | 12 passed | 2 failed (15ms)', '14 tests completed, 2 failed',
+    'FAILED | 12 passed (3 steps) | 2 failed (1 step) (15ms)', '3 tests run: 1 passed (1 slow), 2 failed, 0 skipped', '3 scenarios (2 failed, 1 passed)',
     `${jest}\n  2 failed\n    a.spec.ts\n  4 passed (8.2s)`, 'ℹ pass 12\nℹ fail 0\nℹ pass 1\nℹ fail 2',
     '\x1b[2m      Tests \x1b[22m \x1b[1m\x1b[31m2 failed\x1b[39m\x1b[22m\x1b[2m | \x1b[22m\x1b[32m10 passed\x1b[39m (12)',
   ]) expect(tests(output)).toMatchObject({ state: 'fail', failed: 2 })

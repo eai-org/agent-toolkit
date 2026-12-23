@@ -174,6 +174,7 @@ test('an execute run is on the task its words name, on the first open one withou
   for (const words of ['2.2', '2.2-2.3', 'task 2.2, please', 'group 2']) expect(await item(`${PLN} ${words}`)).toBe('2.2')
   for (const words of ['9.9', '2.22', 'autoaccept', 'group 9']) expect(await item(`${PLN} ${words}`)).toBeUndefined()
   expect(await item(`"/Users/me/My Projects/r/123-x.PLAN.md"`)).toBe('1.2')
+  expect(await item(`"/work/group 2/r/123-x.PLAN.md"`)).toBe('1.2')
   expect(await item(`finish the reject dialog in @${PLN}`)).toBeUndefined()
 })
 

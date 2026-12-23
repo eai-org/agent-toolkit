@@ -46,7 +46,7 @@ async function recordRun($: EngineInterface, skill: string, args: string): Promi
   const shown = await readShown($)
   const onShow = shown?.workflow === wf.id ? shown.task.key : undefined
   // arguments that match no task yet give a run without one: refresh ties it to its task once the files exist
-  const key = wf.taskOf(skill, args, tasks) ?? (args && wf.takesTask(skill) ? '' : onShow)
+  const key = wf.takesTask(skill) ? wf.taskOf(skill, args, tasks) ?? (args ? '' : onShow) : onShow
   const task = tasks.find((t) => t.key === key)
   if (!task && key !== '') return
 
@@ -70,7 +70,8 @@ async function noteWrite($: EngineInterface, repo: Repo, file: string): Promise<
   const runs = await readRuns($, repo.root)
   const session = await $.session.id()
   const last = runs.filter((r) => r.session === session).at(-1)
-  if (last?.task !== '' || last.wrote === file) return
+  // only .md files are listed, so another path would match no task
+  if (!file.endsWith('.md') || last?.task !== '' || last.wrote === file) return
   await $.store.set(runsKey(repo.root), runs.map((r) => (r === last ? { ...r, wrote: file } : r)))
 }
 
