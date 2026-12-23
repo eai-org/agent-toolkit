@@ -32,8 +32,7 @@ Claude notes (verified against the official memory docs, 2026-10):
 - AGENTS.md support (v2.1.277+) is the built-in `agents-md` plugin (`cc-plugin-agents-md@builtin`
   from v2.1.285); the **Project instructions** setting defaults to `claude-md-or-agents-md`,
   `claude-md-and-agents-md` loads both. When and whether to keep a CLAUDE.md pointer:
-  target-structure §2. `InstructionsLoaded` hooks fire for an imported AGENTS.md, not for one read
-  directly.
+  target-structure §2.
 - `@` imports load at launch — recursive, max 4 hops, relative to the containing file — and do
   **not** reduce context; hence AGENTS.md references docs with plain links, never imports. Only
   `@`-prefixed paths import; backticked paths do not.
