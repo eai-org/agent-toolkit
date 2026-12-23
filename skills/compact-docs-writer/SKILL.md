@@ -4,7 +4,7 @@ description: Draft, rewrite, or refine a doc for maximum token economy without l
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.13"
+  version: "1.14"
 ---
 
 # Compact docs writer
@@ -80,13 +80,15 @@ collapses in every pass.
      what the user or agreed requirements asked for.
    - Changed a passage's meaning, not only its wording, renamed a term or heading, removed or
      renamed a file, or changed how one caller runs a shared script or check (a new mode, flag or
-     argument)? Search the target's repo for one distinctive phrase of each such passage's old
-     wording, each form of the old name (case, separator, singular/plural, `&`/`and`, anchor slug),
-     the file's old path and name as docs link it, or the script's name; each copy or citation
-     (inline in another doc, or a companion rule), each doc linking the file, and each other caller
-     with the same gap, takes the same change in the same diff and joins the draft set, under its
-     own doc's conventions (a skill's version bump), except where that contradicts its doc's
-     rules, which the presentation names.
+     argument)? Search the target's repo, hidden folders included, for one distinctive phrase of
+     each such passage's old wording, each form of the old name (case, separator, singular/plural,
+     `&`/`and`, anchor slug), the file's old path and name as docs link it, or the script's name;
+     each copy or citation (inline in another doc, or a companion rule), each doc linking the file,
+     and each other caller with the same gap, takes the same change in the same diff and joins the
+     draft set, under its own doc's conventions, except where that contradicts its doc's rules,
+     which the presentation names.
+   - Draft set holds a file of a skill with a version? Then that version's bump too, unless an
+     unmerged change already set it.
    - [scripts/check-doc.sh](scripts/check-doc.sh) passes on each draft, those that search added
      included, run with `CHECK_DOC_AS=<its target path>` while it sits in scratch? Wrap and link
      conventions a script can hold; fix every failure. Links then resolve in the working tree too,
