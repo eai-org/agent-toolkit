@@ -53,7 +53,7 @@ and substitute the printed ref for `$base` in every `affected`, `format:write` a
 `show projects --affected` command below:
 
 ```bash
-base=$(node -p 'const j=eval("("+require("fs").readFileSync("nx.json","utf8")+")"); j.defaultBase ?? j.affected?.defaultBase ?? "main"' 2>/dev/null || echo main)
+base=$(node -p 'const j=require("nx/src/utils/fileutils").readJsonFile("nx.json"); j.defaultBase ?? j.affected?.defaultBase ?? "main"' 2>/dev/null || echo main)
 base=${base#remotes/}; [[ $base == */* ]] || base="origin/$base"
 GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-$(git config core.sshCommand || echo ssh)} -o BatchMode=yes -o ConnectTimeout=15" git fetch --quiet "${base%%/*}" "${base#*/}" || echo "fetch failed: base may be stale"
 git rev-parse --verify --quiet "$base" >/dev/null && echo "base=$base" || echo "no such ref: omit --base"

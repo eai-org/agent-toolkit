@@ -7,6 +7,8 @@ between the two), and absent in fresh clones and worktrees that never checked it
 errors). Fetching that branch and diffing against `origin/<default>` yields the set a pipeline
 computes.
 
+- **Nx's own reader for `nx.json`.** It takes comments and trailing commas as Nx does, and executes
+  nothing from the file.
 - **Never `--head`.** Nx's `parseFiles`: base + head → `git diff base head` only; base alone →
   that diff plus uncommitted plus untracked files. The skill runs on an agent's uncommitted working
   tree, and its own `--fix` and `format:write` steps edit files mid-run.
