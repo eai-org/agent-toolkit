@@ -39,6 +39,9 @@ ln -s "$(pwd)/rules/no-nonsense-comments.md"  ~/.agents/rules/
 ln -s ~/.agents/rules/no-nonsense-comments.md ~/.claude/rules/
 ```
 
+A rule that calls a skill expects it to be installed too: [`openpack.json`](../openpack.json) lists
+the pairs under `requires`.
+
 ## Other agents
 
 For an agent that does have an auto-loaded rules directory, wire it with:

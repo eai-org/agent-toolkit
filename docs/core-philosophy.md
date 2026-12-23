@@ -47,10 +47,11 @@ with a clean context.
 
 In the toolkit:
 
-- The Refine-Plan-Act (RPA) workflow: `TICKET.md` (fetch) becomes `REQUIREMENTS.md` (refine, the
-  WHAT) becomes `PLAN.md` (plan, the HOW) becomes code (act). Each transition is a context reset;
-  only the act phase touches source code. Trivial, well-defined tasks may skip phases — the
-  artifacts are a tool, not a ceremony.
+- The Refine-Plan-Act-Consolidate (RPAC) workflow: `TICKET.md` (fetch) becomes `REQUIREMENTS.md`
+  (refine, the WHAT) becomes `PLAN.md` (plan, the HOW) becomes code (act) becomes `HANDOVER.md`
+  (consolidate: a fresh-eyes review of the code, then what was built and why). Each transition
+  is a context reset; no phase before act touches source code. Trivial, well-defined tasks may
+  skip phases — the artifacts are a tool, not a ceremony.
 - Artifacts are self-contained: the executor of a plan re-derives nothing. All the thinking lives
   in the file.
 - The thinking is saved separately from the code: bad output is cheap to throw away, because the
@@ -139,7 +140,7 @@ portable across every project, agent and team, and gets a little better every da
 The pillars in long form:
 
 - [How I use AI agents to solve programming tasks daily](https://medium.com/engineering-in-the-age-of-ai/how-i-use-ai-agents-to-solve-programming-tasks-daily-2a68a5828b8e) — the daily workflow end to end.
-- [The Refine-Plan-Act pattern for agentic AI coding](https://medium.com/engineering-in-the-age-of-ai/the-refine-plan-act-pattern-for-agentic-ai-coding-59ee013e4427) — pillar 2 in depth.
+- [The Refine-Plan-Act-Consolidate pattern for agentic engineering](https://medium.com/engineering-in-the-age-of-ai/the-refine-plan-act-pattern-for-agentic-ai-coding-59ee013e4427) — pillar 2 in depth.
 - [Keep your AI agent's context window sharp](https://medium.com/engineering-in-the-age-of-ai/keep-your-ai-agents-context-window-sharp-7255d83a8949) — pillar 1 in depth.
 - [My approach to agentic skills](https://medium.com/engineering-in-the-age-of-ai/my-approach-to-agentic-skills-e08dc6c0d1cd) — the pillars applied to skill design.
 - [Keep your AI agents' memory clean and organized with memory-doctor](https://medium.com/engineering-in-the-age-of-ai/keep-your-ai-agents-memory-clean-and-organized-with-memory-doctor-a79f7174f257) — memory hygiene, pillars 1 and 4.
@@ -154,6 +155,12 @@ Skills in-depth and relevant miscellaneous:
 
 - [More powerful AI reviews with fresh eyes](https://medium.com/engineering-in-the-age-of-ai/more-powerful-ai-reviews-with-fresh-eyes-bfad221748c0)
 
+- [Make your project ready for agentic engineering](https://medium.com/engineering-in-the-age-of-ai/make-your-project-ready-for-agentic-engineering-9fd29dbd66be) — the project setup that /agentify-project automates
+
 - [Do not execute the full plan: break it down step by step](https://medium.com/engineering-in-the-age-of-ai/do-not-execute-the-full-plan-break-it-down-step-by-step-2e0ba30ddf73) — article dedicated to /split-plan-tasks and /execute-plan-tasks
 
 - [How open source projects can cope with AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e) — article dedicated to the /maintainer-review skill
+
+- [Simple agentic skills to increase your daily development productivity](https://medium.com/engineering-in-the-age-of-ai/simple-agentic-skills-to-increase-your-daily-development-productivity-6b8958b5290f) — a tour of the skills for everyday development work
+
+- [Make AI agents learn from your Pull Request comments](https://medium.com/engineering-in-the-age-of-ai/make-ai-agents-learn-from-your-pull-request-comments-ff2bb8d4622e) — article dedicated to the /extract-pr-review-rules skill

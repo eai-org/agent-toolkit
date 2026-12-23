@@ -100,7 +100,8 @@ A clicked file opens in VS Code when Claude Code runs in VS Code's terminal, els
 default app.
 
 `/workflow-band off` hides it, `/workflow-band on` brings it back, across sessions. Claude Code
-2.1.319 or later, plugin install only (`install.sh` and agentwheel don't install it).
+2.1.319 or later, [plugin install](./docs/install-skills.md#install-via-claude-code-plugin-marketplace)
+only (`install.sh` and agentwheel don't install it).
 Numbers adapted from [ponytail's band](https://github.com/DietrichGebert/ponytail) (MIT, copyright 2026 DietrichGebert).
 
 ### Review assistants
@@ -220,7 +221,9 @@ A set of generic, project-agnostic, opinionated rules that apply to any codebase
 installed separately from the skills.
 
 - **[compact-governing-docs](./rules/compact-governing-docs.md)** — run the matching compaction
-  skill before writing or editing a governing doc, so it stays compact.
+  skill, [compact-skill-creator](./skills/compact-skill-creator/SKILL.md) or
+  [compact-docs-writer](./skills/compact-docs-writer/SKILL.md), before writing or editing a
+  governing doc, so it stays compact.
 - **[git-read-only-by-default](./rules/git-read-only-by-default.md)** — never commit, push, merge,
   or otherwise write to git without an explicit instruction.
 - **[no-ai-attribution](./rules/no-ai-attribution.md)** — no AI co-author trailers, "Generated with"
@@ -240,8 +243,10 @@ installed separately from the skills.
   something a skill or doc governs, offer to persist the lesson via
   [self-improve](./skills/self-improve/SKILL.md).
 - **[write-realistic-texts](./rules/write-realistic-texts.md)** — make text other people will
-  read sound natural, write no dashes in anything they read, docs and generated files included,
-  and get the user's go-ahead on the wording before publishing the texts it lists.
+  read sound natural via
+  [use-conversational-language](./skills/use-conversational-language/SKILL.md), write no dashes
+  in anything they read, docs and generated files included, and get the user's go-ahead on the
+  wording before publishing the texts it lists.
 - **[write-simple-explanations](./rules/write-simple-explanations.md)** — word questions,
   explanations, recaps to the user, and documents humans read via
   [explain-in-simple-language](./skills/explain-in-simple-language/SKILL.md).
@@ -286,6 +291,7 @@ flowchart TD
   fetch_ticket["fetch-ticket"] -. when available .-> refine["refine-ticket"]
   fetch_ticket -. when available .-> attach["attach-to-ticket"]
   attach -. when available .-> refine
+  attach -. when available .-> fetch_ticket
   fetch_pr["fetch-pr-review"] -. when available .-> refine_pr["refine-pr-review"]
   refine_pr --> refine
   refine_pr -. when available .-> plan
@@ -335,6 +341,7 @@ flowchart TD
   execute -. when available .-> self_review
   execute -. when available .-> plan
   execute -. when available .-> harden
+  execute -. when available .-> split
   self_review -. when available .-> handover["handover"]
   handover --> express
   express --> simple

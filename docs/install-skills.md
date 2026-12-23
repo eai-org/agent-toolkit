@@ -59,9 +59,9 @@ ln -s "$(pwd)/skills/run-nx-checks" ~/.agents/skills/
 ln -s ~/.agents/skills/run-nx-checks ~/.claude/skills/
 ```
 
-Start a new session and run `/context` to confirm everything is loaded. Skills apply at the user
-level (all projects); to scope them to one project, wire that project's directory instead, e.g.
-`./install.sh --skills-dir <project>/.claude/skills`.
+Start a new session and type `/` to confirm the skills are among the commands. Skills apply at the
+user level (all projects); to scope them to one project, wire that project's directory instead,
+e.g. `./install.sh --skills-dir <project>/.claude/skills`.
 
 ## Staying up to date
 
@@ -155,7 +155,8 @@ Add the marketplace, then install the toolkit:
 ```
 
 All skills install together, namespaced as `/agent-toolkit:<skill>` (for example
-`/agent-toolkit:memory-doctor`).
+`/agent-toolkit:memory-doctor`). Only this install brings the
+[workflow band](../README.md#workflow-band).
 
 Each commit on the default branch is a new version. Update from a shell:
 
