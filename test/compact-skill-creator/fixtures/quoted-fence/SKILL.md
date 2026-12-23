@@ -18,6 +18,11 @@ metadata:
 > > ~~~
 > > a tilde fence two quotes deep holds a line that would be far over the limit of 99 characters in prose, and is skipped too
 > > ~~~
+>
+> ~~~markdown
+> > ~~~
+> a fence line quoted deeper than the open fence is content, so this line stays code however far past the limit of 99 characters it runs
+> ~~~
 
 ```markdown
 > ```

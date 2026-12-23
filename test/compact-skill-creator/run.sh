@@ -52,7 +52,7 @@ md-off|0|
 md-unset|0|
 double-backtick|0|
 quoted-fence|0|
-quoted-fence-ends|1|quoted-fence-ends/SKILL.md:14: dangling link: missing.md;quoted-fence-ends/SKILL.md:22: dangling link: missing-too.md
+quoted-fence-ends|1|quoted-fence-ends/SKILL.md:14: dangling link: missing.md;quoted-fence-ends/SKILL.md:22: dangling link: missing-too.md;quoted-fence-ends/SKILL.md:27: dangling link: missing-inner.md;quoted-fence-ends/SKILL.md:35: dangling link: missing-outer.md
 as-draft-added|0|
 as-draft-removed|1|draft-removed/SKILL.md:13: dangling link: reference.md
 doc-as|0|

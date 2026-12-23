@@ -96,7 +96,7 @@ report() { printf '%s:%s: %s\n' "$1" "$2" "$3"; fail=1; }
 
 check_file() {
   local f="$1" as="${CHECK_DOC_AS:-$1}" dir draftdir cfgdir max line n=0 fence_re="" in_fm=0 rest target masked
-  local open_re='^([[:space:]>]*)(`{3,}|~{3,})' quoted_re='^[[:space:]]*>' quote=""
+  local open_re='^([[:space:]>]*)(`{3,}|~{3,})' quote quote_re
   [ -f "$f" ] || { echo "check-doc: no such file: $f" >&2; fail=1; return; }
   # A target folder that does not exist yet (a draft for a new skill) still names where the
   # .editorconfig lookup starts.
@@ -112,8 +112,8 @@ check_file() {
     if [ "$n" -eq 1 ] && [ "$line" = "---" ]; then in_fm=1; continue; fi
     if [ "$in_fm" -eq 1 ]; then [ "$line" = "---" ] && in_fm=0; continue; fi
     if [ -n "$fence_re" ]; then
-      # A quoted fence ends with its quote, so a bare fence line after it opens a new one.
-      if [ -n "$quote" ] && [[ ! "$line" =~ $quoted_re ]]; then
+      # A fence ends with the quote it's in, so a fence line with fewer `>` opens a new one.
+      if [[ ! "$line" =~ $quote_re ]]; then
         fence_re=""
       else
         [[ "$line" =~ $fence_re ]] && fence_re=""
@@ -121,8 +121,9 @@ check_file() {
       fi
     fi
     if [[ "$line" =~ $open_re ]]; then
-      quote=""; case "${BASH_REMATCH[1]}" in *'>'*) quote='>' ;; esac
-      fence_re="^[[:space:]$quote]*[${BASH_REMATCH[2]:0:1}]{${#BASH_REMATCH[2]},}[[:space:]]*\$"
+      quote="${BASH_REMATCH[1]//[^>]/}"
+      quote_re="^${quote//>/[[:space:]]*>}"
+      fence_re="${quote_re}[[:space:]]*[${BASH_REMATCH[2]:0:1}]{${#BASH_REMATCH[2]},}[[:space:]]*\$"
       continue
     fi
 
