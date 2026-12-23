@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Context checkup
@@ -65,9 +65,8 @@ non-model-invocable skills (see Mental model). Many rarely-used entries = standi
 agent offers a skills list with token sizes or a visibility override, take the sizes from it; the
 override (e.g. Claude Code's `skillOverrides`) hides a description without editing the skill.
 
-**3. MCP servers.** From `$s/.mcp.json` (a `/cd` does not move it) + settings, list enabled
-servers. Count tool **names** per server; note any server with long **instructions**. Flag servers
-irrelevant to the user's work.
+**3. MCP servers.** From `$s/.mcp.json` + settings, list enabled servers. Count tool **names** per
+server; note any server with long **instructions**. Flag servers irrelevant to the user's work.
 
 **4. Enablement levers and hooks.** Read `~/.claude/settings.json`, `$p/.claude/settings.json`,
 `$r/.claude/settings.local.json` and, when `s` differs from `r`, the legacy
@@ -95,14 +94,14 @@ docs); a fat memory index → `/memory-doctor`. Then ask before editing.
 ## Useful probes
 
 ```bash
-# anchors — p: the session's primary working directory after any /cd ($PWD when the shell sits there)
-# s: the project root the session started in — p resolved below, right without a /cd; after one, or in a desktop-app worktree session (the main checkout root, which also serves its settings and hooks), set it by hand from the session's start context
-# r: where settings.local.json lives — the repo root, or the main checkout's root in a linked worktree; outside git, when that root is $HOME, on Windows, or when its .git/.claude is not the user's: p
-c=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; p=$PWD; s=$(cd "$p" && pwd -P); g=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); r=${g:+$(dirname "$g")}; { [ -n "$r" ] && [ "$r" != "$HOME" ]; } || r=$p
+# anchors, set in every shell call that runs a probe — p: the session's primary working directory after any /cd ($PWD when the shell sits there)
+# s: the project root — p resolved below; in a desktop-app worktree session (the main checkout root, which also serves its settings and hooks), set it by hand from the session's start context
+# r: where settings.local.json lives — the repo root, or the main checkout's root in a linked worktree; outside git, when that root is $HOME, on Windows, or when that root, its .git or its .claude is not owned by the user: p
+c=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; p=$PWD; s=$(cd "$p" && pwd -P); g=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); r=${g:+$(dirname "$g")}; [ "$g" != "$(git -C "$s" rev-parse --path-format=absolute --git-dir 2>/dev/null)" ] || r=$(git -C "$s" rev-parse --show-toplevel 2>/dev/null); { [ -n "$r" ] && [ "$r" != "$HOME" ]; } || r=$p
 # always-on instruction files: entry-file chain up to /, user-level and managed entry files, unscoped rules
-d=$p; while :; do for f in AGENTS.md .claude/AGENTS.md CLAUDE.md .claude/CLAUDE.md CLAUDE.local.md; do [ "$d/$f" = "$c/CLAUDE.md" ] || { [ -f "$d/$f" ] && wc -w "$d/$f"; }; done; [ "$d" = / ] && break; d=$(dirname "$d"); done
-wc -w "$c/CLAUDE.md" "/Library/Application Support/ClaudeCode/CLAUDE.md" /etc/claude-code/CLAUDE.md 2>/dev/null
-find -L "$p/.claude/rules" "$c/rules" -name '*.md' -exec sh -c 'for f; do awk '"'"'NR==1&&$0!="---"{exit 1} NR>1&&$0=="---"{exit 1} NR>1&&/^paths:/{f=1;exit} END{exit !f}'"'"' "$f" || printf "%s\0" "$f"; done' _ {} + 2>/dev/null | xargs -0 -r wc -w
+d=${p:?}; while :; do for f in AGENTS.md .claude/AGENTS.md CLAUDE.md .claude/CLAUDE.md CLAUDE.local.md; do [ "$d/$f" = "$c/CLAUDE.md" ] || { [ -f "$d/$f" ] && wc -w "$d/$f"; }; done; [ "$d" = / ] && break; d=$(dirname "$d"); done
+wc -w "${c:?}/CLAUDE.md" "/Library/Application Support/ClaudeCode/CLAUDE.md" /etc/claude-code/CLAUDE.md 2>/dev/null
+find -L "${p:?}/.claude/rules" "$c/rules" -name '*.md' -exec sh -c 'for f; do awk '"'"'{sub(/\r$/,"")} NR==1&&$0!="---"{exit 1} NR>1&&$0=="---"{exit 1} NR>1&&/^paths:/{f=1;exit} END{exit !f}'"'"' "$f" || printf "%s\0" "$f"; done' _ {} + 2>/dev/null | xargs -0 -r wc -w
 # enabled MCP + settings
-{ [ -f "$s/.mcp.json" ] && cat "$s/.mcp.json"; } || echo "no .mcp.json at $s"; cat "$p/.claude/settings.json" "$r/.claude/settings.local.json" 2>/dev/null; [ "$s" = "$r" ] || cat "$s/.claude/settings.local.json" 2>/dev/null; cat "$c/settings.json" 2>/dev/null
+{ [ -f "${s:?}/.mcp.json" ] && cat "$s/.mcp.json"; } || echo "no .mcp.json at $s"; cat "$p/.claude/settings.json" "$r/.claude/settings.local.json" 2>/dev/null; [ "$s" = "$r" ] || cat "$s/.claude/settings.local.json" 2>/dev/null; cat "$c/settings.json" 2>/dev/null
 ```
