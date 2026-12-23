@@ -5,15 +5,14 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.20"
+  version: "1.21"
 ---
 
 # Review code assistant
 
 Assist a human's local code-review pass: read the diff, understand the intent, surface the real
 issues. You suggest candidate comments; the human decides what to post.
-Single-pass and lightweight. The edge over a human: the agent has the project's convention docs open
-and reads big files fast.
+Single-pass and lightweight.
 
 ## Resolve what to review
 
@@ -23,15 +22,17 @@ Accept input flexibly; a PR link is optional:
 2. **One branch** ("review branch xxxx") — diff it against the auto-detected target.
 3. **Two branches** ("review xxxx against yyyy") — explicit source and target.
 4. **Nothing** ("review this branch") — diff the current branch against the auto-detected target.
-   A detached HEAD → ask which branch is under review; an empty diff → probably a wrong target
-   (typical: a fork's default branch already holding the commits), say so and ask.
+   A detached HEAD → ask which branch is under review.
 
-(If explicitly asked, you may instead review uncommitted working-tree changes.)
+(If explicitly asked, you may instead review uncommitted working-tree changes: `git diff HEAD` plus
+the untracked files. Otherwise name them as not reviewed when the reviewed branch is checked out.)
 
 **Diff base:** always a three-dot merge-base diff, `git diff <target-ref>...<source-ref>`, so it
 matches exactly what the platform shows as the PR with no noise from commits that landed on target
 after the fork. No common ancestor: usually a shallow clone or a wrong target. Deepen with
-`git fetch --unshallow` and retry, else ask; never diff two-dot against the target.
+`git fetch --unshallow` and retry, else ask; never diff two-dot against the target. An empty diff is
+never a clean review: the source is already merged, the work is uncommitted, or the target is wrong
+(typical: a fork's default branch already holding the commits); say which it looks like and ask.
 
 **Branch freshness:** always `git fetch` the target's and the source's remotes first — never
 `git pull`: the diff needs no checkout or working-tree update. Then diff each branch's freshest
@@ -40,10 +41,11 @@ ref, stating which you used and its SHA:
   the PR's base repo); the local ref only when the branch exists only locally;
 - source: the remote-tracking ref (for a PR link, on the remote of the PR's head repo, else
   `upstream`'s before `origin`'s) when the local ref isn't ahead of it; the local ref when the
-  branch exists only locally or carries unpushed commits (never silently review a stale pushed
-  state); for a fork PR with no fork remote, the platform's PR ref on the base repo's remote (e.g.
-  `git fetch <remote> pull/<N>/head` on GitHub), its SHA read from `FETCH_HEAD` before the next
-  fetch overwrites it.
+  branch exists only locally or adds unpushed commits on top of the remote one (never silently
+  review a stale pushed state); when the two diverged (commits amended or rebased on one side), say
+  so and take the remote one for a PR link, else ask which; for a fork PR with no fork remote, the
+  platform's PR ref on the base repo's remote (e.g. `git fetch <remote> pull/<N>/head` on GitHub),
+  its SHA read from `FETCH_HEAD` before the next fetch overwrites it.
 
 If a fetch fails or a ref can't be found, say so and ask how to proceed rather than review stale
 or wrong refs.
@@ -57,8 +59,7 @@ or wrong refs.
    local branch).
 3. Multiple matches or any ambiguity → ask, never guess.
 
-A PR link always overrides auto-detection (its target comes from the PR metadata; PRs are not always
-against the main branch). Always state which target was chosen so the user can correct it.
+Always state which target was chosen so the user can correct it.
 
 ## Enrich from the PR link
 
@@ -94,23 +95,27 @@ nothing produces no output.
 - **Realistic risk** — security or performance footguns that genuinely apply here, not an audit.
 - **Leftovers** — debug prints, commented-out code, stray TODOs, accidentally committed files.
 
-Before reviewing, load the project's own convention docs (CLAUDE.md/AGENTS.md and any relevant
-codestyle/contributing docs), then run them as a checklist, not as background reading,
-against every changed file and the submission itself (title, description, linked issues). A clear
-violation is a first-class, citable comment and the skill's edge over a human, easiest to miss in
-new test files (test-structure conventions) and on new class members (visibility and naming).
-Neither existing code breaking the same rule nor a small cost excuses one.
-State which ref's docs the checklist ran against. When the target ref's governing docs differ from
-the checkout's (`git diff <target-ref> -- AGENTS.md CLAUDE.md` and the docs they reference), say so
-and, on a standalone run, use the target's copy via `git show <target-ref>:<path>`; under
-maintainer-review its step 1 rule applies.
+Before reviewing, load the project's own convention docs from the target, never from the reviewed
+commit (`git show <target-ref>:<path>`, untracked and submodule ones from disk; under
+maintainer-review its step 1 rule applies): each CLAUDE.md/AGENTS.md from the root down to the
+changed files, the docs they index on what the diff touches, any relevant codestyle/contributing
+docs. Run them as a checklist, not as background reading, against every changed file and the
+submission itself (title, description, linked issues). A clear violation is a first-class, citable
+comment and the skill's edge over a human, easiest to miss in new test files (test-structure
+conventions) and on new class members (visibility and naming). Neither existing code breaking the
+same rule nor a small cost excuses one.
+State which ref's docs the checklist ran against, and say so when the target's and the checkout's
+differ (`git diff <target-ref> -- ":/*AGENTS.md" ":/*CLAUDE.md" ":/<path from the root>"`, the last
+once per other doc loaded).
 
 ## Grounded, not speculative
 
 The core rule. A comment may exist only when it points to concrete evidence of one of:
 
-1. **The code is demonstrably wrong** — you can name the actual failure (this input throws, this
-   condition is inverted, this loses the value).
+1. **The change is demonstrably wrong** — you can name the actual failure (this input throws, this
+   condition is inverted, this loses the value) or defect (a requirement left out, an unmentioned
+   behaviour change outside the stated purpose, a fix the target already has, a leftover debug
+   print).
 2. **It breaks a documented project rule** — you can cite the convention (a doc, or an established
    pattern visible in the surrounding code).
 3. **It is a concrete, behavior-preserving simplification** — needless indirection or duplication
@@ -119,7 +124,7 @@ The core rule. A comment may exist only when it points to concrete evidence of o
    the same expression repeated across a template, collapsed into one named derivation; an exported
    or separate-file const is fine, it may be reused elsewhere.)
 
-If you cannot name the evidence — the exact bug, rule, or redundancy — do not comment. Hedge
+If you cannot name the evidence — the exact defect, rule, or redundancy — do not comment. Hedge
 phrases that signal a guess with no evidence ("there might be", "this could potentially",
 "consider whether") are a smell and a classic AI tell: with real evidence, state it plainly;
 without it, stay silent. (This bans raising findings you can't back — not phrasing a well-grounded
@@ -135,7 +140,10 @@ meant or whether its prerequisites are done.
 apply here (an XSS note on a value that is never rendered, an injection warning on code that touches
 no query) is fluff, not a finding. Verify the premise in the sources before flagging: trace whether
 the value is actually used or rendered and whether the input reaches this path, and never infer it
-from a single file. When a quick trace would settle whether the finding holds, run it first.
+from a single file. Where the working tree differs from the reviewed commit, read and search at that
+commit (`git show <SHA>:<path>`, `git grep -n --full-name <pattern> <SHA> -- :/`) and take line
+numbers from there; uncommitted changes under review are read and searched on disk, untracked files
+included. When a quick trace would settle whether the finding holds, run it first.
 
 Read big and generated files too (lockfiles, generated output) — fast reading is the edge over a
 human — but apply the same bar before flagging anything (an unexpected dependency added, a
@@ -157,17 +165,18 @@ long text, and no "here" or "this call" standing in for something the user hasn'
 
 - Lead with one short sentence recapping what the PR does and naming the reviewed SHA, to show the
   change was understood.
+- Then, in a line or two, name the target and refs used, the ref whose docs the checklist ran
+  against and any changed file you did not read, and say plainly what you verified and what you
+  could not (e.g. PR context not read, behaviour only testable at runtime); what concerns only one
+  finding goes inside it.
 - Then the comment list, or a one-line `Looks good, no comments.`
-- Say plainly what you verified and what you could not (e.g. behaviour only testable at runtime),
-  inside the finding when it concerns only that one, else in one line right after the recap, where
-  any changed file you did not read is also named.
-- Each item: a `###` heading holding its sequential finding number and the clickable `path:line`,
-  the explanation beneath it, then the optional suggested comment. Put a full-width heavy rule (a
-  row of ~40 `━`) above each finding and one more after the last, so the list is bracketed top and
-  bottom and the eye can jump between comments. One fix per finding: issues the same edit solves go
-  together, a second point on the same lines that the edit does not solve gets its own, and so does
-  the same point at another place that needs its own suggested comment, never a "same at X" note in
-  the first. For example:
+- Each item: a `###` heading holding its sequential finding number and the clickable `path:line`
+  (without a line, what it concerns, e.g. `PR title`), the explanation beneath it, then the optional
+  suggested comment. Put a full-width heavy rule (a row of ~40 `━`) above each finding and one more
+  after the last, so the list is bracketed top and bottom and the eye can jump between comments.
+  One fix per finding: issues the same edit solves go together, a second point on the same lines
+  that the edit does not solve gets its own, and so does the same point at another place that needs
+  its own suggested comment, never a "same at X" note in the first. For example:
 
   ````
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -228,14 +237,12 @@ long text, and no "here" or "this call" standing in for something the user hasn'
   certain), give that block, its label above the fence naming the exact lines to anchor it on
   (`Suggested comment, on lines 40-44:`). A fix needing a line outside them too (an import, a field)
   first gets an equivalent form inside them, when one exists. A finding outside the diff gets a
-  general PR comment (`Suggested comment, general:`) naming its file and line. Give each
+  general PR comment (`Suggested comment, general:`) naming its file and line, if any. Give each
   **Suggested comment** as a fenced block holding exactly what gets pasted, never a blockquote (`>`
   prefixes travel with the copy); when the comment holds a fence, make the outer one longer, never
   indent or escape the inner fence. Before writing any **Suggested comment**, actually invoke
   **/use-conversational-language** and follow it — reciting its rules from memory does not count.
   Not installed: write plain prose instead, no dashes and no AI tells.
-  That brevity and softness is tone, not hedging: it never lowers the evidence bar from *Grounded,
-  not speculative* — stay grounded in *what* to raise, human and brief in *how* you word it.
 - **Order mirrors the diff** so the user can read the PR in one window and copy-paste straight down
   in another: files in the diff's own order, ascending line number within a file, grouped by file
   when a file has several comments, general comments last. This order is absolute: never reorder
@@ -244,9 +251,9 @@ long text, and no "here" or "this call" standing in for something the user hasn'
 
 ## Boundaries
 
-- **Read-only, one exception.** Only read-only git (`diff`, `log`, `show`, `merge-base`,
-  `branch --list`, `symbolic-ref`, `ls-remote`) and read-only platform fetches, plus `git fetch` of
-  the refs under review, always run first so the diff reflects the latest commits (`--unshallow`
-  included; never `git pull`, never `--prune` or any other destructive ref op). Never check out
-  other branches, modify the working tree or clobber uncommitted work, post/reply/resolve/vote on
-  the PR, or write files unless the user explicitly asks to save the output.
+- **Read-only, one exception.** Only read-only git (e.g. `diff`, `log`, `show`, `grep`, `status`,
+  `ls-remote`) and read-only platform fetches, plus `git fetch` of the refs under review, always run
+  first so the diff reflects the latest commits (`--unshallow` included; never `git pull`, never
+  `--prune` or any other destructive ref op). Never check out other branches, modify the working
+  tree or clobber uncommitted work, post/reply/resolve/vote on the PR, or write files unless the
+  user explicitly asks to save the output.
