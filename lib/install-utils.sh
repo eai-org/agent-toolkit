@@ -177,6 +177,13 @@ save_exclusions() {
   mv -f "$tmp" "$EXCLUDE_FILE"
 }
 
+# An agent dir entry can reach its clone through the agents dir, so keep the end
+# of the chain too.
+note_skipped_link() {
+  [ -L "$1" ] || return 0
+  SKIPPED_LINKS="${SKIPPED_LINKS}$(readlink "$1")"$'\n'"$(follow_links "$1")"$'\n'
+}
+
 # Drop the entry an excluded name holds in directory $2. A link of ours goes as
 # is; a copy or a foreign entry stays put unless --force, same as link_one.
 unlink_one() {
@@ -187,6 +194,7 @@ unlink_one() {
     if [ "$FORCE" -ne 1 ]; then
       echo "  skip   ${name} (excluded, but not ours; use --force to remove it)"
       EXISTING_SKIPPED=$((EXISTING_SKIPPED + 1))
+      note_skipped_link "$dest"
       return 0
     fi
     rm -rf -- "$dest"
@@ -239,9 +247,7 @@ link_one() {
       # Counted apart from count_skip and across phases: record_invocation needs
       # to know a foreign entry was left alone anywhere in the run.
       EXISTING_SKIPPED=$((EXISTING_SKIPPED + 1))
-      if [ -L "$dest" ]; then
-        SKIPPED_LINKS="${SKIPPED_LINKS}$(readlink "$dest")"$'\n'
-      fi
+      note_skipped_link "$dest"
       return
     fi
   fi

@@ -990,6 +990,29 @@ case_second_clone_leaves_the_hook() {
   assert_contains "hook command" "$(settings_get hooks.SessionStart.0.hooks.0.command)" \
     "${CLONE}/lib/auto-update.sh"
   assert_link_target "${HOME}/.agents/skills/handover" "${CLONE}/skills/handover"
+
+  # Each clone has its own agents dir, so .claude reaches the first one through a.
+  local second="$CLONE" scenario entry
+  for scenario in linked excluded; do
+    export HOME="${CASE_ROOT}/home-${scenario}"
+    mkdir -p "$HOME"
+    detect_claude
+    CLONE="$first"
+    install_skills --agents-dir "${HOME}/a"
+    CLONE="$second"
+    if [ "$scenario" = excluded ]; then
+      # The excluded skill is the only link to the first clone that stays.
+      for entry in "${HOME}/.claude/skills"/*; do
+        [ "${entry##*/}" = handover ] || rm "$entry"
+      done
+      install_skills --agents-dir "${HOME}/b" --exclude handover
+    else
+      install_skills --agents-dir "${HOME}/b"
+    fi
+    assert_contains "${scenario}: installer output" "$OUT" "Installed entries come from ${first},"
+    assert_contains "${scenario}: hook command" \
+      "$(settings_get hooks.SessionStart.0.hooks.0.command)" "${first}/lib/auto-update.sh"
+  done
 }
 
 # A dotfiles setup: ~/.agents/skills is a link, and the agent's dir leads to the
