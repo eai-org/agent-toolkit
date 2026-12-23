@@ -12,6 +12,6 @@ execute it, without referring back to the original ticket or any prior conversat
 At the same time, do not include information that does not directly contribute to executing or
 understanding the task. Concision matters as much as completeness.
 
-A prompt or brief handing work to another session is such a document: actually invoke the
-`prepare-prompt` skill to write it — reciting its rules from memory does not count. Not installed:
-hold the prompt to the rules above.
+A prompt or brief handing work to another session is such a document, except that what a file in the
+project holds is pointed to, not copied: actually invoke the `prepare-prompt` skill to write it —
+reciting its rules from memory does not count. Not installed: hold the prompt to the rules above.
