@@ -13,6 +13,8 @@ Open a Claude Code session in the main checkout of this repo, in auto mode, and 
 
 With no name, it takes every skill and rule, the docs and the install scripts. When your usage
 limit gets close, it stops and says what is left. The next `/model-sweep` starts with those.
+To set a lower limit, add it to the command, such as `up to 65%`: the whole sweep then ends at or
+below 65% of your weekly usage.
 
 Then you can leave. The session asks nothing until it is done. At the end it answers in the chat
 with the pull requests to review, what it could not test, and one question for each problem that
@@ -40,6 +42,8 @@ a skill description says. It edits only markdown files and `openpack.json`.
 - It tests the version on `origin/main`, not your local changes. For those, use
   `/cheap-model-test`.
 - It leaves out a skill or rule that already has an open pull request.
+- No agent uses a more expensive model than your session's. The tests need Opus, so a sweep
+  started on a cheaper model stops at once.
 - It does not start while a [quality sweep](../quality-sweep/README.md) is running, because both
   would open pull requests on the same skills.
 - It opens each pull request as soon as that skill is done. If the sweep stops halfway, you keep
