@@ -26,12 +26,13 @@ Write one when any of these is true, going by what the learner says or reports i
 
 1. **The learner demonstrated genuine understanding of something non-trivial**: not mere exposure,
    but evidence they can use the concept correctly. It sets a new floor for what to teach next.
-2. **The learner disclosed prior knowledge** ("I already know X"): record it, with the _depth_
-   claimed, so future sessions do not re-teach it.
+2. **The learner disclosed prior knowledge** ("I already know X", or "nothing" when asked): record
+   it, with the _depth_ claimed, so future sessions do not re-teach it.
 3. **A misconception was corrected**: the learner believed something wrong and now sees why.
    High-value: it predicts stumbling blocks on related topics.
 4. **The mission shifted in response to learning**: the learner found they cared about something
-   other than they thought. Cross-link to [[MISSION.md]] and update it.
+   other than they thought. Once they confirm, update `MISSION.md` and link the record to it
+   (`../MISSION.md`).
 
 ### What does _not_ qualify
 

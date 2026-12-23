@@ -6,7 +6,7 @@ type: flow
 argument-hint: "What would you like to learn about?"
 license: MIT
 metadata:
-  version: "0.5"
+  version: "0.6"
   credits:
     skill: teach
     author: Matt Pocock
