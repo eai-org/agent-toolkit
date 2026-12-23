@@ -3,7 +3,7 @@ name: refine-ticket
 description: Refine a development ticket — or brainstorm a raw idea — into a validated, self-contained REQUIREMENTS document — the "what", verified against the codebase. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.28"
+  version: "1.29"
 ---
 
 # Refine ticket
@@ -260,9 +260,9 @@ Done when the six parts, plus Reproduction for a bug, are present and
 
 - Do **not** write an implementation plan or describe "how".
 - Do **not** modify any source files. The only files written, a reproduction run's side outputs
-  aside (Bug tickets), are the REQUIREMENTS document, the ticket file a delegated fetch-ticket
-  writes, and the assets and ticket entries an `/attach-to-ticket` run in answer to the attachments
-  question writes.
+  aside (Bug tickets), are the REQUIREMENTS document, what a delegated fetch-ticket writes, and
+  what an `/attach-to-ticket` run in answer to the attachments question writes.
+- Unasked, do **not** write to the tracker or send a drafted question.
 
 When done, state — in **project-relative paths** — that the requirements file is ready, then hand
 off each next phase as its own fenced block under the label quoted below, holding the bare prompt,
