@@ -49,7 +49,10 @@ as-draft-new|0|
 as-draft-new-cfg|1|draft-new-cfg/SKILL.md:11: line is 100 characters, max 99
 brace-list|1|brace-list/SKILL.md:11: line is 70 characters, max 60
 md-off|0|
+md-unset|0|
 double-backtick|0|
+quoted-fence|0|
+quoted-fence-ends|1|quoted-fence-ends/SKILL.md:14: dangling link: missing.md;quoted-fence-ends/SKILL.md:22: dangling link: missing-too.md
 as-draft-added|0|
 as-draft-removed|1|draft-removed/SKILL.md:13: dangling link: reference.md
 doc-as|0|

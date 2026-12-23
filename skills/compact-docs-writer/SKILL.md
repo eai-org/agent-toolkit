@@ -4,7 +4,7 @@ description: Draft, rewrite, or refine a doc for maximum token economy without l
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.13"
+  version: "1.14"
 ---
 
 # Compact docs writer
@@ -90,8 +90,8 @@ collapses in every pass.
    - [scripts/check-doc.sh](scripts/check-doc.sh) passes on each draft, those that search added
      included, run with `CHECK_DOC_AS=<its target path>` while it sits in scratch? Wrap and link
      conventions a script can hold; fix every failure. Links then resolve in the working tree too,
-     so when the draft set removes or renames a file, add `CHECK_DOC_DRAFT_LINKS=1` and lay the
-     drafts out in a scratch tree with every unchanged file their links reach, at repo-relative
+     so when the draft set adds, removes or renames a file, add `CHECK_DOC_DRAFT_LINKS=1` and lay
+     the drafts out in a scratch tree with every unchanged file their links reach, at repo-relative
      paths, never a removed file or a renamed file's old path.
    - Restructured files an agent navigates by (an entry file and the docs it links)? When the
      harness has subagents, offer a fresh-reader test in the presentation: read-only subagents on
@@ -99,12 +99,13 @@ collapses in every pass.
      you read first, where does it go?"), starting at the drafted entry file in a scratch tree of
      the drafts and every unchanged doc their links reach, at repo-relative paths; each miss goes
      back into the draft.
-3. **Present & confirm.** Show the change as a unified diff inside a fenced `diff` code block —
-   every removed line prefixed `-`, every added line `+`, so they render red/green — and when a
-   long line changes by only a few words, add a word-level view (`[-removed-]{+added+}`)
-   pinpointing them. Include a word/token delta **measured from the files, never estimated**:
-   write the not-yet-applied draft to a scratch file (in the session's temp/scratch dir, never the
-   working tree) and `wc -w` it against the original. Label it not yet applied and awaiting
-   approval; apply only on approval; after applying, say so plainly. Ask for approval in the
-   presentation text or in a later turn, never via a question tool call in the same turn: text
-   emitted before a tool call may not be displayed, so the question would land without the draft.
+3. **Present & confirm.** Show the change as a unified diff inside a fenced `diff` code block, its
+   fence longer than any fence inside it — every removed line prefixed `-`, every added line `+`, so
+   they render red/green — and when a long line changes by only a few words, add a word-level view
+   (`[-removed-]{+added+}`) pinpointing them. Include a word/token delta **measured from the files,
+   never estimated**: write the not-yet-applied draft to a scratch file (in the session's
+   temp/scratch dir, never the working tree) and `wc -w` it against the original. Label it not yet
+   applied and awaiting approval; apply only on approval; after applying, say so plainly. Ask for
+   approval in the presentation text or in a later turn, never via a question tool call in the same
+   turn: text emitted before a tool call may not be displayed, so the question would land without
+   the draft.

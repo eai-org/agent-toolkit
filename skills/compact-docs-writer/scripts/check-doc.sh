@@ -36,7 +36,7 @@ fi
 
 # Prints the max_line_length that applies to .md files, from the nearest .editorconfig upward
 # (sections [*], [*.md] or a brace list naming md); stops at a file declaring root = true, and
-# at a value of `off`, which prints nothing.
+# at a value that is no number (`off`, `unset`), which prints nothing.
 max_line_length() {
   local dir="$1" cfg out
   while :; do
@@ -51,7 +51,7 @@ max_line_length() {
         on && tolower($0) ~ /^[[:space:]]*max_line_length[[:space:]]*=/ {
           v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); sub(/[[:space:]]*$/, "", v); val = tolower(v)
         }
-        END { if (val != "") print val; if (root) print "root" }
+        END { if (val != "") print (val ~ /^[0-9]+$/ ? val : "off"); if (root) print "root" }
       ' "$cfg")"
       case "$out" in
         root|off|off*root) return ;;
@@ -96,6 +96,7 @@ report() { printf '%s:%s: %s\n' "$1" "$2" "$3"; fail=1; }
 
 check_file() {
   local f="$1" as="${CHECK_DOC_AS:-$1}" dir draftdir cfgdir max line n=0 fence_re="" in_fm=0 rest target masked
+  local open_re='^([[:space:]>]*)(`{3,}|~{3,})' quoted_re='^[[:space:]]*>' quote=""
   [ -f "$f" ] || { echo "check-doc: no such file: $f" >&2; fail=1; return; }
   # A target folder that does not exist yet (a draft for a new skill) still names where the
   # .editorconfig lookup starts.
@@ -111,11 +112,17 @@ check_file() {
     if [ "$n" -eq 1 ] && [ "$line" = "---" ]; then in_fm=1; continue; fi
     if [ "$in_fm" -eq 1 ]; then [ "$line" = "---" ] && in_fm=0; continue; fi
     if [ -n "$fence_re" ]; then
-      [[ "$line" =~ $fence_re ]] && fence_re=""
-      continue
+      # A quoted fence ends with its quote, so a bare fence line after it opens a new one.
+      if [ -n "$quote" ] && [[ ! "$line" =~ $quoted_re ]]; then
+        fence_re=""
+      else
+        [[ "$line" =~ $fence_re ]] && fence_re=""
+        continue
+      fi
     fi
-    if [[ "$line" =~ ^[[:space:]]*(\`{3,}|~{3,}) ]]; then
-      fence_re="^[[:space:]]*[${BASH_REMATCH[1]:0:1}]{${#BASH_REMATCH[1]},}[[:space:]]*\$"
+    if [[ "$line" =~ $open_re ]]; then
+      quote=""; case "${BASH_REMATCH[1]}" in *'>'*) quote='>' ;; esac
+      fence_re="^[[:space:]$quote]*[${BASH_REMATCH[2]:0:1}]{${#BASH_REMATCH[2]},}[[:space:]]*\$"
       continue
     fi
 
