@@ -143,7 +143,7 @@ The pillars in long form:
 - [The Refine-Plan-Act-Consolidate pattern for agentic engineering](https://medium.com/engineering-in-the-age-of-ai/the-refine-plan-act-pattern-for-agentic-ai-coding-59ee013e4427) — pillar 2 in depth.
 - [Keep your AI agent's context window sharp](https://medium.com/engineering-in-the-age-of-ai/keep-your-ai-agents-context-window-sharp-7255d83a8949) — pillar 1 in depth.
 - [My approach to agentic skills](https://medium.com/engineering-in-the-age-of-ai/my-approach-to-agentic-skills-e08dc6c0d1cd) — the pillars applied to skill design.
-- [Keep your AI agents' memory clean and organized with memory-doctor](https://medium.com/engineering-in-the-age-of-ai/keep-your-ai-agents-memory-clean-and-organized-with-memory-doctor-a79f7174f257) — memory hygiene, pillars 1 and 4.
+- [Keep your AI agent's memory clean and organized with memory-doctor](https://medium.com/engineering-in-the-age-of-ai/keep-your-ai-agents-memory-clean-and-organized-with-memory-doctor-a79f7174f257) — memory hygiene, pillars 1 and 4.
 
 Skills in-depth and relevant miscellaneous:
 
@@ -157,9 +157,9 @@ Skills in-depth and relevant miscellaneous:
 
 - [Make your project ready for agentic engineering](https://medium.com/engineering-in-the-age-of-ai/make-your-project-ready-for-agentic-engineering-9fd29dbd66be) — the project setup that /agentify-project automates
 
-- [Do not execute the full plan: break it down step by step](https://medium.com/engineering-in-the-age-of-ai/do-not-execute-the-full-plan-break-it-down-step-by-step-2e0ba30ddf73) — article dedicated to /split-plan-tasks and /execute-plan-tasks
+- [Do not execute the full plan, break it down step-by-step](https://medium.com/engineering-in-the-age-of-ai/do-not-execute-the-full-plan-break-it-down-step-by-step-2e0ba30ddf73) — article dedicated to /split-plan-tasks and /execute-plan-tasks
 
-- [How open source projects can cope with AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e) — article dedicated to the /maintainer-review skill
+- [How to protect your open-source project from AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e) — article dedicated to the /maintainer-review skill
 
 - [Simple agentic skills to increase your daily development productivity](https://medium.com/engineering-in-the-age-of-ai/simple-agentic-skills-to-increase-your-daily-development-productivity-6b8958b5290f) — a tour of the skills for everyday development work
 
