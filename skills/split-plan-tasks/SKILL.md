@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.8"
+  version: "0.9"
 ---
 
 # Split plan into tasks
@@ -18,12 +18,12 @@ Invocation: `/split-plan-tasks <plan-path>`
 
 ## Read the plan
 
-Ambiguous or missing path → ask. A plan with numbered steps and an acceptance-criteria checklist
-splits best; any plan markdown works — reference tasks to headings when steps aren't numbered, and
-drop the AC line when there is no such checklist.
+Ambiguous or missing path → ask. Any plan markdown works — reference tasks to headings when steps
+aren't numbered, and drop the AC line when there is no acceptance-criteria checklist.
 
 A plan already carrying a task section → **stop and ask** which the user wants: replace it, add a
 second one beside it, or carry the ticked tasks forward and reformulate only the remaining work.
+Their choice approves no breakdown yet: still present it whole.
 
 Done when the plan is read and, where a section already existed, the user has chosen.
 
@@ -62,15 +62,13 @@ At the end of the plan file — the only edit made:
 ### Group 1 — <what this PR delivers>
 
 - *Depends on* nothing
-- *Try it* <what to open or run to exercise the app>
+- *Try it* <first exercisable group only: what to open or run>
 
 - [ ] **1.1 <short imperative>** — steps 2–3
   - *Done when* <what to run or look at to confirm it landed>
   - *Satisfies* AC-1, AC-4
   - *Commit* `<subject in the repo's commit style>`
 ```
-
-*Try it* goes only on the first group that leaves the app exercisable.
 
 Done when every task from the approved breakdown is in the file.
 
@@ -90,4 +88,3 @@ Done when the path, the tally, and the prompt are printed.
 
 - The task section is the only edit, replaced only when the user chose so in Read the plan; never
   touch the plan above it, never touch source files.
-- No implementation — the breakdown is the output.
