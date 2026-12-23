@@ -3,7 +3,7 @@
 # Checks a skill folder before it ships: every .md through compact-docs-writer's check-doc.sh,
 # then the frontmatter rules — present and closed; `name` present, kebab-case and equal to the
 # folder name; `description` present and free of `:`; `disable-model-invocation: true` paired
-# with `type: flow`. A CRLF file is judged as its LF form. Inside a git repo it also prints
+# with `type: flow`. A CRLF file is judged as its LF form. Inside a git working tree it also prints
 # `metadata.version` at HEAD, at the merge base with the base ref and in the working tree, for the
 # bump decision. The base ref is resolved offline: CHECK_SKILL_BASE, else the remote HEAD of
 # `upstream` then `origin` when its target exists (for origin, the same branch of `upstream` once
@@ -98,28 +98,29 @@ version_of() { awk '{ sub(/\r$/, "") } NR == 1 { if ($0 != "---") exit; next } $
 resolve_base() {
   local remote target n ref cand=""
   if [ -n "${CHECK_SKILL_BASE:-}" ]; then printf '%s\n' "$CHECK_SKILL_BASE"; return; fi
+  # look up full refs only, a local branch or tag may be named like `upstream/main`
   for remote in upstream origin; do
-    target="$(git -C "$as" symbolic-ref -q --short "refs/remotes/$remote/HEAD" 2>/dev/null)" || continue
-    git -C "$as" rev-parse -q --verify "refs/remotes/$target" >/dev/null 2>&1 || continue
+    target="$(git -C "$as" symbolic-ref -q "refs/remotes/$remote/HEAD" 2>/dev/null)" || continue
+    git -C "$as" rev-parse -q --verify "$target" >/dev/null 2>&1 || continue
     # `git fetch upstream main` records no upstream/HEAD, and a fork's origin may be behind
-    ref="upstream/${target#*/}"
-    git -C "$as" merge-base --is-ancestor "refs/remotes/$target" "refs/remotes/$ref" 2>/dev/null && target="$ref"
-    printf '%s\n' "$target"; return
+    ref="refs/remotes/upstream/${target#"refs/remotes/$remote/"}"
+    git -C "$as" merge-base --is-ancestor "$target" "$ref" 2>/dev/null && target="$ref"
+    git -C "$as" rev-parse --abbrev-ref "$target"; return
   done
   for n in main master develop development; do
     for ref in "refs/remotes/upstream/$n" "refs/remotes/origin/$n" "refs/heads/$n"; do
       git -C "$as" rev-parse -q --verify "$ref" >/dev/null 2>&1 || continue
       [ -z "$cand" ] || return 0
-      cand="${ref#refs/remotes/}"; cand="${cand#refs/heads/}"
+      cand="$ref"
       break
     done
   done
-  printf '%s\n' "$cand"
+  [ -z "$cand" ] || git -C "$as" rev-parse --abbrev-ref "$cand"
 }
 
 # git's own prefix, since `pwd -P` may spell the folder differently (letter case, `/c/` on Windows)
-if [ -d "$as" ] && rel="$(git -C "$as" rev-parse --show-prefix 2>/dev/null)"; then
-  rel="${rel}SKILL.md"
+if [ -d "$as" ] && [ "$(git -C "$as" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then
+  rel="$(git -C "$as" rev-parse --show-prefix)SKILL.md"
   base_ref="$(resolve_base)"
   v_head="$(git -C "$as" show "HEAD:$rel" 2>/dev/null | version_of)"
   if [ -z "$base_ref" ]; then

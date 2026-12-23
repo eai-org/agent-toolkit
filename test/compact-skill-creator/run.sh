@@ -21,9 +21,11 @@
 # closing `---`; `version-root` does the same with the skill folder as the repo root;
 # `version-crlf` commits the skill with CRLF line endings; `version-draft` checks a draft beside a
 # real file whose raised version is not committed; `version-letter-case` reaches the skill in
-# another letter case, or in its own where the volume tells them apart. The `base-*` cases build
-# throwaway repos whose refs exercise the base-ref resolution of the version line; in
-# `base-upstream-*` the fork's origin is behind upstream, level with it, or ahead of an old fetch.
+# another letter case and is skipped where the volume tells them apart; `version-git-dir` checks
+# a skill inside `.git`, which gets no version line. The `base-*` cases build throwaway repos whose
+# refs exercise the base-ref resolution of the version line; in `base-upstream-*` the fork's origin
+# is behind upstream, level with it, or ahead of an old fetch, or a stale local branch is named
+# like upstream's.
 # The `desc-*` fixtures hold multi-line descriptions (folded, literal, plain, quoted, next-line).
 # Output lands in runs/<timestamp>/<case>.log.
 # Exits non-zero if any case failed.
@@ -71,11 +73,13 @@ version-root|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1
 version-crlf|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1
 version-draft|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1 draft=1.2
 version-letter-case|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1
+version-git-dir|0|
 base-origin-head|0|merge-base(origin/main)=1.0
 base-origin-head-dangling|0|merge-base(origin/master)=1.0
 base-upstream-behind|0|version HEAD=1.1 merge-base(upstream/dev)=1.1 working-tree=1.1
 base-upstream-current|0|version HEAD=1.1 merge-base(upstream/dev)=1.1 working-tree=1.1
 base-upstream-stale|0|version HEAD=1.1 merge-base(origin/dev)=1.1 working-tree=1.1
+base-upstream-shadowed|0|version HEAD=1.1 merge-base(remotes/upstream/dev)=1.1 working-tree=1.1
 base-develop|0|merge-base(origin/develop)=1.0
 base-unknown|0|merge-base(none)=base unknown
 base-override|0|merge-base(trunk)=1.0
@@ -185,8 +189,11 @@ run_case() {
     version-letter-case)
       version_case "$name" "$RUNS/$name" "$RUNS/$name/$name" >/dev/null 2>&1
       other="$RUNS/VERSION-LETTER-CASE"
-      [ -d "$other" ] || other="$RUNS/$name"
+      [ -d "$other" ] || { echo "SKIP $name (volume tells letter cases apart)"; return; }
       bash "$CHECK_SKILL" "$other/$name" >"$log" 2>&1 ;;
+    version-git-dir)
+      new_repo "$RUNS/$name" main && write_skill "$RUNS/$name/.git/$name" "$name" 1.0 &&
+        bash "$CHECK_SKILL" "$RUNS/$name/.git/$name" >"$log" 2>&1 && ! grep -q ': version ' "$log" ;;
     base-origin-head)
       base_case "$name" main 'git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main' >"$log" 2>&1 ;;
     base-origin-head-dangling)
@@ -198,6 +205,7 @@ run_case() {
         *-behind) refs="$refs && git update-ref refs/remotes/upstream/dev HEAD" ;;
         *-current) refs="$refs && git update-ref refs/remotes/upstream/dev HEAD && git update-ref refs/remotes/origin/dev HEAD" ;;
         *-stale) refs="$refs && git update-ref refs/remotes/origin/dev HEAD" ;;
+        *-shadowed) refs="$refs && git update-ref refs/remotes/upstream/dev HEAD && git update-ref refs/heads/upstream/dev HEAD~1" ;;
       esac
       base_case "$name" dev "$refs" >"$log" 2>&1 ;;
     base-develop) base_case "$name" develop 'git update-ref refs/remotes/origin/develop HEAD' >"$log" 2>&1 ;;
