@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.4"
+  version: "0.5"
 ---
 
 # Extract PR review rules
@@ -13,21 +13,21 @@ metadata:
 Mine the conventions a repository's reviewers enforce in their inline PR review comments into the
 project's own governing docs — each rule in the topic doc it belongs to, so it loads only with its
 subject, never as one always-read rules file. Re-runnable: each run resumes from the last
-checkpoint, fetching only newer comments.
+checkpoint, processing only newer comments.
 
 Invocation: `/extract-pr-review-rules <repo-url>`
 
 ## 1. Resolve the target
 
-Identify the forge from the repo URL and work through whatever MCP or CLI is connected for it
-(GitHub → `gh`). Unrecognized URL, or nothing connected → ask.
+Identify the forge from the repo URL and work through the CLI connected for it (GitHub → `gh`),
+else its MCP. Unrecognized URL, or nothing connected → ask.
 
 The URL is only the comment source; the rules land in the **current** project's docs, and the
-run's state in a checkpoint file in its planning directory — the one its governing docs name or
-already in use, else `.agents/plans/`, created when missing — default
-`.agents/plans/pr-review-checkpoint.md`. Absent → **first run**, no checkpoint, whole history in
-scope. Already there → read it: built from the same repo, its checkpoint makes this a **refresh**;
-built from another repo, ask — another file path, or replace it with a first run.
+run's state in a checkpoint file, by default `pr-review-checkpoint.md` in its planning directory —
+the one its governing docs name or already in use, else `.agents/plans/`, created when missing.
+File absent → **first run**, no checkpoint, whole history in scope. Already there → read it: built
+from the same repo, its checkpoint makes this a **refresh**; built from another repo, ask — another
+file path, or replace it with a first run.
 
 Done when forge tooling, checkpoint path, and checkpoint (a timestamp, or none) are settled.
 
@@ -36,19 +36,20 @@ Done when forge tooling, checkpoint path, and checkpoint (a timestamp, or none) 
 Page the repo's inline review-comment feed across all PRs, open and closed, **straight to a file**
 in the session's scratch dir (`$SCRATCH` below; substitute it) — never through the model, which
 truncates silently. On a refresh, filter by the checkpoint, which on most forges matches the
-last-updated time, so an edited old comment comes down too. The feed is the forge's repo-wide
-listing of inline review comments, paged and filtered by time; on GitHub (first run: drop
-`&since=<checkpoint>`):
+last-updated time, so edited old comments come down too and are dropped below. The feed is the
+forge's repo-wide listing of inline review comments, paged and filtered by time; on GitHub (first
+run: drop `&since=<checkpoint>`):
 
 ```bash
 date -u +%Y-%m-%dT%H:%M:%SZ > "$SCRATCH/started"
-gh api --paginate --slurp "repos/<owner>/<repo>/pulls/comments?per_page=100&since=<checkpoint>" \
+gh api --paginate --slurp "repos/<owner>/<repo>/pulls/comments?per_page=50&since=<checkpoint>" \
   > "$SCRATCH/pages.json" && jq add "$SCRATCH/pages.json" > "$SCRATCH/comments.json"
 ```
 
-A forge with threads only per PR → list the PRs updated since the checkpoint and page each one's
-threads. A non-zero exit from any command, or an output file that is not one JSON array, is a
-partial fetch: record no checkpoint, split nothing, report and stop.
+A forge with threads only per PR → list the PRs updated since the checkpoint (every PR where the
+forge has no such filter, as on Azure DevOps) and page each one's threads. A non-zero exit from any
+command, or an output file that is not one JSON array, is a partial fetch: record no checkpoint,
+split nothing, report and stop.
 
 On any forge, write the UTC start time to `$SCRATCH/started` before the first request, as the
 `date` line does: it is the next checkpoint, not the newest comment's timestamp, which would skip
@@ -56,15 +57,17 @@ anything posted while the run was working.
 
 Then, still on disk, drop bots (the forge's account-type flag, or a `[bot]`-style handle), deleted
 accounts (no author on the comment, or the forge's placeholder such as GitHub's `ghost`), comments
-created after the fetch started (the next refresh takes them) and, on a refresh, comments created
-at or before the checkpoint (edits of old ones, already processed); tally comments per author and
-split the file into one per author, oldest first, keeping per comment only what extraction needs
-(id, URL, created date, path, the hunk's last few lines, body, author) — the rest of the hunk and
-link blobs go, so an author's file stays small. Nothing left to process → print step 6's counts,
-leave the checkpoint untouched, and stop.
+created after the fetch started (the next refresh takes them) and, on a refresh, comments created at
+or before the checkpoint (already processed, edited since or not) — but on GitHub keep those whose
+review was submitted after the checkpoint (`submitted_at` of
+`pulls/<n>/reviews/<pull_request_review_id>`; a null id → drop, no request): drafts until then,
+never fetched; tally comments per author and split the file into one per author, oldest first,
+keeping per comment only what extraction needs (id, URL, created date, path, the hunk's last few
+lines, body, author) — the rest of the hunk and link blobs go, so an author's file stays small.
+Nothing left to process → print step 6's counts, leave the checkpoint untouched, and stop.
 
 Done when the fetch exited 0, each author's file exists, the tallies plus the dropped comments sum
-to the fetched total, and the new checkpoint is recorded.
+to the fetched total, and `$SCRATCH/started` holds the new checkpoint.
 
 ## 3. Extract, one subagent per reviewer
 
@@ -125,7 +128,7 @@ Done when every survivor is applied, declined at its diff, or reported already c
 
 Write the checkpoint file from the template, replacing an existing one; only now, so an
 interrupted run re-fetches the same comments and step 4 marks what already landed as covered. The
-count is cumulative (the file's plus this run's processed), the timestamp the time in
+count is this run's processed, plus the file's on a refresh; the timestamp is the time in
 `$SCRATCH/started`.
 
 ```markdown
@@ -140,10 +143,10 @@ extracted live in the project's topic docs.
 ```
 
 Close with the checkpoint file's project-relative path; the counts: fetched, dropped (bots, deleted
-accounts, edits of old comments, comments posted mid-fetch), processed (fetched minus dropped),
-rules extracted, covered, struck by the user, applied, declined at a diff, superseded (standing
-rules replaced), authors with no rule; the files self-improve wrote, by path; anything not read (a
-file or slice a subagent did not finish); and the new checkpoint.
+accounts, old comments, comments posted mid-fetch), processed (fetched minus dropped), rules
+extracted, covered, struck by the user, applied, declined at a diff, superseded (standing rules
+replaced), authors with no rule; the files self-improve wrote, by path; anything not read (a file
+or slice a subagent did not finish); and the new checkpoint.
 
 Done when the checkpoint file is written and every item above is printed, `none` where empty.
 
