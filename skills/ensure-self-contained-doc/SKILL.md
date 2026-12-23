@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.1"
+  version: "0.2"
 ---
 
 # Ensure self-contained doc
@@ -25,7 +25,8 @@ session that did not write it.
 - **Starting instruction** — what the next session will be told to do with the document: from the
   invocation; else from this session when clear there (a launch command a writing skill printed,
   what the user said the document is for), stated in one line before the reader starts; else
-  asked once.
+  asked once. A session that reviews the document against its sources (a hardening) reads the
+  excluded paths, so the next session is the one after it.
 - **Excluded paths** — the files the document was written from and must stand without: its
   ticket, earlier-phase documents (a plan's requirements), this session's notes and scratch
   files. They typically sit beside it in the planning directory, but only a source is excluded,
