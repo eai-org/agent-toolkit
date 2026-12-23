@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Fresh-eyes review
@@ -20,36 +20,41 @@ artifacts.
    diff range, a draft vs its original. Given none, infer it from the session — usually the work
    just finished, committed or not; no VCS required. With no session context to draw on, fall back
    to git: the working tree against HEAD (`git diff HEAD` plus untracked files) and the branch
-   against its merge base with the fetched default branch of its tracking remote (`git ls-remote
+   against its merge base with the fetched default branch of the `upstream` remote when one exists
+   (fork workflow), else of `origin`, else of the branch's tracking remote (`git ls-remote
    --symref <remote> HEAD`). One non-empty → take it; both → offer both in step 2's proposal;
    neither, or no target found → ask what to review.
    Pin the changeset as concretely as the environment allows — a diff or commit range where one
-   exists, otherwise the touched files, with their prior state when reconstructable. Alongside it,
-   a short statement of what the change is supposed to achieve, when one exists (the task as
-   stated, a PR or ticket description); when this session authored the change, never include the
-   session's own reasoning, plan, or messages — leaked rationale recreates the blindness the fresh
-   context exists to remove. Strip what the change deliberately leaves for later, whatever its
-   source: naming it walls off the omissions lens below. Done when changeset and intent are pinned
-   down and free of authoring context.
-2. **Confirm the prompt.** Assemble the reviewer prompt — changeset, intent, the mandate and
-   exclusions below, and any further reviewer instructions the invocation supplies (e.g. what to
-   report back). When the invocation supplied changeset, intent, and mandate explicitly (e.g. a
-   driving skill), nothing was inferred, so skip the confirmation and proceed. Otherwise show
-   the prompt to the user verbatim and wait for approval; fold any doubt about an inferred
-   changeset into the proposal rather than asking separately. Text emitted before a tool call may
-   not be displayed, so never show the prompt and then ask via a question tool in the same turn —
-   end the turn with the prompt and a plain-text ask, or embed the prompt in the question tool.
-   Done when the user has approved the prompt, as shown or amended — or the explicit-inputs skip
-   applied.
+   exists, with the change's untracked files named beside it (no diff shows them), otherwise the
+   touched files, with their prior state when reconstructable. Alongside it, a short statement of
+   what the change is supposed to achieve, when one exists (the task as stated, a PR or ticket
+   description); when this session authored the change, never include the session's own reasoning,
+   plan, or messages — leaked rationale recreates the blindness the fresh context exists to
+   remove. Strip what the change deliberately leaves for later, whatever its source: naming it
+   walls off the omissions lens below. Done when changeset and intent are pinned down and free of
+   authoring context.
+2. **Confirm the prompt.** Assemble the reviewer prompt — changeset, intent, the exclusions,
+   no-write rule, mandate and default return of step 3, and any further reviewer instructions the
+   invocation supplies (e.g. what to report back). When the invocation supplied changeset, intent,
+   and mandate explicitly (e.g. a driving skill), nothing was inferred, so skip the confirmation
+   and proceed. Otherwise show the prompt to the user verbatim and wait for approval; fold any
+   doubt about an inferred changeset into the proposal rather than asking separately. Text emitted
+   before a tool call may not be displayed, so never show the prompt and then ask via a question
+   tool in the same turn — end the turn with the prompt and a plain-text ask, or embed the prompt
+   in the question tool. Done when the user has approved the prompt, as shown or amended — or the
+   explicit-inputs skip applied.
 3. **Spawn one fresh-context reviewer** (a subagent or equivalent isolated session, e.g. a
    non-interactive run of the agent's own CLI with the prompt) with the prompt, free to read any
    surrounding project material — except the paths the prompt lists as excluded: any exclusions
    the invocation supplies, plus, when this session authored the change, session-authored files
-   that are not part of it (plans, notes, scratch), since a fresh context cannot tell them apart.
+   that are not part of it (plans, notes, scratch), since a fresh context cannot tell them apart;
+   and, when the change implements a task rather than documents it, whichever session authored it,
+   the task's requirements, plan, decisions, handover and earlier reviews that are not part of it,
+   unless the invocation has the reviewer read them.
    It writes nothing into the project: every run it makes (tests, probes) disables or redirects to
    scratch space its side outputs (coverage, reports, snapshots), which tooling writes in-tree by
    default. Before spawning, create a marker file in scratch space and save there the file list
-   (`find <dir> -type f -not -path '*/.git/*'`) of each repo or directory the reviewer may run in;
+   (`find <dir>/ -type f -not -path '*/.git/*'`) of each repo or directory the reviewer may run in;
    afterwards, a listed file now gone was deleted, an unlisted one created, and a listed one newer
    than the marker (`-newer <marker>`) modified. Its mandate, unless the invocation redirects it
    (e.g. security only): regressions and correctness, including contradictions with surrounding
@@ -79,4 +84,5 @@ artifacts.
 4. **Report back.** Relay every finding intact — location and failure scenario included — plus
    whatever else the reviewer was instructed to return; add the session's own assessment when
    useful, but never silently drop or soften a finding. What to do with the findings is the
-   caller's decision, not this skill's. Done when every reviewer finding appears in the report.
+   caller's decision, not this skill's. Done when the report holds every reviewer finding, what
+   the reviewer left unread, and what step 3 flags or reports.
