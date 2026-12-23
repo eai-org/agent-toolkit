@@ -16,6 +16,10 @@ another agent, does not count; a session that is itself a subagent stops. For th
 waives the rule that published wording needs a go-ahead. The sweep never pushes to `main`, never
 merges, never force-pushes.
 
+**Never a model more expensive than the session's**, for any agent or test run of the sweep. When
+a role in the cheap-model test's [config.json](../cheap-model-test/config.json) has one, the
+session stops before the first model call, with one line naming the model to start it on.
+
 ## Session setup
 
 The session runs in the main checkout, on any branch, in permission mode `auto`, the setup in
@@ -129,6 +133,15 @@ naming what is untested. The session reads the same reading (`usage_window` in t
 `results.json` of the cheap-model test) before it starts an agent, and stops starting new work
 early enough to end in order: write the report and list what was not tested. How early is
 judgment in both places, not a fixed number.
+
+**A limit the owner gives** ("up to 65%", of `seven_day` unless they name another window) is a
+maximum for the whole sweep, report and closing answer included. It replaces the account's limit
+wherever a sweep of either kind paces itself, and every agent's prompt names it. Before starting
+an agent, the session adds to the newest reading what all open units still need, going by the
+cost per item in the last report and in this sweep. Could the sum pass the limit, it starts
+nothing; could the open units pass it on their own, it ends some early. With no test just ended,
+it takes a fresh reading, outside the sandbox and from an empty folder, from the
+`rate_limit_event` line of `claude -p ok --model haiku --output-format stream-json --verbose`.
 
 ## The per-item agent
 

@@ -44,8 +44,8 @@ repositories under its `runs/`.
 
 [config.json](config.json) alone names the model and the effort of each role. `session` there is
 the model of the session the owner started: the session names it for the agent and leaves it to
-no default. The second judge takes the first of its `models` that is not that model. An effort
-is set where the harness lets the session set one.
+no default. A role whose model is more expensive than that one takes `session`. An effort is set
+where the harness lets the session set one.
 
 - **Session**: the first bullet of the model sweep's [Roles](../model-sweep/MODEL-SWEEP.md#roles)
   holds. It starts every agent named here itself, so that no judge's prompt passes through the
@@ -358,9 +358,9 @@ An edit is pushed only with all the proof that applies to it:
 
 ### Judges
 
-One on the session's model and one on another strong model. The unit of a verdict is one edit,
-never the unit's whole diff. A judge edits nothing but its own file; it may read the repo and
-try a claim in a throwaway folder outside it.
+Two, on the models [Roles](#roles) gives them. The unit of a verdict is one edit, never the
+unit's whole diff. A judge edits nothing but its own file; it may read the repo and try a claim
+in a throwaway folder outside it.
 
 **Round 1, each alone.** Each judging has fresh judges. The session's prompt gives a judge the
 path of this document, `notes.md`, the base worktree, the unit's worktree, the changed files,
