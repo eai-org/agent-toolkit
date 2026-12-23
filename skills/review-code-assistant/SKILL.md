@@ -105,8 +105,8 @@ comment and the skill's edge over a human, easiest to miss in new test files (te
 conventions) and on new class members (visibility and naming). Neither existing code breaking the
 same rule nor a small cost excuses one.
 State which ref's docs the checklist ran against, and say so when the target's and the checkout's
-differ (`git diff <target-ref> -- ":/*AGENTS.md" ":/*CLAUDE.md" ":/<path from the root>"`, the last
-once per other doc loaded).
+differ (`git diff <target-ref> -- ":/*AGENTS.md" ":/*CLAUDE.md" ":(top,literal)<path from the root>"`,
+the last once per other doc loaded).
 
 ## Grounded, not speculative
 
