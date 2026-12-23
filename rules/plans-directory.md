@@ -21,7 +21,8 @@ document keeping its own `<id>-<slug>` base.
 
 The planning directory is one per repository, not per checkout. From a linked git worktree
 (`git rev-parse --path-format=absolute --git-dir --git-common-dir` prints two different paths), a
-planning directory whose documents are all gitignored lives in the main checkout — the first line
+planning directory where git ignores every new document lives in the main checkout — the first line
 of `git worktree list` — never in the worktree, where a fresh copy silently forks the task's docs.
 Cannot write there (sandbox, permissions) → ask, e.g. for one unsandboxed write; the copy is never
-the fallback. Any other tracked one is the branch's own and stays in the worktree.
+the fallback. Any other tracked directory, and any tracked document, is the branch's own and stays
+in the worktree.
