@@ -12,9 +12,11 @@ computes.
   tree, and its own `--fix` and `format:write` steps edit files mid-run.
 - **Narrow, guarded fetch.** Only the base branch (fast on big repos). `GIT_TERMINAL_PROMPT=0` and
   ssh `BatchMode=yes`/`ConnectTimeout` make credential prompts and dead hosts fail instead of
-  hanging the forked, non-interactive run. Inside the sandbox the fetch may be denied (network
-  proxy, ssh-agent socket): a stale base only costs extra tasks, never correctness, so it doesn't
-  warrant a permission escalation the fork can't request anyway.
+  hanging the forked, non-interactive run. The ssh options are added to the ssh command already
+  configured, never put in its place: it may choose the key, or route ssh through a sandbox's proxy.
+  Inside the sandbox the fetch may still be denied (network proxy, ssh-agent socket): a stale base
+  only costs extra tasks, never correctness, so it doesn't warrant a permission escalation the fork
+  can't request anyway.
 - **`NX_BASE`.** Nx reads it when `--base` is absent; a deliberate env setting must win over the
   skill's resolution, so the skill neither resolves nor fetches when it is set.
 - **Cache keys.** A task hash is project + target + configuration + sorted overrides + inputs.
