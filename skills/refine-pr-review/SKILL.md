@@ -53,6 +53,8 @@ Never refer to a comment by index or position, anywhere — questions, batch lis
 Quote its opening words instead, truncated to the shortest unique prefix — the comment "the null
 check here misses …". Always verbatim, never translated or corrected, so the quote can be searched
 on the page. Only the ANSWERS table's own row numbers stay, for in-file cross-references.
+Asks split from one review summary or general comment are each named by their own opening words, in
+ANSWERS rows and requirement source tags too.
 
 ## Autoaccept
 
