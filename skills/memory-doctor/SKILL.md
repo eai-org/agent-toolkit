@@ -43,7 +43,8 @@ below is agent-agnostic.
 
 **Block** = the smallest self-contained memory unit — typically one memory file plus its `MEMORY.md`
 index line, generally one fact each, though a store may group differently. If the memory is a single
-flat file with no index, treat each section as a block.
+flat file with no index, treat each section as a block. Nothing in `.archive/` is a block, nor are
+the agent's own housekeeping files (e.g. a lock); a memory file missing from the index still is one.
 
 ## Flow
 
@@ -120,7 +121,9 @@ Memory files live outside the project repo and are **not** in git, so a delete i
   confirmed home (relocate/merge applied) **or** the user explicitly OKs it as worthless. Never
   archive the source before the destination edit is confirmed-applied.
 - **Archive, don't `rm`.** Any block leaving memory is *moved* to `memory/.archive/`, not deleted —
-  an archive folder costs nothing in context and stays recoverable.
+  an archive folder costs nothing in context and stays recoverable. Never overwrite a file there: on
+  a taken name, pick a free one. Save a flat-file section whole as its own file in `.archive/`
+  beside the store, and cut it only once that copy is verified.
 - **Keep the index honest.** Update the `MEMORY.md` index line in the **same step** as any block
   removal or relocation: never orphan a file, never dangle a pointer to a moved or archived one.
 
