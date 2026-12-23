@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Self-review
@@ -21,13 +21,14 @@ blindness, so someone else's PR has nothing to escape and belongs to `maintainer
 
 ## Resolve the changeset
 
-1. Resolve source and target. No input → current branch against the auto-detected target: the
-   default branch of the `upstream` remote when one exists (fork workflow), else of `origin` —
-   via `git ls-remote --symref <remote> HEAD`, never the often-absent local
-   `refs/remotes/<remote>/HEAD`; that failing (e.g. offline), the sole existing candidate among
-   `main`, `master`, `develop`/`development` (preferring `upstream`'s remote-tracking ref, then
-   `origin`'s, then the local branch) — still ambiguous or none → ask. Explicit branches in the
-   invocation win; a detached HEAD → ask which branch is under review. State the chosen target.
+1. Resolve source and target. No input → current branch against the base of its open PR when the
+   forge shows one, else the auto-detected target: the default branch of the `upstream` remote
+   when one exists (fork workflow), else of `origin` — via `git ls-remote --symref <remote> HEAD`,
+   never the often-absent local `refs/remotes/<remote>/HEAD`; that failing (e.g. offline), the
+   sole existing candidate among `main`, `master`, `develop`/`development` (preferring
+   `upstream`'s remote-tracking ref, then `origin`'s, then the local branch) — still ambiguous or
+   none → ask. Explicit branches in the invocation win; a detached HEAD → ask which branch is
+   under review. State the chosen target.
 2. The reviewed state is the source as it stands — working tree when checked out, else tip.
    Uncommitted work is reviewed, not blocked, once the author sorts it: modified tracked files
    are part of the change or deliberate local-only tweaks (build config, data paths), the latter
@@ -41,22 +42,24 @@ blindness, so someone else's PR has nothing to escape and belongs to `maintainer
    preferable, so suggest committing first when the work is ready for it — never insist, the
    stamp closes the gap later.
 3. `git fetch` the target's remote (local-only target → nothing to fetch; a failed fetch → say
-   so and ask rather than diff stale refs), then diff from the merge base `<base>` of target and
-   source: `git diff <base>` for the working tree, `git diff <base> <source>` for a tip. No merge
-   base → usually a shallow clone or wrong target: deepen (`git fetch --unshallow`) and retry,
-   else ask — never fall back to diffing against the target itself, which presents its own
-   commits as the author's. Empty diff → probably a wrong target (typical: a fork's default
-   branch already holding the commits) — say so and ask for the true one; it needs no local
-   ref, `git fetch <url> <branch>` works by URL.
+   so and ask rather than diff stale refs), then diff from the merge base `<base>` of source and
+   target — its remote-tracking ref where one exists, not the local branch: `git diff <base>` for
+   the working tree, `git diff <base> <source>` for a tip. No merge base → usually a shallow clone
+   or wrong target: deepen (`git fetch --unshallow`) and retry, else ask — never fall back to
+   diffing against the target itself, which presents its own commits as the author's. Empty diff →
+   probably a wrong target (typical: a fork's default branch already holding the commits) — say so
+   and ask for the true one; it needs no local ref, `git fetch <url> <branch>` works by URL.
 4. Assemble the submission metadata as one block, hashed like the diff: the lines `subjects:`,
    `title:`, `body:`, `issues:` in that order, each followed by its value's lines verbatim —
    subjects from `git log --format=%s <base>..<source>`; from the target forge's open PR of source
-   into target, its title, description and the issue ids it lists as linked (as the forge shows
-   them, sorted, one per line); nothing under a label without a value (e.g. no PR yet) — every
-   line LF-terminated, CRLF folded to LF, each value's trailing blank lines dropped.
+   into target, its title, its description less any pasted self-review report, and the issue ids
+   it lists as linked (as the forge shows them, sorted, one per line); nothing under a label
+   without a value (e.g. no PR yet) — every line LF-terminated, CRLF folded to LF, each value's
+   trailing blank lines dropped.
 
 Done when source branch, target, reviewed state (SHA, or working tree on SHA), the diff's hash
-(`git diff … | git hash-object --stdin`) and the metadata's are recorded and the diff is non-empty.
+(`git diff --src-prefix=a/ --dst-prefix=b/ … | git hash-object --stdin`) and the metadata's are
+recorded and the diff is non-empty.
 
 ## Project rules file
 
@@ -68,7 +71,9 @@ states whether it was found and applied.
 
 ## Review
 
-A report already present → Stamp (below) the latest first.
+A report on this change already present → Stamp (below) the latest first. One on another PR of the
+same task (a plan split into PR groups) is no earlier round of this one: start at round 1, under
+the next free name.
 
 Load and follow [fresh-eyes-review](../fresh-eyes-review/SKILL.md) on the reviewed state — whole
 in a changeset's first round, narrowed per Rounds below in any later one — inputs all explicit, so
@@ -127,9 +132,9 @@ one:
 
 Never drop or soften a finding: every one appears in the report with its disposition. Dispositions
 carry forward across rounds: a re-raised finding matching a dismissed or deferred one keeps that
-disposition and is not re-walked; one matching a fixed finding means the fix didn't hold — reopen it
-and walk it again, except an unapplied metadata draft: pending, not failed. The report lists each
-finding once, with its latest disposition.
+disposition and is not re-walked, unless it brings evidence the earlier one lacked; one matching a
+fixed finding means the fix didn't hold — reopen it and walk it again, except an unapplied metadata
+draft: pending, not failed. The report lists each finding once, with its latest disposition.
 
 **Autoaccept** — the word `autoaccept`, in the invocation or said at any point of the walk, hands
 the remaining dispositions of this invocation, later rounds included, to the agent: each finding
@@ -187,10 +192,11 @@ Done when a stop condition has ended the rounds.
 convention (e.g. `.agents/plans/<slug>/`); reuse the slug of the task's existing artifacts
 (ticket, requirements, plan) — none → derive it from context (branch name, the changes); no
 planning home resolvable → default to `.agents/plans/<slug>/`, stating the choice rather than
-asking. Later rounds update the file this invocation wrote; a re-invocation carries the latest
-file's dispositions forward into the next free name — `<slug>.SELF-REVIEW-2.md`, `-3`, … —
-holding only its own rounds, numbered on from it, never overwriting; a stamp alone edits the
-latest in place. The newest is the one to paste into the PR description or a comment. None is for
+asking. Later rounds update the file this invocation wrote; a re-invocation writes the next free
+name — `<slug>.SELF-REVIEW-2.md`, `-3`, … — never overwriting: only its own rounds, preceded by
+every other finding of the latest file on this change, one line each with its disposition; rounds
+and findings number on from there, **Outcome** counts them all. A stamp alone edits the latest in
+place. The newest is the one to paste into the PR description or a comment. None is for
 committing, unless the project rules file says otherwise — either way committing is the author's
 move, never the agent's.
 
