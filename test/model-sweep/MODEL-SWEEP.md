@@ -137,10 +137,12 @@ judgment in both places, not a fixed number.
 **A limit the owner gives** ("up to 65%", of `seven_day` unless they name another window) is a
 maximum for the whole sweep, report and closing answer included. It replaces the account's limit
 wherever a sweep of either kind paces itself, and every agent's prompt names it. Before starting
-an agent, the session adds to the newest reading what all open units still need, going by the
-cost per item in the last report and in this sweep. Could the sum pass the limit, it starts
-nothing; could the open units pass it on their own, it ends some early. With no test just ended,
-it takes a fresh reading, outside the sandbox and from an empty folder, from the
+an agent, the session adds to the newest reading what is still to be spent, going by the cost per
+item in the last report and in this sweep: on each open item or unit up to its pull request (in a
+quality sweep, an item is open from its Find agent on), on the one the agent would open, and on
+the report and closing answer. Could the sum pass the limit, it opens nothing new; could it even
+without the new one, it ends some open ones early. With no test just ended, it takes a fresh
+reading, outside the sandbox and from an empty folder, from the
 `rate_limit_event` line of `claude -p ok --model haiku --output-format stream-json --verbose`.
 
 ## The per-item agent
