@@ -3,7 +3,7 @@ name: attach-to-ticket
 description: Attach pasted images, files or URLs to a fetched ticket, saved beside its ticket file and referenced from it, or fill an attachment the fetch could not download. Local only — never queries or edits the tracker.
 license: MIT
 metadata:
-  version: "0.6"
+  version: "0.7"
 ---
 
 # Attach to ticket
@@ -44,9 +44,10 @@ documents beyond the entries below and the REQUIREMENTS line of step 6.
    trailer present where the format has one (PNG `IEND`, JPEG `FFD9`, PDF `%%EOF`), else detected
    type matches the extension (e.g. `file '<path>'`); images and PDFs also viewed to confirm they
    are the asset given.
-6. **Write the entries.** Filling an entry: keep it, drop any not-downloaded note, add or rewrite
-   its reference to match the saved file (image → embed, else link; its extension), add the
-   template's caption line — one entry per file, never a second.
+6. **Write the entries.** Filling an entry: keep it, its original filename or design identifiers
+   included; drop any not-downloaded note, add or rewrite its reference to match the saved file
+   (image → embed, else link; its extension), add the description from step 4 as the template's
+   caption line — one entry per file, never a second.
    Else append to `## Attachments` (create it when missing — last, or before
    `## Design references`):
 
