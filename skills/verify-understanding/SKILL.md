@@ -22,15 +22,15 @@ state kept between runs.
 A `.TICKET-REVIEW.md`. Read it and the ticket files and parent it links. A reference that exists
 only as a tracker URL (no local file) may be read from the tracker at conversation time.
 
-For each ticket the review read, search the whole planning directory (`**/<id>-*`), not only the
-ticket's own: a newer `-vN` re-fetch lies flat beside the file or in a sibling `-vN/` directory. One
-found has likely overtaken the review: say so, read the newest ticket files, and treat the review's
-open questions as possibly answered there. Then look for a `.TICKET-REVIEW.md` under the newest
-ticket file's base, flat beside it or inside its `-vN/` directory: one that exists and is not the
-input → say so and run the conversation from it for the tickets it covers, the given review at most
-context there; none → go on with the given one. The `.REQUIREMENTS.md` of the newest ticket file's
-base (none: the ticket's latest across `-vN` versions) is read for its Overrides, which win over the
-ticket text.
+For each ticket the review read, search the whole planning directory (`**/<id>-*`, hidden and
+git-ignored files included), not only the ticket's own: a newer `-vN` re-fetch lies flat beside the
+file or in a sibling `-vN/` directory. One found has likely overtaken the review: say so, read the
+newest ticket files, and treat the review's open questions as possibly answered there. Then look for
+a `.TICKET-REVIEW.md` under the newest ticket file's base, flat beside it or inside its `-vN/`
+directory: one that exists and is not the input → say so and run the conversation from it for the
+tickets it covers, the given review at most context there; none → go on with the given one. The
+`.REQUIREMENTS.md` of the newest ticket file's base (none: the ticket's latest across `-vN`
+versions) is read for its Overrides, which win over the ticket text.
 Given a ticket file and no review, never improvise one: say a review is needed and stop, handing
 off `/review-ticket <ticket-file>` (no file on disk → the URL or id given; format at the close) when
 review-ticket is available (look in the agent's skills and plugin dirs, as manual-only skills are
