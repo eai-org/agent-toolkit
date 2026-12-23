@@ -4,7 +4,7 @@ description: Author or refine a skill for maximum token economy without losing i
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.28"
+  version: "1.29"
 ---
 
 # Compact skill creator
@@ -179,15 +179,15 @@ disclosed doc).
    - Steps end on checkable, exhaustive completion criteria?
    - [scripts/check-skill.sh](scripts/check-skill.sh) `<skill-dir>` passes on the draft laid out
      as above, with `CHECK_SKILL_AS=<real folder>`? It holds the conventions above that a script
-     can check (wrap, links, frontmatter) and prints the version at HEAD, merge base and working
-     tree for step 6; fix every failure before presenting.
+     can check (wrap, links, frontmatter) and prints the version at HEAD, merge base and draft
+     (as `working-tree=`) for step 6; fix every failure before presenting.
 6. **Present & confirm** through compact-docs-writer (diff + word delta measured from the files,
    applied only on approval). In improve mode the draft **includes a version bump** — the last
    component, unless the author names a value — never a question put to the user. Skip it only
    when the version was already raised, uncommitted or on the branch against its target, verified
    from git (version at HEAD and at the merge base vs working tree), never from session memory:
    the repo may have moved concurrently. A version line saying `base unknown` or `no merge base`
-   never reads as "not bumped": resolve the target as self-review does — the `upstream` remote's
+   never reads as "not bumped": resolve the target — the `upstream` remote's
    default branch when one exists, else `origin`'s, via `git ls-remote --symref <remote> HEAD`;
    offline, the sole existing candidate among `main`, `master`, `develop`/`development` — and
    rerun the script with `CHECK_SKILL_BASE=<ref>`; still unknown → ask the user only which branch

@@ -13,8 +13,9 @@
 #
 # Usage: check-skill.sh <skill-dir>
 #   CHECK_SKILL_AS=<dir>  check a draft folder as if it were <dir> (the skill's real folder: name,
-#                         .editorconfig and git versions are judged there; a link resolves only
-#                         beside the draft, so copy in the unchanged files its links reach).
+#                         .editorconfig and git versions are judged there, but `working-tree=` is
+#                         the draft's version; a link resolves only beside the draft, so copy in
+#                         the unchanged files its links reach).
 #   CHECK_SKILL_BASE=<ref> base ref for the merge-base version (e.g. origin/main, trunk).
 #   CHECK_DOC=<path>      check-doc.sh to use; default: ../../compact-docs-writer/scripts/check-doc.sh
 #                         relative to this script.
