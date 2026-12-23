@@ -4,7 +4,7 @@ description: Turn a ticket, requirements document or code change (branch, PR, co
 context: fork
 license: MIT
 metadata:
-  version: "1.9"
+  version: "1.10"
 ---
 
 # Create manual test instructions
@@ -14,7 +14,8 @@ metadata:
 - **Ticket or requirements document** (file or pasted text) — the only source: the checks follow
   it, and no code change is looked up.
 - **Code change** — a branch, PR URL, commit range, pasted diff or patch file, or nothing (the
-  current branch). A commit range is diffed between its own ends. A branch or PR: `git fetch` the
+  current branch). A commit range is diffed from the merge base of its own ends:
+  `git diff <a>...<b>`. A branch or PR: `git fetch` the
   remotes, then diff from the merge base `<base>` with the target — a PR's base from its
   metadata, else the default branch of the `upstream` remote when one exists, else of `origin`,
   via `git ls-remote --symref <remote> HEAD`; that failing, the sole existing candidate among
