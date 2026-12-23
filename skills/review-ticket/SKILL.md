@@ -19,9 +19,11 @@ asking whoever owns the requirements.
 
 - **Local ticket document(s)**: a single `.TICKET.md`, several, a ticket-set directory, or a
   `.TICKET.md` whose `## Ticket set` section lists siblings. Each may have been fetched again
-  since, as `<base>-vN.TICKET.md` in the same directory or a sibling one. So first search the whole
-  planning directory, never only the ticket's own, for `**/<base>*.TICKET.md`, and review the
-  highest version. The input named an older one → say so.
+  since, as `<base>-vN.TICKET.md` in the same directory or a sibling one, `<base>` being its name
+  without `.TICKET.md` or a re-fetch's `-vN`. So first search the whole planning directory, hidden
+  and gitignored files included and never only the ticket's own, for `**/<base>*.TICKET.md`. Review
+  the highest version among `<base>.TICKET.md` and `<base>-vN.TICKET.md`, no other name. The input
+  named an older one → say so.
 - **One or more ticket URLs or bare ids/keys**: delegate — even for a single one — to a subagent
   running [fetch-ticket](../fetch-ticket/SKILL.md) per its
   [delegate.md](../fetch-ticket/delegate.md), so the tickets land on disk without the fetch
