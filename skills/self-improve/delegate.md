@@ -26,9 +26,10 @@ them.
 - **No one to ask.** Apply what the brief settles. A lesson Autoaccept still puts to the user, and
   any obstacle to it (a target not writable, its canonical source not found) → that lesson is
   `blocked`; the other lessons are still applied. Never a plausible guess, never a safe default.
-- **Report, don't hand off.** Return only one line per lesson: `applied` with the project-relative
-  path of each file edited or created (a new doc's index entry included); `covered` with the path
-  of the rule that already holds it; or `blocked` with the decision or obstacle, its candidate
-  answers, and your pick with why. An `applied` or `covered` line also names each governing
+- **Report, don't hand off.** Return only one line per lesson: `applied`, when any file was edited
+  or created for it, with the project-relative path of each (a new doc's index entry included, and
+  an index line changed to lead to a rule already there); `covered`, when none was, with the path of
+  the rule that already holds it; or `blocked` with the decision or obstacle, its candidate answers,
+  and your pick with why. An `applied` or `covered` line also names each governing
   skill/doc left out, with why, a reference left out for an unknown origin, and a cause only
   suspected. No diffs, no next-step commands.
