@@ -96,7 +96,8 @@ report() { printf '%s:%s: %s\n' "$1" "$2" "$3"; fail=1; }
 
 check_file() {
   local f="$1" as="${CHECK_DOC_AS:-$1}" dir draftdir cfgdir max line n=0 fence_re="" in_fm=0 rest target masked
-  local open_re='^([[:space:]>]*)(`{3,}|~{3,})' quote quote_re
+  # A line with more backticks after the opening ones is inline code, not a fence.
+  local open_re='^(([[:space:]>]|([-*+]|[0-9]{1,9}[.)])[[:space:]])*)(~{3,}|(`{3,})[^`]*$)' quote quote_re run
   [ -f "$f" ] || { echo "check-doc: no such file: $f" >&2; fail=1; return; }
   # A target folder that does not exist yet (a draft for a new skill) still names where the
   # .editorconfig lookup starts.
@@ -123,7 +124,8 @@ check_file() {
     if [[ "$line" =~ $open_re ]]; then
       quote="${BASH_REMATCH[1]//[^>]/}"
       quote_re="^${quote//>/[[:space:]]*>}"
-      fence_re="${quote_re}[[:space:]]*[${BASH_REMATCH[2]:0:1}]{${#BASH_REMATCH[2]},}[[:space:]]*\$"
+      run="${BASH_REMATCH[5]:-${BASH_REMATCH[4]}}"
+      fence_re="${quote_re}[[:space:]]*[${run:0:1}]{${#run},}[[:space:]]*\$"
       continue
     fi
 
