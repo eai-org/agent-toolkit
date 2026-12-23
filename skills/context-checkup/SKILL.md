@@ -58,9 +58,9 @@ and in each of those parents, `~/.claude/rules/`) that is not path-scoped (a `pa
 `---` frontmatter; a body `paths:` line scopes nothing) — a project-rules symlink leading outside
 the project only once external imports are approved. In a linked worktree inside its main checkout,
 leave out the main checkout's entry and rules files except `CLAUDE.local.md`: they do not load. With
-`CLAUDE_CONFIG_DIR` set, that folder replaces `~/.claude`, which then loads only for a session
-started in `~`. Expand `@import` lines (recursive). `wc -w` each; an `AGENTS.md` or a user-level
-file counts once, whether read natively, imported or met on the parent walk.
+`CLAUDE_CONFIG_DIR` set, that folder replaces `~/.claude`, which then loads only when `~` is the
+session's folder or repo root. Expand `@import` lines (recursive). `wc -w` each; an `AGENTS.md` or a
+user-level file counts once, whether read natively, imported or met on the parent walk.
 
 **2. Descriptions (often the largest unexamined chunk).** Skim the in-session lists of **skills,
 subagent types, and slash commands** — their descriptions are always loaded, except
@@ -104,7 +104,7 @@ docs); a fat memory index → `/memory-doctor`. Then ask before editing.
 c=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; p=$PWD; s=$(cd "$p" && pwd -P); g=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); r=${g:+$(dirname "$g")}; [ "$g" != "$(git -C "$s" rev-parse --path-format=absolute --git-dir 2>/dev/null)" ] || r=$(git -C "$s" rev-parse --show-toplevel 2>/dev/null); { [ -n "$r" ] && [ "$r" != "$HOME" ]; } || r=$p
 # always-on instruction files: user-level and managed entry files; entry-file chain below / and unscoped rules
 wc -w "${c:?}/CLAUDE.md" "/Library/Application Support/ClaudeCode/CLAUDE.md" /etc/claude-code/CLAUDE.md 2>/dev/null
-d=${p:?}; w=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null); m=${g%/.git}; set -- "${c:?}/rules"; while [ "$(dirname "$d")" != "$d" ]; do a=.claude; [ "$d" = "$p" ] || [ ! "$d" -ef "$HOME" ] || [ "$c" -ef "$d/$a" ] || a=-; [ "$d/$a/rules" -ef "$c/rules" ] || set -- "$@" "$d/$a/rules"; for f in AGENTS.md "$a/AGENTS.md" CLAUDE.md "$a/CLAUDE.md" CLAUDE.local.md; do [ "$d/$f" -ef "$c/CLAUDE.md" ] || { [ -f "$d/$f" ] && wc -w "$d/$f"; }; done; [ "$d" -ef "$w" ] && case $w in "$m"/*) wc -w "$m/CLAUDE.local.md" 2>/dev/null; d=$m;; esac; d=$(dirname "$d"); done; find -L "$@" -name '*.md' -exec sh -c 'for f; do awk '"'"'{sub(/\r$/,"")} NR==1&&$0!="---"{exit 1} NR>1&&$0=="---"{exit 1} NR>1&&/^paths:/{f=1;exit} END{exit !f}'"'"' "$f" || printf "%s\0" "$f"; done' _ {} + 2>/dev/null | xargs -0 -r wc -w
+d=${p:?}; w=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null); m=${g%/.git}; set -- "${c:?}/rules"; while [ "$(dirname "$d")" != "$d" ]; do a=.claude; [ "$d" = "$p" ] || [ ! "$d" -ef "$HOME" ] || [ "$w" -ef "$HOME" ] || [ "$c" -ef "$d/$a" ] || a=-; [ "$d/$a/rules" -ef "$c/rules" ] || set -- "$@" "$d/$a/rules"; for f in AGENTS.md "$a/AGENTS.md" CLAUDE.md "$a/CLAUDE.md" CLAUDE.local.md; do [ "$d/$f" -ef "$c/CLAUDE.md" ] || { [ -f "$d/$f" ] && wc -w "$d/$f"; }; done; [ "$d" -ef "$w" ] && case $w in "$m"/*) d=$w; while [ "$d" != "${m:-/}" ]; do d=$(dirname "$d"); wc -w "$d/CLAUDE.local.md" 2>/dev/null; done;; esac; d=$(dirname "$d"); done; find -L "$@" -name '*.md' -exec sh -c 'for f; do awk '"'"'{sub(/\r$/,"")} NR==1&&$0!="---"{exit 1} NR>1&&$0=="---"{exit 1} NR>1&&/^paths:/{f=1;exit} END{exit !f}'"'"' "$f" || printf "%s\0" "$f"; done' _ {} + 2>/dev/null | xargs -0 -r wc -w
 # enabled MCP + settings: each file found, under its path
 d=${s:?}; set --; while [ "$(dirname "$d")" != "$d" ]; do set -- "$@" "$d/.mcp.json"; d=$(dirname "$d"); done; [ "$s" = "$r" ] || set -- "$@" "$s/.claude/settings.local.json"; for f in "$@" "$s/.claude/settings.json" "$r/.claude/settings.local.json" "$c/settings.json"; do [ -f "$f" ] && { printf '\n== %s\n' "$f"; cat "$f"; }; done
 ```
