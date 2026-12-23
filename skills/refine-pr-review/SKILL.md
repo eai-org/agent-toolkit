@@ -3,7 +3,7 @@ name: refine-pr-review
 description: Triage a fetched PR review with the user, comment by comment, drafting each reply and producing a REQUIREMENTS file for the accepted code changes. Takes the PR-REVIEW file produced by fetch-pr-review, or a PR URL. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.16"
+  version: "1.17"
 ---
 
 # Refine PR review
@@ -23,8 +23,8 @@ A trailing `head=<sha>` token (fetch-pr-review's refresh hand-off) is the head a
 confirmed: Phase 1's moved-head check uses it in place of the file's `Head` line.
 
 Its own `.PR-REVIEW.REQUIREMENTS.md` instead, once a blocking answer is in: run Phase 1's checkout
-and remote-head check first — a checkout differing from the ANSWERS `Head`, or a dirty tree, is
-reported and the user decides, never a branch switch; a moved PR head is reported with the
+and remote-head check first — a checkout differing from the ANSWERS `Head`, or a tree Phase 1 calls
+dirty, is reported and the user decides, never a branch switch; a moved PR head is reported with the
 re-fetch offer and the user decides whether to finish this round first. Verdicts, replies and
 Lessons stand as its `.PR-REVIEW.ANSWERS.md` records them. Apply the answer: every reply whose
 described change it alters is re-drafted under Phase 1's voice rule, confirmed, and updated in
@@ -71,32 +71,33 @@ a run on shared or external state; a design decision beyond what the comments as
 `blocked`. The Next step offer still waits for the user's yes.
 
 Before Next step, list what was decided, one line each: every verdict whose reply is not a canned
-one-liner, with its comment; each verdict, reply or lesson changed on a REQUIREMENTS input; each
-lesson; each `(Autoaccept)` requirement.
+one-liner, with its comment; each verdict, reply or lesson changed after the ANSWERS file was
+written; each lesson; each `(Autoaccept)` requirement.
 
 ## Phase 1 — triage every comment with the user
 
 Before the first code check, compare the checkout with the PR-REVIEW head: a different commit or
-branch, or a dirty tree, is reported and the user decides; never switch branches yourself. A PR
-head that moved since the fetch (the remote compared with the file's `Head`, or with the
-`head=<sha>` token when given) → offer a re-fetch before triage; a refresh (no new activity) keeps
-the file, the checkout still compared with the current head, and a refresh the URL path's fetch
-just reported needs no re-fetch. The URL path gets the same check — the subagent's fetch is seconds
-old, the checkout is still the user's.
+branch, or a dirty tree (planning files such as the input aside), is reported and the user decides;
+never switch branches yourself. A PR head that moved since the fetch (the remote compared with the
+file's `Head`, or with the `head=<sha>` token when given) → offer a re-fetch, run as on the URL
+path, before triage; a refresh (no new activity) keeps the file, the checkout still compared with
+the current head, and a refresh the URL path's fetch just reported needs no re-fetch. The URL path
+gets the same check — the subagent's fetch is seconds old, the checkout is still the user's.
 
-On a `-N` file, read the earlier rounds' ANSWERS first: a comment re-raising one already triaged
-keeps its verdict and reply unless it brings evidence the earlier one lacked, and its Notes say
-`kept from round K, row M`; a kept row's work and lessons stay with round K, never counted as
-accepted below. An earlier round without ANSWERS was never triaged: its comments join this triage,
-each row's Notes saying `joined from round K`, its status read from the latest `## Since round`
-block listing it. A `-N` file with no touched thread (a Since block only) → say there is nothing
-to triage, list the status changes, write no ANSWERS or REQUIREMENTS file, print no hand-off,
-stop. This round's ANSWERS file or REQUIREMENTS file already exists (and the REQUIREMENTS file is
-not the input) → one question before triage, covering both: **update in place** (recommended —
-existing rows stand, their verdicts and replies kept unless the user changes them or a comment
-brings new evidence; only new or changed comments are triaged) or **start over** (every comment
-re-triaged, both files replaced at write time). Never a second ANSWERS sheet; nothing overwritten
-without this answer.
+On a `-N` file, read the ANSWERS of this PR's earlier rounds first (the files with its Source, round
+K being file number K): a comment re-raising one already triaged keeps its verdict and reply unless
+it brings evidence the earlier one lacked — an accepted change reported missing is such evidence
+once the checkout confirms it — and its Notes say `kept from round K, row M`; a kept row's work and
+lessons stay with round K, never counted as accepted below. An earlier round without ANSWERS was
+never triaged: its comments join this triage, each row's Notes saying `joined from round K`, its
+status read from the latest `## Since round` block listing it. A `-N` file with no thread, review or
+comment (a Since block only) → say there is nothing to triage, list the status changes, write no
+ANSWERS or REQUIREMENTS file, print no hand-off, stop. This round's ANSWERS file or REQUIREMENTS
+file already exists (and the REQUIREMENTS file is not the input) → one question before triage,
+covering both: **update in place** (recommended — existing rows stand, their verdicts and replies
+kept unless the user changes them or a comment brings new evidence; only new or changed comments
+are triaged) or **start over** (every comment re-triaged, both files replaced at write time). Never
+a second ANSWERS sheet; nothing overwritten without this answer.
 
 Read the code behind each comment first: verify its premise against the checkout, never judging
 from the quoted hunk alone. Then form a recommendation — verdict, reasoning, and a draft reply for
@@ -127,12 +128,14 @@ Per comment type:
 - Review verdict summaries and general comments → each actionable ask inside them is triaged like
   a thread. An `(author)` comment → no action unless it carries an ask worth tracking.
 - Bot comments → present the actionable findings as one batch include-or-ignore question, each
-  ignore or partial recommendation carrying its draft reply; a bot comment with no finding (a
-  passing quality gate, a change summary) gets no reply. A bot thread flagged `human reply` is
-  triaged as a human thread, the reply addressed to that person.
+  ignore or partial recommendation carrying its draft reply; a bot comment with no finding of its
+  own (a passing quality gate, a change summary, a review summary repeating its threads) →
+  `no action`, no reply. A bot thread flagged `human reply` is triaged as a human thread, the reply
+  addressed to that person.
 
-Phase 1 is complete only when every comment in the PR-REVIEW file has a user-confirmed verdict.
-Write the ANSWERS file now, before Phase 2.
+Phase 1 is complete only when the user has confirmed a verdict for every thread, review summary and
+other comment in the PR-REVIEW file and for each one joined from an earlier round; resolved threads
+need none. Write the ANSWERS file now, before Phase 2.
 
 ## Phase 2 — requirements via /refine-ticket
 
@@ -143,6 +146,8 @@ naming — all as written, with these overrides:
 
 - Scope is settled in Phase 1 — never re-ask whether to address a comment; grilling covers only
   residual requirement-level gaps.
+- An answer that changes what a written reply describes is applied to the ANSWERS file as the
+  opening section applies a blocking answer.
 - The base the work starts from is the checkout as Phase 1 settled it, uncommitted changes
   included — no fetch, no other ref.
 - The PR-REVIEW file is the local input, so the output lands next to it per its naming rule
@@ -165,8 +170,9 @@ REQUIREMENTS file, nothing to plan or execute.
 `1234-task.PR-REVIEW.ANSWERS.md`) — the user's copy-paste sheet and the durable record of what was
 pushed back. Header: `# Answers: <PR title>`, then `> **Source** [<PR id>](<url>)`,
 `> **Head** <sha>` (the head the verdicts were settled against), `> **Triaged** YYYY-MM-DD`; round
-and requirements file follow from the file name. Then one table row per comment, resolved and bot
-rows included for completeness:
+and requirements file follow from the file name. Then one table row per thread, and per ask of a
+review summary or general comment (one row when it has none), resolved and bot rows included for
+completeness:
 
 | # | Original comment | Location | Verdict | Reply | Notes |
 
@@ -244,18 +250,18 @@ yes, spawn each as one subagent briefed with nothing else from the session:
   say, when announcing this spawn, that the execute session is to start after its report, since
   both may edit the same file.
 
-`blocked` → put the decision to the user as one question, recommending the subagent's pick, and
-relaunch with the answer added to the brief — the execute subagent on the tree as it left it, told
-what it already applied, or, the user declining the relaunch, stopped there with nothing more
-applied and the execute block re-shown with the report's applied list and the open decision added
-to its prompt; the self-improve one per its delegate.md. Show each report as returned, then the
-ANSWERS reminder; fidelity is the subagent's job — never re-run validation or re-read its edits to
-check.
+`blocked` → put the decision to the user as one question, recommending the subagent's pick, update
+the ANSWERS file when the answer changes what a reply describes (Phase 2), and relaunch with the
+answer added to the brief — the execute subagent on the tree as it left it, told what it already
+applied, or, the user declining the relaunch, stopped there with nothing more applied and the
+execute block re-shown with the report's applied list and the open decision added to its prompt; the
+self-improve one per its delegate.md. Show each report as returned, then the ANSWERS reminder;
+fidelity is the subagent's job — never re-run validation or re-read its edits to check.
 
 "Apply the changes, for a small mechanical change set:"
 
 ```
-Apply <requirements-file>, then run the project's validation (lint, tests, build)
+Apply <requirements-file>, then run the project's validation (lint, tests, build); report, never commit
 ```
 
 `/create-implementation-plan` available — "or plan first, for cross-file rework or design
