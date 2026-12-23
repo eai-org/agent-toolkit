@@ -20,7 +20,8 @@ Tools to create and continuously improve the skills and docs your agents rely on
 - **[compact-skill-creator](./skills/compact-skill-creator/SKILL.md)** — create or edit skills,
   keeping them lean and efficient.
 - **[self-improve](./skills/self-improve/SKILL.md)** — capture a lesson into the skill, doc or check
-  that governs it, so mistakes aren't repeated and agents keep getting better at the project.
+  that governs it, so mistakes aren't repeated and agents keep getting better at the project (say
+  `autoaccept` to have clear-cut edits applied without confirming each diff).
 
 ### Context & memory hygiene
 
@@ -127,7 +128,7 @@ Review helpers that check the codebase while assisting with code or ticket revie
 - **[maintainer-review](./skills/maintainer-review/SKILL.md)** — review someone else's PR as the
   maintainer deciding whether it merges: every prior comment walked, every claim verified, then
   comment, approve or fix the contributor's branch on your go-ahead.
-  [How open source projects can cope with AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e).
+  [How to protect your open-source project from AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e).
 - **[review-ticket](./skills/review-ticket/SKILL.md)** — triage a ticket or ticket set before
   anyone picks it up, saving a review with a feature walkthrough and the questions worth raising
   with the team.
