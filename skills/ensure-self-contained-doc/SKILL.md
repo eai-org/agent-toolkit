@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.2"
+  version: "0.3"
 ---
 
 # Ensure self-contained doc
@@ -31,8 +31,8 @@ session that did not write it.
   ticket, earlier-phase documents (a plan's requirements), this session's notes and scratch
   files. They typically sit beside it in the planning directory, but only a source is excluded,
   never a file the document itself sends the next session to. Worked out by this session and
-  stated before the reader starts, in one line with the starting instruction, also when there are
-  none (a prompt written from the conversation, a document that points to all its sources).
+  stated before the reader starts, also when there are none (a prompt written from the
+  conversation, a document that points to all its sources).
 
 A session that neither wrote the document nor discussed its decisions (a fresh one run on an
 older document) can answer little: say so, and that every question that matters will go to the
@@ -86,7 +86,8 @@ A report that a claim of the document is false (a function it names does not exi
 with the code or another source), in whichever list, is a **claim to check**: never sorted or
 verified, and the document does not change for it.
 
-Every other reported item gets exactly one outcome:
+For all other reported items, look for the answer in the excluded paths too, opening any this
+session has not read: only the reader is barred from them. Each then gets exactly one outcome:
 
 - **Added** — the user stated the answer, this session verified it (other than by reading the
   project: that is Already findable) or, for a part of the document this session wrote or
