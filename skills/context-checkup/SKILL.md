@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Context checkup
@@ -50,14 +50,17 @@ read the env var or setting (`ENABLE_TOOL_SEARCH`, incl. `auto:N` threshold mode
 
 **1. Always-on instruction files.** Measure the entry-file chain (`CLAUDE.md`, `.claude/CLAUDE.md`,
 `CLAUDE.local.md`, or `AGENTS.md` and `.claude/AGENTS.md` when read natively) in `p` and
-**every parent dir up to root**, the user-level entry file (`~/.claude/CLAUDE.md`), the
+**every parent dir except `/`**, the user-level entry file (`~/.claude/CLAUDE.md`), the
 managed-policy one (a file such as `/Library/Application Support/ClaudeCode/CLAUDE.md` or
 `/etc/claude-code/CLAUDE.md`, or the managed `claudeMd` setting), and every rules file,
-subdirectories and symlinks included, in the project and user rules dirs (`$p/.claude/rules/`,
-`~/.claude/rules/`) that is not path-scoped (a `paths:` key in its `---` frontmatter; a body
-`paths:` line scopes nothing) — a project-rules symlink leading outside the project only once
-external imports are approved. Expand `@import` lines (recursive). `wc -w` each; an `AGENTS.md` or
-the user-level file counts once, whether read natively, imported or met on the parent walk.
+subdirectories and symlinks included, in the project and user rules dirs (`.claude/rules/` in `p`
+and in each of those parents, `~/.claude/rules/`) that is not path-scoped (a `paths:` key in its
+`---` frontmatter; a body `paths:` line scopes nothing) — a project-rules symlink leading outside
+the project only once external imports are approved. In a linked worktree inside its main checkout,
+leave out the main checkout's entry and rules files except `CLAUDE.local.md`: they do not load. With
+`CLAUDE_CONFIG_DIR` set, that folder replaces `~/.claude`, which then loads only for a session
+started in `~`. Expand `@import` lines (recursive). `wc -w` each; an `AGENTS.md` or a user-level
+file counts once, whether read natively, imported or met on the parent walk.
 
 **2. Descriptions (often the largest unexamined chunk).** Skim the in-session lists of **skills,
 subagent types, and slash commands** — their descriptions are always loaded, except
@@ -65,10 +68,11 @@ non-model-invocable skills (see Mental model). Many rarely-used entries = standi
 agent offers a skills list with token sizes or a visibility override, take the sizes from it; the
 override (e.g. Claude Code's `skillOverrides`) hides a description without editing the skill.
 
-**3. MCP servers.** From `$s/.mcp.json` + settings, list enabled servers. Count tool **names** per
-server; note any server with long **instructions**. Flag servers irrelevant to the user's work.
+**3. MCP servers.** From `.mcp.json` in `s` and every parent dir, plus settings, list enabled
+servers. Count tool **names** per server; note any server with long **instructions**. Flag servers
+irrelevant to the user's work.
 
-**4. Enablement levers and hooks.** Read `~/.claude/settings.json`, `$p/.claude/settings.json`,
+**4. Enablement levers and hooks.** Read `~/.claude/settings.json`, `$s/.claude/settings.json`,
 `$r/.claude/settings.local.json` and, when `s` differs from `r`, the legacy
 `$s/.claude/settings.local.json`. Check `enableAllProjectMcpServers`, `enabledMcpjsonServers`,
 `enabledPlugins`. Precedence: managed > local > project > user. Each plugin can pull in MCP
@@ -98,10 +102,9 @@ docs); a fat memory index → `/memory-doctor`. Then ask before editing.
 # s: the project root — p resolved below; in a desktop-app worktree session (the main checkout root, which also serves its settings and hooks), set it by hand from the session's start context
 # r: where settings.local.json lives — the repo root, or the main checkout's root in a linked worktree; outside git, when that root is $HOME, on Windows, or when that root, its .git or its .claude is not owned by the user: p
 c=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; p=$PWD; s=$(cd "$p" && pwd -P); g=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); r=${g:+$(dirname "$g")}; [ "$g" != "$(git -C "$s" rev-parse --path-format=absolute --git-dir 2>/dev/null)" ] || r=$(git -C "$s" rev-parse --show-toplevel 2>/dev/null); { [ -n "$r" ] && [ "$r" != "$HOME" ]; } || r=$p
-# always-on instruction files: entry-file chain up to /, user-level and managed entry files, unscoped rules
-d=${p:?}; while :; do for f in AGENTS.md .claude/AGENTS.md CLAUDE.md .claude/CLAUDE.md CLAUDE.local.md; do [ "$d/$f" = "$c/CLAUDE.md" ] || { [ -f "$d/$f" ] && wc -w "$d/$f"; }; done; [ "$d" = / ] && break; d=$(dirname "$d"); done
+# always-on instruction files: user-level and managed entry files; entry-file chain below / and unscoped rules
 wc -w "${c:?}/CLAUDE.md" "/Library/Application Support/ClaudeCode/CLAUDE.md" /etc/claude-code/CLAUDE.md 2>/dev/null
-find -L "${p:?}/.claude/rules" "$c/rules" -name '*.md' -exec sh -c 'for f; do awk '"'"'{sub(/\r$/,"")} NR==1&&$0!="---"{exit 1} NR>1&&$0=="---"{exit 1} NR>1&&/^paths:/{f=1;exit} END{exit !f}'"'"' "$f" || printf "%s\0" "$f"; done' _ {} + 2>/dev/null | xargs -0 -r wc -w
-# enabled MCP + settings
-{ [ -f "${s:?}/.mcp.json" ] && cat "$s/.mcp.json"; } || echo "no .mcp.json at $s"; cat "$p/.claude/settings.json" "$r/.claude/settings.local.json" 2>/dev/null; [ "$s" = "$r" ] || cat "$s/.claude/settings.local.json" 2>/dev/null; cat "$c/settings.json" 2>/dev/null
+d=${p:?}; w=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null); m=${g%/.git}; set -- "${c:?}/rules"; while [ "$(dirname "$d")" != "$d" ]; do a=.claude; [ "$d" = "$p" ] || [ ! "$d" -ef "$HOME" ] || [ "$c" -ef "$d/$a" ] || a=-; [ "$d/$a/rules" -ef "$c/rules" ] || set -- "$@" "$d/$a/rules"; for f in AGENTS.md "$a/AGENTS.md" CLAUDE.md "$a/CLAUDE.md" CLAUDE.local.md; do [ "$d/$f" -ef "$c/CLAUDE.md" ] || { [ -f "$d/$f" ] && wc -w "$d/$f"; }; done; [ "$d" -ef "$w" ] && case $w in "$m"/*) wc -w "$m/CLAUDE.local.md" 2>/dev/null; d=$m;; esac; d=$(dirname "$d"); done; find -L "$@" -name '*.md' -exec sh -c 'for f; do awk '"'"'{sub(/\r$/,"")} NR==1&&$0!="---"{exit 1} NR>1&&$0=="---"{exit 1} NR>1&&/^paths:/{f=1;exit} END{exit !f}'"'"' "$f" || printf "%s\0" "$f"; done' _ {} + 2>/dev/null | xargs -0 -r wc -w
+# enabled MCP + settings: each file found, under its path
+d=${s:?}; set --; while [ "$(dirname "$d")" != "$d" ]; do set -- "$@" "$d/.mcp.json"; d=$(dirname "$d"); done; [ "$s" = "$r" ] || set -- "$@" "$s/.claude/settings.local.json"; for f in "$@" "$s/.claude/settings.json" "$r/.claude/settings.local.json" "$c/settings.json"; do [ -f "$f" ] && { printf '\n== %s\n' "$f"; cat "$f"; }; done
 ```
