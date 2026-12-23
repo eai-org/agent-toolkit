@@ -35,17 +35,19 @@ const SINGLE: Record<string, 'ticket' | 'requirements' | 'plan' | 'decisions' | 
   TICKET: 'ticket', REQUIREMENTS: 'requirements', PLAN: 'plan', DECISIONS: 'decisions', 'MANUAL-TEST': 'manualTest',
 }
 
+const makesTask = (p: Parsed) => p.suffix === 'TICKET' || p.suffix === 'REQUIREMENTS'
+
 export function tasksFrom(files: FileInfo[]): Task[] {
   const byBase = new Map<string, Parsed[]>()
   const basesIn = new Map<string, Set<string>>()
   for (const p of parseAll(files)) {
     byBase.set(p.base, [...(byBase.get(p.base) ?? []), p])
-    basesIn.set(p.folder, (basesIn.get(p.folder) ?? new Set()).add(p.base))
+    if (makesTask(p)) basesIn.set(p.folder, (basesIn.get(p.folder) ?? new Set()).add(p.base))
   }
   const tasks: Task[] = []
   const loose: Parsed[] = []
   for (const [base, ps] of byBase) {
-    if (!ps.some((p) => ['TICKET', 'REQUIREMENTS'].includes(p.suffix))) {
+    if (!ps.some(makesTask)) {
       loose.push(...ps)
       continue
     }

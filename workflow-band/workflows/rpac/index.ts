@@ -33,7 +33,13 @@ const PER_GROUP = STEPS.filter((s) => s.perGroup)
 
 const step = (key: string) => STEPS.find((s) => s.key === key)
 const act = (skill: string, args: string): Action => ({ skill, args, label: `▶ ${skill}` })
-const tokens = (args: string) => args.split(/\s+/).filter(Boolean)
+// a typed path can be an @ mention, start with ./ or stand in quotes
+const bare = (word: string) => word.replace(/^[@"'`]+|["'`]+$/g, '').replace(/^\.\//, '')
+const tokens = (args: string) => args.split(/\s+/).map(bare).filter(Boolean)
+// a path at the start can hold spaces
+const firstPath = (args: string) => bare(/^.*?\.md(?=["'`\s]|$)/.exec(args)?.[0] ?? '')
+// what stands before the task of an execute run: the plan's path, or its ticket id
+const PLAN_ARG = /^\s*(?:["'`@]*(?:[/~.]|[A-Za-z]:).*?\.md(?=["'`\s]|$)["'`]?|\S+)/
 const matches = (path: string, token: string) => path === token || path.endsWith(`/${token}`)
 const allTicked = (g: PlanGroup) => g.tasks.every((t) => t.done)
 const groupsOf = async (plan: string | undefined, io: Reader) => (plan ? io.read(plan).then(parseTasks, () => undefined) : undefined)
@@ -113,19 +119,29 @@ export const rpac: Workflow = {
   taskOf(skill, args, tasks) {
     if (!SKILLS.includes(skillName(skill))) return undefined
     const ts = tokens(args)
+    const path = firstPath(args)
     return (
-      tasks.find((t) => t.files.some((f) => ts.some((tok) => matches(f.path, tok)))) ??
+      tasks.find((t) => t.files.some((f) => (path && matches(f.path, path)) || ts.some((tok) => matches(f.path, tok)))) ??
       tasks.find((t) => t.key === ts[0]) ??
       tasks.find((t) => ts.includes(TICKET_ID.exec(t.key)?.[1] ?? ''))
     )?.key
   },
+
+  takesTask: (skill) => STEPS.find((s) => s.skill === skillName(skill))?.arg !== 'none',
 
   async annotate(run, task, earlier, io) {
     const s = skillName(run.skill)
     if (s !== 'execute-plan-tasks' && s !== 'self-review' && s !== 'handover') return run
     const groups = (await groupsOf(rpacFiles(task).plan, io)) ?? []
     if (s === 'execute-plan-tasks') {
-      const item = tokens(run.args)[1] ?? groups.flatMap((g) => g.tasks).find((t) => !t.done)?.id
+      const planned = groups.flatMap((g) => g.tasks)
+      // an id can start a range (2.1-2.3) or have a comma after it
+      const isNamed = (word: string, id: string) => word.startsWith(id) && !/^\.?\w/.test(word.slice(id.length))
+      const named = tokens(run.args).flatMap((word) => planned.filter((t) => isNamed(word, t.id)))[0]
+      const group = groups.find((g) => g.n === Number(/\bgroup (\d+)/i.exec(run.args)?.[1]))
+      // any other words don't say which task runs, so a guess could mark the wrong one as stopped
+      const open = group?.tasks ?? (run.args.replace(PLAN_ARG, '').trim() ? [] : planned)
+      const item = (named ?? open.find((t) => !t.done))?.id
       return item ? { ...run, item } : run
     }
     // the group the view offers this step for, else the last finished one

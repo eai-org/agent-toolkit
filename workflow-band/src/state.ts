@@ -27,8 +27,9 @@ async function findShown($: EngineInterface): Promise<Shown | null> {
   const folders = await readFolders($, repo)
   for (const wf of WORKFLOWS) {
     const tasks = await wf.tasks(await listFiles($, repo, rootsFor(wf, folders)), io)
-    // a run recorded before its task had files gets the task its arguments name, else the newest one changed since
-    const taskFor = (r: Run) => wf.taskOf(r.skill, r.args, tasks) ?? newest(tasks.filter((t) => t.mtimeMs >= r.at))?.key ?? ''
+    // a run recorded before its task had files gets the task its arguments name, else the one its session wrote to, else the newest one changed since
+    const wroteTo = (r: Run) => tasks.find((t) => t.files.some((f) => f.path === r.wrote))?.key
+    const taskFor = (r: Run) => wf.taskOf(r.skill, r.args, tasks) ?? wroteTo(r) ?? newest(tasks.filter((t) => t.mtimeMs >= r.at))?.key ?? ''
     const resolved = runs.map((r) => (r.task || !wf.skills.includes(r.skill) ? r : { ...r, task: taskFor(r) }))
     const task = pickTask(tasks, resolved, where)
     if (!task) continue

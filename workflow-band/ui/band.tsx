@@ -40,8 +40,8 @@ function layout(shown: Shown, room: number | undefined): Piece[] {
 }
 
 const TESTS_TEXT: Record<Tests['state'], (t: Tests) => string> = {
-  pass: (t) => `✓ ${t.passed ?? ''} tests`,
-  fail: (t) => `✗ ${t.failed ?? ''} failed`,
+  pass: (t) => (t.passed === undefined ? '✓ tests' : `✓ ${t.passed} tests`),
+  fail: (t) => (t.failed === undefined ? '✗ failed' : `✗ ${t.failed} failed`),
   stale: () => 'no test since change',
   none: () => '',
 }

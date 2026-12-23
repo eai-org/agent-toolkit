@@ -1,9 +1,10 @@
 import type { EngineInterface, Register } from 'claude-code'
-import { cleared, edited, inProject, isTestCommand, openCallers, scanDefs, started, testRan, tokensUsed, turnEnded, type Defs } from './src/numbers'
+import { cleared, edited, isTestCommand, openCallers, pathIn, scanDefs, started, testRan, tokensUsed, turnEnded, type Defs } from './src/numbers'
 import { logFailure } from './src/actions'
 import { endRuns, addRun, argsOf, readRuns, runsKey, skillName } from './src/runs'
 import { readFolders, rootsFor } from './src/config'
 import { listFiles, reader, repoOf } from './src/repo'
+import type { Repo } from './types'
 import type { Run } from './src/workflow'
 import { WORKFLOWS } from './workflows'
 import { PANE, readNumbers, readShown, readUi, refresh, setNumbers, setUi, syncPane } from './src/state'
@@ -13,8 +14,9 @@ import { drawPane } from './ui/pane'
 const base = (path: string) => path.replace(/\/+$/, '').split('/').pop() ?? path
 const passOn = <E, R>(_$: unknown, e: E, next: (e: E) => R): R => next(e)
 
-const projectRoot = async ($: EngineInterface) =>
-  (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
+// a worktree goes by its repo's name
+const projectName = async ($: EngineInterface) =>
+  base((await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd()))
 
 const drawState = async ($: EngineInterface) => ({
   numbers: await readNumbers($),
@@ -23,8 +25,8 @@ const drawState = async ($: EngineInterface) => ({
 })
 
 async function start($: EngineInterface, resumed: boolean): Promise<Defs> {
-  const known = await scanDefs($)
-  const project = base(await projectRoot($))
+  const known = await scanDefs($, (await repoOf($)).checkout)
+  const project = await projectName($)
   const session = await $.session.id()
   const usage = await $.session.usage().catch(() => undefined)
   // a cleared conversation's turns() reads 1
@@ -44,7 +46,7 @@ async function recordRun($: EngineInterface, skill: string, args: string): Promi
   const shown = await readShown($)
   const onShow = shown?.workflow === wf.id ? shown.task.key : undefined
   // arguments that match no task yet give a run without one: refresh ties it to its task once the files exist
-  const key = wf.taskOf(skill, args, tasks) ?? (args ? '' : onShow)
+  const key = wf.taskOf(skill, args, tasks) ?? (args && wf.takesTask(skill) ? '' : onShow)
   const task = tasks.find((t) => t.key === key)
   if (!task && key !== '') return
 
@@ -63,8 +65,17 @@ async function endSessionRuns($: EngineInterface): Promise<void> {
   await $.store.set(runsKey(repo.root), endRuns(runs, await $.session.id(), await $.clock.now()))
 }
 
-async function isPlanningFile($: EngineInterface, file: string): Promise<boolean> {
-  const folders = await readFolders($, await repoOf($))
+// a run without a task follows the planning files its own session writes
+async function noteWrite($: EngineInterface, repo: Repo, file: string): Promise<void> {
+  const runs = await readRuns($, repo.root)
+  const session = await $.session.id()
+  const last = runs.filter((r) => r.session === session).at(-1)
+  if (last?.task !== '' || last.wrote === file) return
+  await $.store.set(runsKey(repo.root), runs.map((r) => (r === last ? { ...r, wrote: file } : r)))
+}
+
+async function isPlanningFile($: EngineInterface, repo: Repo, file: string): Promise<boolean> {
+  const folders = await readFolders($, repo)
   return WORKFLOWS.some((w) => rootsFor(w, folders).some((root) => file.includes(`/${root}/`)))
 }
 
@@ -81,12 +92,14 @@ export const register: Register = (on) => {
     return next(e)
   }).catch(passOn)
 
-  // /clear, /resume and /branch go on under another session id with an empty band and no session.start.
+  // /clear, /resume and /branch go on under another session id, with no session.start and the old $.state.
   // Only these commands: a hook on every command labels other plugins' command output with this plugin.
   on('command.run', { command: ['clear', 'resume', 'branch'] }, async ($, e, next) => {
     const session = await $.session.id()
     const result = await next(e)
     if ((await $.session.id()) !== session) {
+      // a branch goes on with the same conversation, and session.end already cleared for /clear
+      if (e.command === 'resume') await setNumbers($, cleared)
       known = await start($, e.command !== 'clear').catch(() => known)
       await syncPane($)
       await refresh($)
@@ -130,23 +143,29 @@ export const register: Register = (on) => {
   on('tool.call', async ($, e, next) => {
     if (e.tool === 'Bash') {
       const ran = await next(e)
-      if (ran.deny === undefined && isTestCommand(e.command)) await setNumbers($, (n) => testRan(n, ran.isError, ran.text ?? ''))
+      // a run in the background has no result yet
+      const isDone = ran.deny === undefined && (ran.isError || !ran.result.backgroundTaskId)
+      if (isDone && isTestCommand(e.command)) await setNumbers($, (n) => testRan(n, e.command, ran.isError, ran.text ?? ''))
       return ran
     }
 
     if (e.tool !== 'Edit' && e.tool !== 'Write') return next(e)
 
     const file = e.file_path
-    const planning = await isPlanningFile($, file)
+    const repo = await repoOf($)
+    const planning = await isPlanningFile($, repo, file)
     // a scratch script outside the project is never reused or called by it
-    const tracked = inProject(file, await projectRoot($))
-    const before = e.tool === 'Edit' ? e.old_string : tracked ? await $.fs.read(file).catch(() => '') : ''
+    const path = pathIn(repo.checkout, file)
+    const before = e.tool === 'Edit' ? e.old_string : path ? await $.fs.read(file).catch(() => '') : ''
     const after = e.tool === 'Edit' ? e.new_string : e.content
 
     const ran = await next(e)
     if (ran.deny !== undefined || ran.isError) return ran
-    if (planning) await refresh($)
-    if (tracked) await setNumbers($, (n) => edited(n, file, before, after, known))
+    if (planning) {
+      await noteWrite($, repo, file).catch((err) => logFailure($, 'noting a planning file', err))
+      await refresh($)
+    }
+    if (path) await setNumbers($, (n) => edited(n, path, before, after, known))
     return ran
   }).catch(passOn)
 
@@ -159,7 +178,7 @@ export const register: Register = (on) => {
     }
 
     const usage = await $.session.usage()
-    const callers = await openCallers($, (await readNumbers($)).removed)
+    const callers = await openCallers($, (await repoOf($)).checkout, (await readNumbers($)).removed)
 
     await setNumbers($, (n) => turnEnded(n, { cost: usage.cost?.usd, used, durationMs: e.durationMs, callers }))
     await refresh($)

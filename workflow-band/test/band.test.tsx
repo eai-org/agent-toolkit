@@ -75,6 +75,47 @@ test('a resumed conversation asks before it runs, and /clear counts from 0', asy
   await ui.unmount()
 })
 
+test('/resume leaves the numbers of the conversation before behind, /branch keeps them', async ($, on) => {
+  const { ui } = await band($, on, { turns: 5, bash: { text: '3 passed' } })
+  await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
+  await $.turn.complete({ answer: '', durationMs: 65000 } as never)
+  await $.command.run({ command: 'branch', args: '' } as never)
+  expect(await ui.find({ type: 'Text', text: '✓ 3 tests' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '1m 5s' })).toBeDefined()
+  await $.command.run({ command: 'resume', args: '' } as never)
+  expect(await ui.find({ type: 'Text', text: '✓ 3 tests' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: '1m 5s' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: '5 turns' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a test run in the background says nothing about the tests yet', async ($, on) => {
+  const { ui } = await band($, on, { bash: { text: 'running', backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
+  expect(await ui.find({ type: 'Text', text: /✓|✗/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a run without counts shows its result alone', async ($, on) => {
+  const { ui } = await band($, on, { bash: { text: 'ok  \tshop/cart' } })
+  await $.tool.call({ tool: 'Bash', command: 'go test ./...' } as never)
+  expect(await ui.find({ type: 'Text', text: '✓ tests' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('code written in a worktree beside the repo counts, whatever the folders above it are named', async ($, on) => {
+  const { ui } = await band($, on, { checkout: '/build/w', bash: { text: '3 passed' } })
+  const content = 'def parse_price(s):\ndef tax(p):\ndef total(items):'
+  await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
+  await $.tool.call({ tool: 'Write', file_path: '/r/cart.py', content } as never)
+  expect(await ui.find({ type: 'Text', text: '✓ 3 tests' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /% reuse/ })).toBeUndefined()
+  await $.tool.call({ tool: 'Write', file_path: '/build/w/cart.py', content } as never)
+  expect(await ui.find({ type: 'Text', text: 'no test since change' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '0% reuse' })).toBeDefined()
+  await ui.unmount()
+})
+
 test('copy hands the numbers over as Markdown', async ($, on) => {
   const { ui, copied } = await band($, on)
   await ui.press({ key: 'copy' })
