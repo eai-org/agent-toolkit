@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Check ticket implementation
@@ -16,8 +16,8 @@ is done, what isn't, and what still needs attention.
 ## Gather
 
 Input is a ticket URL / bare id — run [fetch-ticket](../fetch-ticket/SKILL.md) on it (it resolves
-the tracker and planning dir and persists the `.TICKET.md`) — or a path to an already-fetched
-ticket file or its task dir. Ambiguous input: ask, don't guess.
+the tracker and persists the `.TICKET.md`) — or a path to an already-fetched ticket file or its
+task dir. Ambiguous input: ask, don't guess.
 
 Run the fetch in a **subagent** when the runtime supports one, per fetch-ticket's
 [delegate.md](../fetch-ticket/delegate.md), so its tool traffic stays out of this session's
@@ -36,8 +36,9 @@ the working tree.
 
 ## Blocks
 
-Turn every requirement-bearing statement into a block: description, acceptance criteria, and
-comment statements that add or change requirements (attribute those, e.g. "from comment by X").
+Turn every requirement-bearing statement into a block: description, acceptance criteria, other
+fields, and comment statements that add or change requirements (attribute those, e.g. "from
+comment by X").
 A later statement that changes an earlier one supersedes it: one block, quoting the latest text,
 with the superseded text and its source in the note. Drop metadata and related-ticket lists; a
 comment set aside as chatty goes to the `## Not judged` appendix — the full text stays in the
