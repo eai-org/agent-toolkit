@@ -138,12 +138,13 @@ judgment in both places, not a fixed number.
 maximum for the whole sweep, report and closing answer included. It replaces the account's limit
 wherever a sweep of either kind paces itself, and every agent's prompt names it. Before starting
 an agent, the session adds to the newest reading what is still to be spent, going by the cost per
-item in the last report and in this sweep: on each open item or unit up to its pull request (in a
-quality sweep, an item is open from its Find agent on), on the one the agent would open, and on
-the report and closing answer. Could the sum pass the limit, it opens nothing new; could it even
-without the new one, it ends some open ones early. With no test just ended, it takes a fresh
-reading, outside the sandbox and from an empty folder, from the
-`rate_limit_event` line of `claude -p ok --model haiku --output-format stream-json --verbose`.
+item in the last report and in this sweep: on each open item or unit up to its pull request, on
+the one the agent would open, and on the report and closing answer. In a quality sweep, an item is
+open from its Find agent on, and Study counts as an item, open until its last agent returns. Could
+the sum pass the limit, the session opens nothing new; could it even without the new one, it ends
+some open ones early. With no test just ended, it takes a fresh reading, outside the sandbox and
+from an empty folder, from the `rate_limit_event` line of
+`claude -p ok --model haiku --output-format stream-json --verbose`.
 
 ## The per-item agent
 
