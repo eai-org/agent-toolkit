@@ -24,9 +24,10 @@ Run the fetch in a **subagent** when the runtime supports one, per fetch-ticket'
 context. Without subagent support, invoke fetch-ticket inline.
 
 A ticket given by path may have been fetched again since. So first search the whole planning
-directory, never only the task dir, for `**/<stem>*.TICKET.md`, `<stem>` being its file name without
-any `-vN`. Still judge the ticket given. If a later `-vN` turned up, on a file or its directory, the
-header line of the report ends with `· **Newer ticket** <path>`, the highest of several.
+directory, ignored files included, never only the task dir, for `**/<stem>*.TICKET.md`, `<stem>`
+being its file name without `.TICKET.md` and any trailing `-vN`. Still judge the ticket given. If a
+later `-vN` turned up, on a file or its directory, the header line of the report ends with
+`· **Newer ticket** <path>`, the highest of several.
 
 The **ticket text is what gets annotated** — its `.REQUIREMENTS.md` (same dir and `<id>-<slug>`
 base — a shared dir may hold siblings'; none: the ticket's latest across `-vN` versions) may be
