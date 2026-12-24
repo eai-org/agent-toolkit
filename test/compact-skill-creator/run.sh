@@ -6,7 +6,8 @@
 #   bash test/compact-skill-creator/run.sh [case ...]
 #
 # Every case is a fixture skill under fixtures/<case>/; its expected exit code and the failure
-# lines the output must carry are listed in CASES below. The `as-draft` case copies the clean
+# lines the output must carry are listed in CASES below; a failing case may print no others.
+# The `as-draft` case copies the clean
 # fixture under another name and checks it with CHECK_SKILL_AS pointing at the original;
 # `as-draft-new` and `as-draft-new-cfg` point CHECK_SKILL_AS at a folder that does not exist yet
 # (create mode), the latter proving the .editorconfig walk starts from that folder:
@@ -35,7 +36,7 @@ FIXTURES="${HARNESS_DIR}/fixtures"
 RUNS="${HARNESS_DIR}/runs/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$RUNS"
 
-# case|expected exit|required output lines, `;`-separated, each matched as a substring
+# case|expected exit|expected output lines, `;`-separated, each matched as a substring
 CASES='
 clean|0|
 colon-in-description|1|colon-in-description/SKILL.md:3: description contains
@@ -49,7 +50,13 @@ as-draft-new|0|
 as-draft-new-cfg|1|draft-new-cfg/SKILL.md:11: line is 100 characters, max 99
 brace-list|1|brace-list/SKILL.md:11: line is 70 characters, max 60
 md-off|0|
+md-unset|0|
 double-backtick|0|
+quoted-fence|0|
+quoted-fence-ends|1|quoted-fence-ends/SKILL.md:14: dangling link: missing.md;quoted-fence-ends/SKILL.md:22: dangling link: missing-too.md;quoted-fence-ends/SKILL.md:27: dangling link: missing-inner.md;quoted-fence-ends/SKILL.md:35: dangling link: missing-outer.md
+list-fence|0|
+list-fence-ends|1|list-fence-ends/SKILL.md:15: dangling link: missing-quoted.md;list-fence-ends/SKILL.md:21: dangling link: missing-item.md;list-fence-ends/SKILL.md:27: dangling link: missing-plain.md;list-fence-ends/SKILL.md:32: dangling link: missing-unclosed.md;list-fence-ends/SKILL.md:37: dangling link: missing-quoted-unclosed.md;list-fence-ends/SKILL.md:41: dangling link: missing-next-item.md;list-fence-ends/SKILL.md:45: dangling link: missing-outer-item.md;list-fence-ends/SKILL.md:49: dangling link: missing-tab.md;list-fence-ends/SKILL.md:55: dangling link: missing-deep-closer.md;list-fence-ends/SKILL.md:59: dangling link: missing-no-space.md
+inline-code-start|1|inline-code-start/SKILL.md:13: dangling link: missing-quoted.md;inline-code-start/SKILL.md:17: dangling link: missing-plain.md
 as-draft-added|0|
 as-draft-removed|1|draft-removed/SKILL.md:13: dangling link: reference.md
 doc-as|0|
@@ -129,7 +136,7 @@ base_case() {
 
 failed=0
 run_case() {
-  local name="$1" want_exit="$2" want_lines="$3" log="$RUNS/$1.log" got_exit line ok=1
+  local name="$1" want_exit="$2" want_lines="$3" log="$RUNS/$1.log" got_exit line unexpected ok=1
   case "$name" in
     as-draft)
       cp -R "$FIXTURES/clean" "$RUNS/draft-copy"
@@ -185,9 +192,9 @@ run_case() {
   got_exit=$?
   [ "$got_exit" -eq "$want_exit" ] || { echo "  exit $got_exit, want $want_exit"; ok=0; }
   if grep -q $'\r' "$log"; then echo "  carriage return in output"; ok=0; fi
-  if [ "$want_exit" -eq 0 ] && grep -v ': version ' "$log" | grep -q .; then
-    echo "  unexpected output:"; grep -v ': version ' "$log" | sed 's/^/    /'; ok=0
-  fi
+  unexpected="$(grep -v ': version ' "$log")"
+  [ "$want_exit" -eq 0 ] || unexpected="$(printf '%s\n' "$unexpected" | grep -vF -- "${want_lines//;/$'\n'}")"
+  [ -z "$unexpected" ] || { echo "  unexpected output:"; printf '%s\n' "$unexpected" | sed 's/^/    /'; ok=0; }
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     grep -qF -- "$line" "$log" || { echo "  missing line: $line"; ok=0; }

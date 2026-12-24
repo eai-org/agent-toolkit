@@ -36,7 +36,7 @@ fi
 
 # Prints the max_line_length that applies to .md files, from the nearest .editorconfig upward
 # (sections [*], [*.md] or a brace list naming md); stops at a file declaring root = true, and
-# at a value of `off`, which prints nothing.
+# at a value that is no number (`off`, `unset`), which prints nothing.
 max_line_length() {
   local dir="$1" cfg out
   while :; do
@@ -51,7 +51,7 @@ max_line_length() {
         on && tolower($0) ~ /^[[:space:]]*max_line_length[[:space:]]*=/ {
           v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); sub(/[[:space:]]*$/, "", v); val = tolower(v)
         }
-        END { if (val != "") print val; if (root) print "root" }
+        END { if (val != "") print (val ~ /^[0-9]+$/ ? val : "off"); if (root) print "root" }
       ' "$cfg")"
       case "$out" in
         root|off|off*root) return ;;
@@ -95,7 +95,9 @@ fail=0
 report() { printf '%s:%s: %s\n' "$1" "$2" "$3"; fail=1; }
 
 check_file() {
-  local f="$1" as="${CHECK_DOC_AS:-$1}" dir draftdir cfgdir max line n=0 fence_re="" in_fm=0 rest target masked
+  local f="$1" as="${CHECK_DOC_AS:-$1}" dir draftdir cfgdir max line col n=0 fence_re="" in_fm=0 rest target masked
+  # A line with more backticks after the opening ones is inline code, not a fence.
+  local open_re='^(([[:space:]>]|([-*+]|[0-9]{1,9}[.)])[[:space:]])*)(~{3,}|(`{3,})[^`]*$)' quote quote_re markers seg item item_end_re indent run
   [ -f "$f" ] || { echo "check-doc: no such file: $f" >&2; fail=1; return; }
   # A target folder that does not exist yet (a draft for a new skill) still names where the
   # .editorconfig lookup starts.
@@ -110,12 +112,48 @@ check_file() {
     line="${line%$'\r'}"
     if [ "$n" -eq 1 ] && [ "$line" = "---" ]; then in_fm=1; continue; fi
     if [ "$in_fm" -eq 1 ]; then [ "$line" = "---" ] && in_fm=0; continue; fi
+    # Fences and list items are measured in columns, with a tab stop every 4.
+    col="$line"
+    # Skip the subprocess in a fence that only its closing line can end, tabs match there as blanks.
+    case "$line" in
+      *$'\t'*) [ -n "$fence_re" ] && [ "$quote_re" = "^" ] && [ -z "$item_end_re" ] ||
+        col="$(printf '%s\n' "$line" | expand -t 4)" ;;
+    esac
     if [ -n "$fence_re" ]; then
-      [[ "$line" =~ $fence_re ]] && fence_re=""
-      continue
+      # A fence ends with its quote or list item, and the line that ends it is read as usual.
+      if [[ ! "$col" =~ $quote_re ]] || { [ -n "$item_end_re" ] && [[ "$col" =~ $item_end_re ]]; }; then
+        fence_re=""
+      else
+        [[ "$col" =~ $fence_re ]] && fence_re=""
+        continue
+      fi
     fi
-    if [[ "$line" =~ ^[[:space:]]*(\`{3,}|~{3,}) ]]; then
-      fence_re="^[[:space:]]*[${BASH_REMATCH[1]:0:1}]{${#BASH_REMATCH[1]},}[[:space:]]*\$"
+    if [[ "$col" =~ $open_re ]]; then
+      quote="${BASH_REMATCH[1]//[^>]/}"
+      # A list marker before a `>` means the following lines need that much indentation too.
+      markers="${BASH_REMATCH[1]}" quote_re="^"
+      while [[ "$markers" == *'>'* ]]; do
+        seg="${markers%%>*}" markers="${markers#*>}"
+        case "$seg" in
+          *[![:space:]]*)
+            # A line's `>` takes one blank with it, so count that blank even if the opener has none.
+            [ "$quote_re" = "^" ] || seg=" ${seg# }"
+            quote_re+=" {${#seg},}>" ;;
+          *) quote_re+="[[:space:]]*>" ;;
+        esac
+      done
+      run="${BASH_REMATCH[5]:-${BASH_REMATCH[4]}}"
+      item="${BASH_REMATCH[1]##*>}" item_end_re="" indent="[[:space:]]*"
+      # In a quote, a fence line 4 or more columns past its opener is code.
+      if [ -n "$quote" ]; then item="${item# }"; indent=" ? {0,$((${#item} + 3))}"; fi
+      # Anything but blanks before the fence is a list marker: less indentation leaves its item,
+      # and a closing line 4 or more columns past the item's text is code.
+      case "$item" in
+        *[![:space:]]*)
+          item_end_re="${quote_re}${quote:+ ?} {0,$((${#item} - 1))}[^[:space:]]"
+          [ -n "$quote" ] || indent=" {0,$((${#item} + 3))}" ;;
+      esac
+      fence_re="${quote_re}${indent}[${run:0:1}]{${#run},}[[:space:]]*\$"
       continue
     fi
 
