@@ -37,10 +37,10 @@ set. Otherwise slugify the main worktree root — the parent of
 worktree returns the worktree's own path), else the cwd — by replacing every non-alphanumeric
 character with `-` (e.g. `/Users/me/my.app` → `-Users-me-my-app`). Either way an existing
 `<root>/<slug>/` is the entry, even without `memory/MEMORY.md`; none → list `<root>` and pick the
-entry matching the repo root. Only the memory dir (the relocated one, else the entry's `memory/`)
-holds blocks; none there → empty memory: say so and stop. If no entry matches, or the user runs a
-different agent, **ask the user for the memory path**. Only discovery is agent-specific; everything
-below is agent-agnostic.
+entry matching the repo root. Neither relocated dir nor matching entry, or a different agent →
+**ask the user for the memory path**. Only the memory dir (the relocated one, else the entry's
+`memory/`) holds blocks; none there → empty memory: say so and stop. Only discovery is
+agent-specific; everything below is agent-agnostic.
 
 **Block** = the smallest self-contained memory unit — typically one memory file plus its `MEMORY.md`
 index line, generally one fact each, though a store may group differently. If the memory is a single
