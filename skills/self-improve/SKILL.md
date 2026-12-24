@@ -1,10 +1,10 @@
 ---
 name: self-improve
-description: Capture durable user feedback into the governing skill, doc or check, or propose creating a new skill when no suitable one exists, so future sessions don't repeat the mistake. Use when the user rejects, reverts, or overrides the agent's output or approach on something a skill, doc or check covers or should cover, and when manually invoked to improve or create guidance.
+description: Capture durable user feedback into the governing skill, doc or check, or a new one when none fits, so future sessions don't repeat the mistake. Use when the user rejects, reverts, or overrides the agent's output or approach on something a skill, doc or check covers or should cover, and when manually invoked to improve or create guidance.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.21"
+  version: "1.22"
 ---
 
 # Self-improve
@@ -23,10 +23,11 @@ approves. The skill proposes; the user stays in control of every change. Three w
   [delegate.md](delegate.md)), sometimes with all or part of a target it settled with the user
   (scope, form, path — possibly a new file or a merge into an existing one) and, when it knows
   it, each lesson's origin (step 2). Skip step 1; skip step 2 for a lesson whose target the caller
-  settled fully, run it for the rest keeping what the caller settled — its Mechanical lesson and
-  Wire the origin bullets, new-doc indexing requirement and naming of each skill/doc left out
-  always apply. Several lessons at once → first propose their placement as one table, each lesson
-  with its doc, existing or new; then draft + apply, lessons sharing a target as one diff.
+  settled fully, run it for the rest keeping what the caller settled — its canonical-source check
+  (settled path included), Mechanical lesson and Wire the origin bullets, new-doc indexing
+  requirement and naming of each skill/doc left out always apply. Several lessons at once → first
+  propose their placement as one table, each lesson with its doc, existing or new; then draft +
+  apply, lessons sharing a target as one diff.
 
 "Skill/doc" means any standing instruction: a `SKILL.md`, `AGENTS.md`/`CLAUDE.md`, a
 coding-standards or convention doc, a rules file — anything that guides future agents. A "check"
@@ -45,7 +46,11 @@ coding-standards or convention doc, a rules file — anything that guides future
   `AGENTS.md`/`CLAUDE.md`, convention doc) goes through
   [compact-docs-writer](../compact-docs-writer/SKILL.md). Actually invoke the skill and follow its
   workflow *before* drafting or applying; reading it, applying its principles by hand, or naming it
-  after a direct edit does not count. A check is edited directly.
+  after a direct edit does not count. Only where there is no skill tool or the call fails for a
+  technical reason, read that `SKILL.md` instead and follow the whole workflow, checks included;
+  each skill it invokes gets its own call under this same rule. A call the user or their permission
+  settings refuse (decline, cancel, deny rule, automatic denial) gets no fallback: leave its file
+  unedited and put it to the user. A check is edited directly.
 
 ## Autoaccept
 
@@ -53,8 +58,9 @@ The word `autoaccept`, in the invocation or a caller's brief, is the go-ahead gi
 each lesson's target (the placement table included) and edit take the agent's own recommendation
 and are applied without the diff being confirmed (the compaction skills' present-and-confirm step
 included), each reported with the file it changed or that already covers it. Still put to the user
-(in a subagent, reported `blocked`): a lesson that reverses an existing rule, one needing a new
-target (step 2), and any placement the agent is unsure of.
+(in a subagent, reported `blocked`), unless they already answered that question: a lesson that
+reverses an existing rule, one needing a new target or an ask on its canonical source (step 2), one
+whose compaction call was refused, and any placement the agent is unsure of.
 
 ## Recognize a persistable correction (self-trigger)
 
@@ -80,17 +86,21 @@ unsure whether it generalizes, ask the user.
    or "always" only where they said it, "consider" where they did).
 2. **Locate the target.** Settle scope first: would the lesson hold in another project, whatever
    caused the slip in this one? No → a project doc, rule or wrapper, never a shared generic skill.
-   Yes → the governing skill or doc, shared ones included, edited at its canonical source when the
-   installed copy is a symlink or sync — the proposal says so. Find each skill/doc that governs this
-   action, one the faulty output was written or reviewed under included (search skills,
+   Yes → the governing skill or doc, shared ones included. Any file the proposal changes or creates
+   that is, or sits in, a symlinked or synced copy (shown by a link on it or a parent folder, or by
+   a lock file, sync script or installed plugin folder of its repo or install folder that covers it)
+   is edited at the canonical source that link or marker leads to, never one searched for — the
+   proposal says so; source unclear, out of reach or shared beyond the lesson's scope → ask,
+   recommending a home the user controls that no update overwrites. Find each skill/doc that governs
+   this action, one the faulty output was written or reviewed under included (search skills,
    `AGENTS.md`/`CLAUDE.md`, convention docs), and name each one left out, with why, where the user
    first sees the target; when the repo defines a doc-placement guide (e.g.
    `.agents/docs/README.md`), follow it for locating and creating targets. If any exists, the target
-   is among them: the most general one that owns the lesson's concern (a rule on how any text
-   reads goes to the clear-writing skill, not to the task skill whose output broke it), since a
-   task's skill or doc holds only what is specific to its task. If the lesson's rule already
-   existed yet failed to steer the agent, the
-   discoverability gap *is* the lesson, not a no-op: don't stop at "the rule exists." Diagnose why
+   is among them: the most general one that owns the lesson's concern (a rule on how any text reads
+   goes to the clear-writing skill, not to the task skill whose output broke it), since a task's
+   skill or doc holds only what is specific to its task. If the lesson's rule already existed yet
+   failed to steer the agent, the discoverability gap *is* the lesson, not a no-op: don't stop at
+   "the rule exists." Diagnose why
    it didn't fire (buried, in a doc the agent wouldn't open for this action, scoped or worded too
    narrowly, or unenforced) and fix that root cause: surface it where the agent looks, widen its
    scope, cross-reference it, or enforce it mechanically. If none fits, propose a new target and ask
@@ -120,15 +130,18 @@ unsure whether it generalizes, ask the user.
    instruction. Prefer tightening an existing rule, or widening its subject so the case falls
    under it but no further than the lesson holds, over appending a sub-case, and a sub-case over
    a new rule. Edit only what the lesson governs: a cause the agent only suspects is named in the
-   closing message, unedited; agent-read text (skills, rules) follows a lesson on human-read text
-   only at no token cost; step 4's compaction skill runs on this edit alone, never its whole doc.
-   If the lesson **reverses** an existing rule, surface that explicitly — show the old rule, the
-   feedback, and the proposed replacement — and never overwrite it silently; the contradiction may
-   mean the feedback is context-specific, not a true reversal. A check is drafted outside the
-   repo, with its proof: run it on a reproduction of the mistake (must fail) and on the corrected
-   case (must pass), both results in the proposal; one that cannot run here is labelled untested.
+   closing message, unedited; a lesson on human-read text goes into its target like any other, but
+   agent-read text is reworded to obey it only at no token cost; step 4's compaction skill runs on
+   this edit alone, never its whole doc. If the lesson **reverses** an existing rule,
+   surface that explicitly — show the old rule, the feedback, and the proposed replacement — and
+   never overwrite it silently; the contradiction may mean the feedback is context-specific, not a
+   true reversal. A check is drafted outside the repo, with its proof: run it on a reproduction of
+   the mistake (must fail) and on the corrected case (must pass), both results in the proposal; one
+   that cannot run here is labelled untested.
 4. **Apply the edit.** Route the write per the Hard rules — `SKILL.md` → compact-skill-creator, any
-   other doc → compact-docs-writer, a check → edited directly — presenting a diff and applying only
-   on approval, Autoaccept aside. Done when every handed-over or captured lesson is applied,
-   declined by the user, reported as already covered or still put to the user (Autoaccept), each
-   named in the closing message.
+   other doc → compact-docs-writer, a check → edited directly (a versioned skill's doc or check
+   adding that skill's `SKILL.md` version bump, through compact-skill-creator, to the same diff,
+   both written or neither) — presenting a diff and applying only on approval, Autoaccept aside.
+   Done when every handed-over or captured lesson is applied, declined by the user, reported as
+   already covered (no file edited for it) or still put to the user (Autoaccept or a refused call),
+   each named in the closing message.
