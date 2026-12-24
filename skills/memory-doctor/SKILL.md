@@ -39,8 +39,8 @@ character with `-` (e.g. `/Users/me/my.app` → `-Users-me-my-app`). Either way 
 `<root>/<slug>/` is the entry, even without `memory/MEMORY.md`; none → list `<root>` and pick the
 entry matching the repo root. Neither relocated dir nor matching entry, or a different agent →
 **ask the user for the memory path**. Only the memory dir (the relocated one, else the entry's
-`memory/`) holds blocks; none there → empty memory: say so and stop. Only discovery is
-agent-specific; everything below is agent-agnostic.
+`memory/`, else the user's path) holds blocks; none there → empty memory: say so and stop. Only
+discovery is agent-specific; everything below is agent-agnostic.
 
 **Block** = the smallest self-contained memory unit — typically one memory file plus its `MEMORY.md`
 index line, generally one fact each, though a store may group differently. If the memory is a single
@@ -123,9 +123,9 @@ Memory files live outside the project repo and are **not** in git, so a delete i
   archive the source before the destination edit is confirmed-applied.
 - **Archive, don't `rm`.** Any block leaving memory is *moved* to the memory dir's `.archive/`, not
   deleted — an archive folder costs nothing in context and stays recoverable. Never overwrite a file
-  there: on a taken name, pick a free one. Save a flat-file section whole as its own file in
-  `.archive/` beside the store, neither copy nor folder ever more readable than the store, and cut
-  it only once that copy is verified.
+  there: on a taken name, pick a free one. A block sharing its file (e.g. a flat-file section) is
+  instead saved whole as its own file in the `.archive/` beside that file, neither copy nor folder
+  ever more readable than that file, and cut only once that copy is verified.
 - **Keep the index honest.** Update the `MEMORY.md` index line in the **same step** as any block
   removal or relocation: never orphan a file, never dangle a pointer to a moved or archived one.
 
