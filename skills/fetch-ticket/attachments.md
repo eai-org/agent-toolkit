@@ -35,7 +35,9 @@ curl -fSL --connect-timeout 5 --speed-limit 1024 --speed-time 30 -w '%{num_redir
 (Content URLs often share the MCP's auth; when one of the tracker's own hosts answers 401, 403, 404
 or a sign-in page, retry with the tracker's own credentials if obtainable. Never send them to any
 other host or over plain HTTP; a command carrying them takes
-`--proto '=https' --proto-redir '=https'`.)
+`--proto '=https' --proto-redir '=https'`. At another host `-L` drops `Authorization:` and `-u` but
+keeps a custom credential header (GitLab's `PRIVATE-TOKEN`): with one, omit `-L` and follow each
+redirect in a new command.)
 
 A failed download deletes its partial file. When curl cannot connect (exit 7, or 28 without
 "Operation too slow", the stall limit, in its error), the remaining attachments on the host it
