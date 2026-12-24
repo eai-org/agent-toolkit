@@ -35,11 +35,11 @@ env var, which names the `<slug>` directory outright but is honored only with `C
 set. Otherwise slugify the main worktree root — the parent of
 `git rev-parse --path-format=absolute --git-common-dir` (not `--show-toplevel`, which in a linked
 worktree returns the worktree's own path), else the cwd — by replacing every non-alphanumeric
-character with `-` (e.g. `/Users/me/my.app` → `-Users-me-my-app`), then look for
-`<root>/<slug>/memory/MEMORY.md`; no exact match → list `<root>` and pick the entry matching the
-repo root. No block in it → empty memory: say so and stop. If no entry matches, or the user runs a
-different agent, **ask the user for the memory path**. Only discovery is agent-specific; everything
-below is agent-agnostic.
+character with `-` (e.g. `/Users/me/my.app` → `-Users-me-my-app`). Either way an existing
+`<root>/<slug>/` is the entry, even without `memory/MEMORY.md`; none → list `<root>` and pick the
+entry matching the repo root. No block in it → empty memory: say so and stop. If no entry matches,
+or the user runs a different agent, **ask the user for the memory path**. Only discovery is
+agent-specific; everything below is agent-agnostic.
 
 **Block** = the smallest self-contained memory unit — typically one memory file plus its `MEMORY.md`
 index line, generally one fact each, though a store may group differently. If the memory is a single
