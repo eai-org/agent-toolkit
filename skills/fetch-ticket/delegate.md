@@ -26,8 +26,8 @@ Its report is `done` or `blocked`:
   else `.agents/plans/`, and a re-fetch takes the next `-vN` name, exactly as `SKILL.md` says —
   neither is a question. Any other decision `SKILL.md` sends to the user while resolving, fetching
   or placing the ticket — ambiguous input, unsure a directory is the family's, a grouping doubt —
-  and any obstacle to the ticket itself (no matching MCP and no public URL to scrape, auth) stops
-  the run before anything is written: report `blocked`. Never a plausible guess, never a safe
+  and any obstacle to the ticket itself (no matching MCP/CLI and no public URL to scrape, auth)
+  stops the run before anything is written: report `blocked`. Never a plausible guess, never a safe
   default. Attachments never block: an ask or failure at that stage (auth, an unclear asset)
   lands in the warn list.
 - **Report, don't hand off.** Return only: `done` with the project-relative paths of the ticket

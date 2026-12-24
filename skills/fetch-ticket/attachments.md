@@ -29,11 +29,15 @@ binaries; fetch from the tracker's REST API straight to disk with a bearer token
 same command, never printed or echoed:
 
 ```
-curl -fSL --connect-timeout 5 --speed-limit 1024 --speed-time 30 -w '%{num_redirects} %{urle.host}\n' --proto '=http,https' --proto-redir '=http,https' -H "Authorization: Bearer $(az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv)" -o 'attachment-<N>.<ext>' -- '<url>'
+curl -fSL --connect-timeout 5 --speed-limit 1024 --speed-time 30 -w '%{num_redirects} %{urle.host}\n' --proto '=https' --proto-redir '=https' -H "Authorization: Bearer $(az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv)" -o 'attachment-<N>.<ext>' -- '<url>'
 ```
 
-(Content URLs often share the MCP's auth; on 401, retry with the tracker's own credentials if
-obtainable.)
+(Content URLs often share the MCP's auth; when one of the tracker's own hosts answers 401, 403, 404
+or a sign-in page, retry with the tracker's own credentials if obtainable. Never send them to any
+other host or over plain HTTP; a command carrying them takes
+`--proto '=https' --proto-redir '=https'`. At another host `-L` drops `Authorization:` and `-u` but
+keeps a custom credential header (GitLab's `PRIVATE-TOKEN`): with one, omit `-L` and follow each
+redirect in a new command.)
 
 A failed download deletes its partial file. When curl cannot connect (exit 7, or 28 without
 "Operation too slow", the stall limit, in its error), the remaining attachments on the host it
@@ -42,9 +46,9 @@ list them as **not downloaded**. A curl before 8.1 prints no host: after 0 redir
 URL's own host; after a redirect, skip nothing.
 
 **Verify integrity, not just transfer** — non-empty; matches `Content-Length` if sent; type trailer
-present (PNG `IEND`, JPEG `FFD9`, PDF `%%EOF`), else the detected type matches the extension (e.g.
-`file '<path>'`). On failure, re-download to disk; if still bad, treat as **not downloaded** and
-warn — never reference a corrupt file. Then, per file:
+present where the format has one (PNG `IEND`, JPEG `FFD9`, PDF `%%EOF`), else the detected type
+matches the extension (e.g. `file '<path>'`). On failure, re-download to disk; if still bad, treat
+as **not downloaded** and warn — never reference a corrupt file. Then, per file:
 
 - **Downloaded** → reference the local file.
 - **Not downloaded** (no fitting MCP/attachment tool, auth that couldn't be completed, etc.) →
