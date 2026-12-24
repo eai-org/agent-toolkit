@@ -21,12 +21,13 @@
 # then drops frontmatter lines in the working tree, so HEAD's version sits past the draft's
 # closing `---`; `version-root` does the same with the skill folder as the repo root;
 # `version-crlf` commits the skill with CRLF line endings; `version-draft` checks a draft beside a
-# real file whose raised version is not committed; `version-letter-case` reaches the skill with its
-# repo root and a folder inside the repo in another letter case, and is skipped where the volume
-# tells them apart; `version-git-dir` checks a skill inside `.git`, which gets no version line. The
-# `base-*` cases build throwaway repos whose refs exercise the base-ref resolution of the version
-# line; in `base-upstream-*` the fork's origin is behind upstream, level with it, or ahead of an old
-# fetch, or a stale local branch is named like upstream's.
+# real file whose raised version is not committed, then with that file deleted;
+# `version-letter-case` reaches the skill with its repo root and a folder inside the repo in another
+# letter case, and is skipped where the volume tells them apart; `version-git-dir` checks a skill
+# inside `.git`, which gets no version line. The `base-*` cases build throwaway repos whose refs
+# exercise the base-ref resolution of the version line; in `base-head-local` upstream/HEAD points to
+# a local branch, and in `base-upstream-*` the fork's origin is behind upstream, level with it, or
+# ahead of an old fetch, or a stale local branch is named like upstream's.
 # The `desc-*` fixtures hold multi-line descriptions (folded, literal, plain, quoted, next-line).
 # Output lands in runs/<timestamp>/<case>.log.
 # Exits non-zero if any case failed.
@@ -78,11 +79,12 @@ desc-multiline-clean|0|
 version-shrunk|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1
 version-root|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1
 version-crlf|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1
-version-draft|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1 draft=1.2
+version-draft|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1 draft=1.2;working-tree=none draft=1.2
 version-letter-case|0|version HEAD=1.0 merge-base(main)=1.0 working-tree=1.1
 version-git-dir|0|
 base-origin-head|0|merge-base(origin/main)=1.0
 base-origin-head-dangling|0|merge-base(origin/master)=1.0
+base-head-local|0|merge-base(origin/main)=1.0
 base-upstream-behind|0|version HEAD=1.1 merge-base(upstream/dev)=1.1 working-tree=1.1
 base-upstream-current|0|version HEAD=1.1 merge-base(upstream/dev)=1.1 working-tree=1.1
 base-upstream-stale|0|version HEAD=1.1 merge-base(origin/dev)=1.1 working-tree=1.1
@@ -192,6 +194,8 @@ run_case() {
     version-draft)
       { version_case "$name" "$RUNS/$name" "$RUNS/$name/$name" &&
         write_skill "$RUNS/$name-copy" "$name" 1.2 &&
+        CHECK_SKILL_AS="$RUNS/$name/$name" bash "$CHECK_SKILL" "$RUNS/$name-copy" &&
+        rm "$RUNS/$name/$name/SKILL.md" &&
         CHECK_SKILL_AS="$RUNS/$name/$name" bash "$CHECK_SKILL" "$RUNS/$name-copy"; } >"$log" 2>&1 ;;
     version-letter-case)
       version_case "$name" "$RUNS/$name" "$RUNS/$name/skills/$name" >"$log" 2>&1 && {
@@ -206,6 +210,8 @@ run_case() {
       base_case "$name" main 'git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main' >"$log" 2>&1 ;;
     base-origin-head-dangling)
       base_case "$name" master 'git update-ref refs/remotes/origin/master HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main' >"$log" 2>&1 ;;
+    base-head-local)
+      base_case "$name" main 'git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main && git symbolic-ref refs/remotes/upstream/HEAD refs/heads/main' >"$log" 2>&1 ;;
     base-upstream-*)
       # upstream has a release branch `main` beside its default `dev`, and no recorded HEAD
       refs='for r in upstream/main upstream/dev origin/dev; do git update-ref "refs/remotes/$r" HEAD || exit 1; done; git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/dev && write_skill "$PWD/'"$name"'" '"$name"' 1.1 && commit_all "$PWD"'

@@ -101,6 +101,7 @@ resolve_base() {
   # look up full refs only, a local branch or tag may be named like `upstream/main`
   for remote in upstream origin; do
     target="$(git -C "$as" symbolic-ref -q "refs/remotes/$remote/HEAD" 2>/dev/null)" || continue
+    [[ $target == refs/remotes/* ]] || continue
     git -C "$as" rev-parse -q --verify "$target" >/dev/null 2>&1 || continue
     # `git fetch upstream main` records no upstream/HEAD, and a fork's origin may be behind
     ref="refs/remotes/upstream/${target#"refs/remotes/$remote/"}"
