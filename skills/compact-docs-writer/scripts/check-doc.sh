@@ -95,9 +95,9 @@ fail=0
 report() { printf '%s:%s: %s\n' "$1" "$2" "$3"; fail=1; }
 
 check_file() {
-  local f="$1" as="${CHECK_DOC_AS:-$1}" dir draftdir cfgdir max line n=0 fence_re="" in_fm=0 rest target masked
+  local f="$1" as="${CHECK_DOC_AS:-$1}" dir draftdir cfgdir max line col n=0 fence_re="" in_fm=0 rest target masked
   # A line with more backticks after the opening ones is inline code, not a fence.
-  local open_re='^(([[:space:]>]|([-*+]|[0-9]{1,9}[.)])[[:space:]])*)(~{3,}|(`{3,})[^`]*$)' quote quote_re item item_end_re run
+  local open_re='^(([[:space:]>]|([-*+]|[0-9]{1,9}[.)])[[:space:]])*)(~{3,}|(`{3,})[^`]*$)' quote quote_re markers seg item item_end_re indent run
   [ -f "$f" ] || { echo "check-doc: no such file: $f" >&2; fail=1; return; }
   # A target folder that does not exist yet (a draft for a new skill) still names where the
   # .editorconfig lookup starts.
@@ -112,22 +112,34 @@ check_file() {
     line="${line%$'\r'}"
     if [ "$n" -eq 1 ] && [ "$line" = "---" ]; then in_fm=1; continue; fi
     if [ "$in_fm" -eq 1 ]; then [ "$line" = "---" ] && in_fm=0; continue; fi
+    # Fences and list items are measured in columns, with a tab stop every 4.
+    col="$line"
+    case "$line" in *$'\t'*) col="$(printf '%s\n' "$line" | expand -t 4)" ;; esac
     if [ -n "$fence_re" ]; then
       # A fence ends with its quote or list item, and the line that ends it is read as usual.
-      if [[ ! "$line" =~ $quote_re ]] || { [ -n "$item_end_re" ] && [[ "$line" =~ $item_end_re ]]; }; then
+      if [[ ! "$col" =~ $quote_re ]] || { [ -n "$item_end_re" ] && [[ "$col" =~ $item_end_re ]]; }; then
         fence_re=""
       else
-        [[ "$line" =~ $fence_re ]] && fence_re=""
+        [[ "$col" =~ $fence_re ]] && fence_re=""
         continue
       fi
     fi
-    if [[ "$line" =~ $open_re ]]; then
+    if [[ "$col" =~ $open_re ]]; then
       quote="${BASH_REMATCH[1]//[^>]/}"
-      quote_re="^${quote//>/[[:space:]]*>}"
+      # A list marker before a `>` means the following lines need that much indentation too.
+      markers="${BASH_REMATCH[1]}" quote_re="^"
+      while [[ "$markers" == *'>'* ]]; do
+        seg="${markers%%>*}" markers="${markers#*>}"
+        case "$seg" in
+          *[![:space:]]*) quote_re+=" {${#seg},}>" ;;
+          *) quote_re+="[[:space:]]*>" ;;
+        esac
+      done
       run="${BASH_REMATCH[5]:-${BASH_REMATCH[4]}}"
-      fence_re="${quote_re}[[:space:]]*[${run:0:1}]{${#run},}[[:space:]]*\$"
-      item="${BASH_REMATCH[1]##*>}" item_end_re=""
-      [ -n "$quote" ] && item="${item# }"
+      item="${BASH_REMATCH[1]##*>}" item_end_re="" indent="[[:space:]]*"
+      # In a quote, a fence line 4 or more columns past its opener is code.
+      if [ -n "$quote" ]; then item="${item# }"; indent=" ? {0,$((${#item} + 3))}"; fi
+      fence_re="${quote_re}${indent}[${run:0:1}]{${#run},}[[:space:]]*\$"
       # Anything but blanks before the fence is a list marker: less indentation leaves its item.
       case "$item" in
         *[![:space:]]*) item_end_re="${quote_re}${quote:+ ?} {0,$((${#item} - 1))}[^[:space:]]" ;;

@@ -39,3 +39,11 @@ The list item ended, so this [fourth dangling link](missing-unclosed.md) is repo
 10. ~~~sh
     a command in a numbered list item that is never closed
 11. The next item ends it, so this [sixth dangling link](missing-next-item.md) is reported.
+
+- > ~~~sh
+  > a command in a quote inside a list item that is never closed
+> The list item ended, so this [seventh dangling link](missing-outer-item.md) is reported.
+
+-	~~~sh
+	a tab-indented command in a list item whose marker is followed by a tab
+  The list item ended, so this [eighth dangling link](missing-tab.md) is reported.

@@ -23,6 +23,11 @@ metadata:
 > > ~~~
 > a fence line quoted deeper than the open fence is content, so this line stays code however far past the limit of 99 characters it runs
 > ~~~
+>
+> ```markdown
+>     ```
+> a fence line indented 4 past the opener is content, so this [template](<target>.md) stays code
+> ```
 
 ```markdown
 > ```
