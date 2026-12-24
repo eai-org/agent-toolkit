@@ -204,8 +204,8 @@ run_case() {
         bash "$CHECK_SKILL" "$other/$name" >"$log" 2>&1
       } ;;
     version-git-dir)
-      new_repo "$RUNS/$name" main && write_skill "$RUNS/$name/.git/$name" "$name" 1.0 &&
-        bash "$CHECK_SKILL" "$RUNS/$name/.git/$name" >"$log" 2>&1 && ! grep -q ': version ' "$log" ;;
+      { new_repo "$RUNS/$name" main && write_skill "$RUNS/$name/.git/$name" "$name" 1.0 &&
+        bash "$CHECK_SKILL" "$RUNS/$name/.git/$name"; } >"$log" 2>&1 && ! grep -q ': version ' "$log" ;;
     base-origin-head)
       base_case "$name" main 'git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main' >"$log" 2>&1 ;;
     base-origin-head-dangling)
