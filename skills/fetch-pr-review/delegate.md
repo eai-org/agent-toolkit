@@ -15,8 +15,8 @@ Its report is `done` or `blocked`:
 - `blocked` → put the decision to the user as one question, recommending the subagent's pick, and
   relaunch with the answer added to the brief.
 - `done` → confirm the file exists at the returned path and its Source line names the PR, then
-  show the user the path and the unclear threads. Fidelity to the PR is the subagent's job —
-  never re-fetch to check it.
+  show the user the path, the unclear threads and, on a refresh, that nothing is new. Fidelity to
+  the PR is the subagent's job — never re-fetch to check it.
 
 ## Subagent
 
@@ -31,6 +31,6 @@ Its report is `done` or `blocked`:
   block — flag it `unclear` in the document, with what makes it unclear, for the triage to settle.
 - **Report, don't hand off.** Return only: `done` with the project-relative path of the
   `.PR-REVIEW.md` and the list of threads flagged unclear (none → say so) — for a refresh, that
-  nothing was written, with the latest existing file and the current head; or `blocked` with the
+  nothing was written, with the PR's latest file and the current head; or `blocked` with the
   decision or obstacle, its candidate answers, and your pick with why. No comment content, no
   next-step commands.
