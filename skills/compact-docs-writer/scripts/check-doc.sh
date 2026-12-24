@@ -135,7 +135,10 @@ check_file() {
       while [[ "$markers" == *'>'* ]]; do
         seg="${markers%%>*}" markers="${markers#*>}"
         case "$seg" in
-          *[![:space:]]*) quote_re+=" {${#seg},}>" ;;
+          *[![:space:]]*)
+            # A line's `>` takes one blank with it, so count that blank even if the opener has none.
+            [ "$quote_re" = "^" ] || seg=" ${seg# }"
+            quote_re+=" {${#seg},}>" ;;
           *) quote_re+="[[:space:]]*>" ;;
         esac
       done

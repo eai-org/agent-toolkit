@@ -53,3 +53,7 @@ The list item ended, so this [fourth dangling link](missing-unclosed.md) is repo
      ~~~
 
   The fence is closed, so this [ninth dangling link](missing-deep-closer.md) is reported.
+
+>- > ~~~sh
+>   > a [template](template.md) in a quote inside a list item, opened with no space before the marker
+>  > The list item ended, so this [tenth dangling link](missing-no-space.md) is reported.
