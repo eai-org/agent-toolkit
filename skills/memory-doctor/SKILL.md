@@ -123,7 +123,8 @@ Memory files live outside the project repo and are **not** in git, so a delete i
 - **Archive, don't `rm`.** Any block leaving memory is *moved* to `memory/.archive/`, not deleted —
   an archive folder costs nothing in context and stays recoverable. Never overwrite a file there: on
   a taken name, pick a free one. Save a flat-file section whole as its own file in `.archive/`
-  beside the store, and cut it only once that copy is verified.
+  beside the store, created no more readable than the store, and cut it only once that copy is
+  verified.
 - **Keep the index honest.** Update the `MEMORY.md` index line in the **same step** as any block
   removal or relocation: never orphan a file, never dangle a pointer to a moved or archived one.
 
