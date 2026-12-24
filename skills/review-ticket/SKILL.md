@@ -20,10 +20,12 @@ asking whoever owns the requirements.
 - **Local ticket document(s)**: a single `.TICKET.md`, several, a ticket-set directory, or a
   `.TICKET.md` whose `## Ticket set` section lists siblings. Each may have been fetched again
   since, as `<base>-vN.TICKET.md` in the same directory or a sibling one, `<base>` being its name
-  without `.TICKET.md` or a re-fetch's `-vN`. So first search the whole planning directory, hidden
-  and gitignored files included and never only the ticket's own, for `**/<base>*.TICKET.md`. Review
-  the highest version among `<base>.TICKET.md` and `<base>-vN.TICKET.md`, no other name. The input
-  named an older one → say so.
+  without `.TICKET.md` or a re-fetch's `-vN`. So first search the whole planning directory (the one
+  the project's governing docs name or already in use, default `.agents/plans/`), hidden and
+  gitignored files included and never only the ticket's own, for `**/<base>*.TICKET.md`. A ticket
+  outside it → search only its directory, plus the sibling ones when its directory is named after
+  it. Review the highest version among `<base>.TICKET.md` and `<base>-vN.TICKET.md`, no other name
+  and none whose `Source` names another ticket. The input named an older one → say so.
 - **One or more ticket URLs or bare ids/keys**: delegate — even for a single one — to a subagent
   running [fetch-ticket](../fetch-ticket/SKILL.md) per its
   [delegate.md](../fetch-ticket/delegate.md), so the tickets land on disk without the fetch
@@ -64,11 +66,12 @@ widens scope: the review covers only the input tickets, never a parent's other c
 
 ## An earlier review
 
-Look for a `.TICKET-REVIEW.md` of the same ticket or set, beside it or beside an earlier `-vN`
-fetch. Its shipped questions are the first candidates: settle each against the ticket text as
-fetched now (comments included) and its Challenge log, then run the normal bar. Never copy its
-verdict or walkthrough; the ticket files and the code win. A question left open keeps the answer
-noted in its block; one the owner answered skips the challenge.
+Look for a `.TICKET-REVIEW.md` of the same ticket or set, beside it or beside an earlier fetch,
+the unsuffixed one included. Its shipped questions are the first candidates: settle each against
+the ticket text as fetched now (comments included) and its Challenge log, then run the normal bar.
+Never copy its verdict or walkthrough; the ticket files and the code win. A question left open keeps
+the answer noted in its block; one the owner answered in full skips the challenge and still ships
+with that answer, outside the verdict count.
 
 ## Compare against the codebase
 
@@ -215,10 +218,10 @@ An earlier review of the same base is replaced, after saying so.
 A question settled later in the session updates the saved file, as the next phase reads only the
 files. Evidence found by digging is a kill: same citation bar, moved to the Challenge log, the
 verdict line recounted. The requirements owner's answer, passed on by the user, is noted in its
-question block as theirs, and the verdict line no longer counts the question. An unprompted answer
-of the user's own stays in its question block as a working decision to confirm with the
-requirements owner; the verdict line still counts the question as blocking, naming it provisionally
-answered.
+question block as theirs, and the verdict line no longer counts a question it answers in full. An
+unprompted answer of the user's own stays in its question block as a working decision to confirm
+with the requirements owner; the verdict line still counts the question as blocking, naming it
+provisionally answered.
 
 The file must stand alone: carry relative links to each reviewed ticket file and to the parent
 (its local file when on disk, else its tracker URL), so a later session finds everything from the
