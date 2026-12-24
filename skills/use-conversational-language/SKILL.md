@@ -3,7 +3,7 @@ name: use-conversational-language
 description: Voice rules for text published under a person's name and read as if a person typed it, such as chat messages to colleagues, PR comments and descriptions, commit messages, review replies, and code comments. Defines the voice and each genre's shape; a caller's rules on what to say override the genre's.
 license: MIT
 metadata:
-  version: "1.17"
+  version: "1.18"
 ---
 
 # Use conversational language
@@ -150,16 +150,17 @@ Margin notes a developer jotted, not prose: clipped fragments over full sentence
 reorder, auth must init first"). Clipped prefixes are human ("note:", "important:", TODO, FIXME);
 essay connectors are not ("Note that", "It is important to", "in order to").
 
-## Commit messages
+## Commit messages and PR titles
 
-Prefix and capitalization follow the repo's log; the examples below use one convention. The subject
-says what the change does for its users, in everyday words ("fix(self-review): do not
-re-check in later rounds what was already checked"), never how it does it ("narrow later rounds to
-the previous round's fixes"), a slogan, or a paraphrase of the content changed ("docs: a true
-reason alone doesn't earn a comment"), however accurate. It covers the whole change: when a change
-adds several rules or points, name the situation they improve ("fix(voice): improve reporting back
-after an investigation"), never one of them reworded as the subject. Subjects read better
-uncontracted ("do not", not "don't"). Subjects and PR titles stay within about 70 characters, a
-little over only when cutting loses meaning the body can't carry; a limit the repo enforces
-(commitlint, a hook) overrides this, long subjects in its log don't. A body, when any, is one or
-two plain sentences on the why, never a walkthrough of the how or a restatement of the content.
+A PR title follows the rules for a subject. Prefix and capitalization follow the repo's log; the
+examples below use one convention. The subject says what the change does for its users, in everyday
+words ("fix(self-review): do not re-check in later rounds what was already checked"), never how it
+does it ("narrow later rounds to the previous round's fixes"), a slogan, or a paraphrase of the
+content changed ("docs: a true reason alone doesn't earn a comment"), however accurate. It covers
+the whole change: when a change adds several rules or points, name the situation they improve
+("fix(voice): improve reporting back after an investigation"), never one of them reworded as the
+subject. Subjects read better uncontracted ("do not", not "don't"). Subjects and PR titles stay
+within about 70 characters, a little over only when cutting loses meaning the body can't carry; a
+limit the repo enforces (commitlint, a hook) overrides this, long subjects in its log don't. A
+commit body, when any, is one or two plain sentences on the why, never a walkthrough of the how or a
+restatement of the content.

@@ -25,4 +25,5 @@ them while working here, install them the normal way (see the [README](../README
   `.github/copilot-instructions.md`, `.cursor/rules/…`, …) and point it at `AGENTS.md` through
   that agent's include syntax, or a copy of the content where includes aren't supported. Commit
   it, so the next contributor on that agent gets it for free. This repo's own
-  [agentify-project](../skills/agentify-project/SKILL.md) skill can research and wire it for you.
+  [agentify-project](../skills/agentify-project/SKILL.md) skill can research and wire it for you if
+  you name the agent.

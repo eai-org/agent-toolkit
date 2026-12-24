@@ -21,7 +21,8 @@ model you have, and type:
 
 With no name, it takes every skill and rule, the docs, the install scripts and the workflow band.
 When your usage limit gets close, it stops and says what is left. The next `/quality-sweep`
-with no name starts with those.
+with no name starts with those. To set a lower limit, add it to the command, such as
+`up to 65%`: the whole sweep then ends at or below 65% of your weekly usage.
 
 Then you can leave. The session never asks you anything, not even at the end. Its last answer
 lists the pull requests to review, what could not run, and what the sweep cost.
@@ -41,9 +42,9 @@ user who notices it would call it a fix.
 
 An edit is pushed only when it passes all of these:
 
-- Two other agents judge it without knowing why it was made. One runs on the session's model and
-  one on another strong model. Each lists what an agent would now do differently, and whether
-  that could hurt or surprise a user. If one of the two refuses the edit, it is undone.
+- Two other agents judge it without knowing why it was made. Each lists what an agent would now
+  do differently, and whether that could hurt or surprise a user. If one of the two refuses the
+  edit, it is undone.
 - For a skill or a rule, the cheap-model test runs before and after the change. No task may get
   worse.
 - For a script, its test harness must pass.
@@ -59,6 +60,8 @@ first. Git ignores that file, and nothing waits for you to read it.
 ## Good to know
 
 - It works on the version on `origin/main`, not on your local changes.
+- No agent uses a more expensive model than your session's. The tests need Opus, so a sweep
+  started on a cheaper model stops at once.
 - Before the first skill, it writes a notes file: the principles and conventions of this repo,
   the patterns the skills share, and practices for skills found on the web. Every agent that
   finds, fixes or judges reads these notes first. Later sweeps keep the file and only update it.

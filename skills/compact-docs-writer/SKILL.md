@@ -4,7 +4,7 @@ description: Draft, rewrite, or refine a doc for maximum token economy without l
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.13"
+  version: "1.14"
 ---
 
 # Compact docs writer
@@ -80,31 +80,34 @@ collapses in every pass.
      what the user or agreed requirements asked for.
    - Changed a passage's meaning, not only its wording, renamed a term or heading, removed or
      renamed a file, or changed how one caller runs a shared script or check (a new mode, flag or
-     argument)? Search the target's repo for one distinctive phrase of each such passage's old
-     wording, each form of the old name (case, separator, singular/plural, `&`/`and`, anchor slug),
-     the file's old path and name as docs link it, or the script's name; each copy or citation
-     (inline in another doc, or a companion rule), each doc linking the file, and each other caller
-     with the same gap, takes the same change in the same diff and joins the draft set, under its
-     own doc's conventions (a skill's version bump), except where that contradicts its doc's
-     rules, which the presentation names.
+     argument)? Search the target's repo, hidden folders included, for one distinctive phrase of
+     each such passage's old wording, each form of the old name (case, separator, singular/plural,
+     `&`/`and`, anchor slug), the file's old path and name as docs link it, or the script's name;
+     each copy or citation (inline in another doc, or a companion rule), each doc linking the file,
+     and each other caller with the same gap, takes the same change in the same diff and joins the
+     draft set, under its own doc's conventions, except where that contradicts its doc's rules,
+     which the presentation names.
+   - Draft set holds a file of a skill with a version? Then that version's bump too, unless an
+     unmerged change already set it.
    - [scripts/check-doc.sh](scripts/check-doc.sh) passes on each draft, those that search added
      included, run with `CHECK_DOC_AS=<its target path>` while it sits in scratch? Wrap and link
      conventions a script can hold; fix every failure. Links then resolve in the working tree too,
-     so when the draft set removes or renames a file, add `CHECK_DOC_DRAFT_LINKS=1` and lay the
-     drafts out in a scratch tree with every unchanged file their links reach, at repo-relative
-     paths, never a removed file or a renamed file's old path.
+     so when the draft set adds, removes or renames a file, add `CHECK_DOC_DRAFT_LINKS=1` and lay
+     the drafts out in a scratch tree with every unchanged file or folder their links reach, at
+     repo-relative paths, never a removed file or a renamed file's old path.
    - Restructured files an agent navigates by (an entry file and the docs it links)? When the
      harness has subagents, offer a fresh-reader test in the presentation: read-only subagents on
      a cheaper model answer realistic task questions from the docs alone ("you must add X: what do
      you read first, where does it go?"), starting at the drafted entry file in a scratch tree of
      the drafts and every unchanged doc their links reach, at repo-relative paths; each miss goes
      back into the draft.
-3. **Present & confirm.** Show the change as a unified diff inside a fenced `diff` code block —
-   every removed line prefixed `-`, every added line `+`, so they render red/green — and when a
-   long line changes by only a few words, add a word-level view (`[-removed-]{+added+}`)
-   pinpointing them. Include a word/token delta **measured from the files, never estimated**:
-   write the not-yet-applied draft to a scratch file (in the session's temp/scratch dir, never the
-   working tree) and `wc -w` it against the original. Label it not yet applied and awaiting
-   approval; apply only on approval; after applying, say so plainly. Ask for approval in the
-   presentation text or in a later turn, never via a question tool call in the same turn: text
-   emitted before a tool call may not be displayed, so the question would land without the draft.
+3. **Present & confirm.** Show the change as a unified diff inside a fenced `diff` code block, its
+   fence longer than any fence inside it — every removed line prefixed `-`, every added line `+`, so
+   they render red/green — and when a long line changes by only a few words, add a word-level view
+   (`[-removed-]{+added+}`) pinpointing them. Include a word/token delta **measured from the files,
+   never estimated**: write the not-yet-applied draft to a scratch file (in the session's
+   temp/scratch dir, never the working tree) and `wc -w` it against the original. Label it not yet
+   applied and awaiting approval; apply only on approval; after applying, say so plainly. Ask for
+   approval in the presentation text or in a later turn, never via a question tool call in the same
+   turn: text emitted before a tool call may not be displayed, so the question would land without
+   the draft.

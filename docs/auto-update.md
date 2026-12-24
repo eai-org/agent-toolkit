@@ -44,8 +44,8 @@ it they skip the links still pointing at the old path as entries they do not own
   `--rules-dir "$CLAUDE_CONFIG_DIR/rules"` to get wired up; the hook is registered for Claude's own
   directories only.
 - Hooks from user settings do not run in a folder until its workspace-trust dialog is accepted.
-- One hook per settings file: an install from another clone points it at that clone, as it does
-  the links, and `--no-auto-update` from that clone removes it.
+- One hook per settings file: an install from another clone with `--force` points it at that clone,
+  as it does the links, and `--no-auto-update` from that clone removes it.
 - Windows Git Bash: a profile that echoes unconditionally prepends its output to the hook's, so the
   output no longer starts with `{`, and all of it is injected into the model's context. Keep
   profile echoes behind an interactive check.

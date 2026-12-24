@@ -578,6 +578,23 @@ case_no_upstream() {
   assert_message_contains "$out" "--set-upstream-to origin/main"
 }
 
+# Tracking origin/main would point a feature branch's pushes at main.
+case_local_feature_branch() {
+  detect_claude
+  git -C "$CLONE" checkout -q -b my-feature
+  install_skills
+  assert_contains "installer output" "$OUT" "is on my-feature"
+  assert_contains "installer output" "$OUT" "checkout main"
+  assert_not_contains "installer output" "$OUT" "--set-upstream-to"
+  assert_eq "nothing registered" "0" "$(hook_count)"
+
+  local out
+  out="$(run_hook)"
+  assert_message_contains "$out" "does not track"
+  assert_message_contains "$out" "checkout main"
+  assert_not_contains "message" "$(json_message "$out")" "--set-upstream-to"
+}
+
 case_offline() {
   detect_claude
   install_skills
@@ -805,6 +822,64 @@ case_state_in_submodule() {
     || fail "expected state under .git/modules/sub/agent-toolkit"
 }
 
+# A copy without a .git of its own: git finds the repo around it, which is not
+# ours to update.
+case_copy_inside_another_repo() {
+  detect_claude
+  local outer="${CASE_ROOT}/outer" head_before
+  git clone -q "${CASE_ROOT}/remote.git" "$outer"
+  mkdir "${outer}/toolkit"
+  (cd "$CLONE" && tar --exclude './.git' -cf - .) | (cd "${outer}/toolkit" && tar -xf -)
+  push_file new.txt "from upstream"
+  CLONE="${outer}/toolkit"
+
+  install_skills
+  assert_contains "installer output" "$OUT" "not a git work tree"
+  assert_eq "nothing registered" "0" "$(hook_count)"
+  assert_link "${HOME}/.claude/skills/handover"
+
+  head_before="$(git -C "$outer" rev-parse HEAD)"
+  assert_stdout_is '{}' "$(run_hook)"
+  assert_eq "HEAD of the repo around it" "$head_before" "$(git -C "$outer" rev-parse HEAD)"
+  assert_file_missing "${outer}/.git/agent-toolkit"
+}
+
+# What git exports to a hook of another repo, for an agent started from there.
+case_started_from_a_git_hook() {
+  detect_claude
+  install_skills
+  local proj="${CASE_ROOT}/proj" out
+  git -c init.defaultBranch=main init -q "$proj"
+  is_repo_root "$proj" || die "$proj did not become a repo"
+  echo x >"${proj}/x"
+  git -C "$proj" add x
+  git -C "$proj" commit -qm x
+  push_skill zz-harness-skill
+
+  export GIT_DIR="${proj}/.git" GIT_INDEX_FILE="${proj}/.git/index"
+  out="$(run_hook)"
+  install_skills
+  unset GIT_DIR GIT_INDEX_FILE
+  assert_stdout_is '{}' "$out"
+  assert_link "${HOME}/.claude/skills/zz-harness-skill"
+  assert_eq "the other repo's index" "" "$(git -C "$proj" status --porcelain)"
+  assert_file_missing "${proj}/.git/agent-toolkit"
+}
+
+# The hook runs in the session's project, whose files python3 must not import.
+case_project_modules_not_imported() {
+  detect_claude
+  local proj="${CASE_ROOT}/proj" name
+  mkdir "$proj"
+  for name in copy json; do
+    printf 'open("ran-%s", "w")\n' "$name" >"${proj}/${name}.py"
+  done
+  (cd "$proj" && bash "${CLONE}/install.sh") >>"${CASE_ROOT}/install.log" 2>&1
+  assert_eq "registered" "1" "$(hook_count)"
+  assert_file_missing "${proj}/ran-copy"
+  assert_file_missing "${proj}/ran-json"
+}
+
 case_copies_recorded() {
   detect_claude
   install_skills
@@ -892,6 +967,116 @@ case_moved_clone() {
   assert_link_target "${HOME}/.agents/skills/handover" "${CASE_ROOT}/clone/skills/handover"
   install_skills --force
   assert_link_target "${HOME}/.agents/skills/handover" "${CLONE}/skills/handover"
+}
+
+# The entries come from the first clone, so its hook has to stay until --force
+# moves both.
+case_second_clone_leaves_the_hook() {
+  detect_claude
+  install_skills
+  local first="$CLONE"
+  git clone -q "${CASE_ROOT}/remote.git" "${CASE_ROOT}/clone2"
+  CLONE="${CASE_ROOT}/clone2"
+  STATE="${CLONE}/.git/agent-toolkit"
+  install_skills
+  assert_contains "installer output" "$OUT" "Installed entries come from ${first},"
+  # Switching only one of them would freeze what the other one installed.
+  assert_contains "installer output" "$OUT" "(install.sh, install-opinionated-rules.sh) with --force"
+  assert_contains "hook command" "$(settings_get hooks.SessionStart.0.hooks.0.command)" \
+    "${first}/lib/auto-update.sh"
+
+  install_skills --force
+  assert_eq "one handler" "1" "$(hook_count)"
+  assert_contains "hook command" "$(settings_get hooks.SessionStart.0.hooks.0.command)" \
+    "${CLONE}/lib/auto-update.sh"
+  assert_link_target "${HOME}/.agents/skills/handover" "${CLONE}/skills/handover"
+
+  # Each clone has its own agents dir, so .claude reaches the first one through a.
+  local second="$CLONE" scenario entry
+  for scenario in linked excluded; do
+    export HOME="${CASE_ROOT}/home-${scenario}"
+    mkdir -p "$HOME"
+    detect_claude
+    CLONE="$first"
+    install_skills --agents-dir "${HOME}/a"
+    CLONE="$second"
+    if [ "$scenario" = excluded ]; then
+      # The excluded skill is the only link to the first clone that stays.
+      for entry in "${HOME}/.claude/skills"/*; do
+        [ "${entry##*/}" = handover ] || rm "$entry"
+      done
+      install_skills --agents-dir "${HOME}/b" --exclude handover
+    else
+      install_skills --agents-dir "${HOME}/b"
+    fi
+    assert_contains "${scenario}: installer output" "$OUT" "Installed entries come from ${first},"
+    assert_contains "${scenario}: hook command" \
+      "$(settings_get hooks.SessionStart.0.hooks.0.command)" "${first}/lib/auto-update.sh"
+  done
+
+  # a/skills is the first clone's own folder, so what the second run skips are
+  # real folders, in the agents dir or behind .claude's links.
+  for scenario in shared-agents-dir own-agents-dir; do
+    export HOME="${CASE_ROOT}/home-${scenario}"
+    mkdir -p "${HOME}/a"
+    detect_claude
+    ln -s "${first}/skills" "${HOME}/a/skills"
+    CLONE="$first"
+    install_skills --agents-dir "${HOME}/a"
+    CLONE="$second"
+    if [ "$scenario" = shared-agents-dir ]; then
+      install_skills --agents-dir "${HOME}/a"
+    else
+      install_skills --agents-dir "${HOME}/b"
+    fi
+    assert_contains "${scenario}: installer output" "$OUT" "Installed entries come from ${first},"
+    assert_contains "${scenario}: hook command" \
+      "$(settings_get hooks.SessionStart.0.hooks.0.command)" "${first}/lib/auto-update.sh"
+  done
+}
+
+# A dotfiles setup: ~/.agents/skills is a link, and the agent's dir leads to the
+# same place.
+case_agents_entry_dir_is_a_link() {
+  detect_claude
+  mkdir -p "${HOME}/dotfiles/skills" "${HOME}/dotfiles/rules" "${HOME}/.agents" "${HOME}/.claude"
+  ln -s "${HOME}/dotfiles/skills" "${HOME}/.agents/skills"
+  ln -s "${HOME}/.agents/skills" "${HOME}/.claude/skills"
+  ln -s "${HOME}/dotfiles/rules" "${HOME}/.agents/rules"
+  ln -s "${HOME}/dotfiles/rules" "${HOME}/.claude/rules"
+  # A link to itself, as an older install left it here.
+  ln -s "${HOME}/.agents/skills/handover" "${HOME}/dotfiles/skills/handover"
+
+  install_skills
+  assert_contains "installer output" "$OUT" "this is the agents dir itself"
+  [ -f "${HOME}/.claude/skills/handover/SKILL.md" ] || fail "the skills do not resolve"
+  install_rules
+  assert_contains "installer output" "$OUT" "this is the agents dir itself"
+  [ -f "${HOME}/.claude/rules/plans-directory.md" ] || fail "the rules do not resolve"
+}
+
+# Someone linked the whole folder by hand, so every entry is the clone's own file.
+case_repo_dir_linked_whole() {
+  detect_claude
+  mkdir -p "${HOME}/.claude" "${HOME}/.agents" "${HOME}/agents2"
+  ln -s "${CLONE}/skills" "${HOME}/.claude/skills"
+  ln -s "${CLONE}/rules" "${HOME}/.agents/rules"
+  ln -s "${CLONE}/skills" "${HOME}/agents2/skills"
+  ln -s "${CLONE}/rules" "${HOME}/rules2"
+
+  install_skills --exclude handover --force
+  assert_eq "installer exit code" "0" "$INSTALL_RC"
+  assert_contains "installer output" "$OUT" "the repo's own skills dir"
+  install_skills --agents-dir "${HOME}/agents2" --skills-dir "${HOME}/skills2" --exclude handover --force
+  assert_contains "installer output" "$OUT" "the repo's own skills dir"
+  install_rules --force
+  assert_contains "installer output" "$OUT" "the repo's own rules dir"
+  install_rules --agents-dir "${HOME}/agents3" --rules-dir "${HOME}/rules2" --force
+  assert_contains "installer output" "$OUT" "the repo's own rules dir"
+
+  assert_eq "clone untouched" "" "$(git -C "$CLONE" status --porcelain)"
+  [ -f "${HOME}/skills2/run-nx-checks/SKILL.md" ] || fail "the skills do not resolve"
+  [ -f "${HOME}/.claude/rules/plans-directory.md" ] || fail "the rules do not resolve"
 }
 
 case_drifted_hook_entry() {
@@ -1059,6 +1244,14 @@ case_exclude_name_checked() {
   assert_eq "installer exit code" "0" "$INSTALL_RC"
   assert_contains "installer output" "$OUT" "no skill named no-such-skill"
   assert_eq "exclusions file" "no-such-skill" "$(cat "${HOME}/.agents/excluded-skills")"
+  install_skills --include handovr
+  assert_contains "installer output" "$OUT" "handovr is not excluded"
+
+  # On a disk that ignores case, skills/Handover is there too.
+  install_skills --exclude Handover
+  assert_contains "installer output" "$OUT" "no skill named Handover"
+  install_skills --include Handover
+  assert_not_contains "installer output" "$OUT" "is not excluded"
 
   assert_exclude_refused --exclude
   assert_exclude_refused --include
@@ -1067,6 +1260,43 @@ case_exclude_name_checked() {
   assert_exclude_refused --exclude $'a\nb'
   assert_exclude_refused --exclude '#handover'
   assert_exclude_refused --exclude handover --exclude ''
+}
+
+# Refused in one line that names the option, before anything is written.
+assert_dir_refused() {
+  local out rc=0
+  out="$(bash "${CLONE}/$1" "${@:2}" 2>&1)" || rc=$?
+  [ "$rc" -ne 0 ] || fail "$* was not refused"
+  assert_contains "refusal of $*" "$out" "$2"
+  assert_eq "lines printed for $*" "1" "$(printf '%s\n' "$out" | wc -l | tr -d ' ')"
+  assert_file_missing "${HOME}/.agents"
+}
+
+case_dir_options_checked() {
+  local installer opt value
+  for installer in install.sh install-opinionated-rules.sh; do
+    for opt in --agents-dir --skills-dir --rules-dir; do
+      case "${installer}${opt}" in install.sh--rules-dir|*rules.sh--skills-dir) continue ;; esac
+      assert_dir_refused "$installer" "$opt"
+      for value in '' --force "${HOME}/"$'a\tb' "${HOME}/"$'a\nb'; do
+        assert_dir_refused "$installer" "$opt" "$value"
+      done
+    done
+  done
+}
+
+case_cdpath_exported() {
+  detect_claude
+  mkdir -p "${CASE_ROOT}/elsewhere/sk" "${CASE_ROOT}/elsewhere/ag" "${CASE_ROOT}/here"
+  export CDPATH="${CASE_ROOT}/elsewhere:${CASE_ROOT}"
+  (cd "${CASE_ROOT}/here" && bash ../clone/install.sh --agents-dir ag --skills-dir sk) \
+    >>"${CASE_ROOT}/install.log" 2>&1
+  (cd "$CASE_ROOT" && bash clone/install-opinionated-rules.sh) >>"${CASE_ROOT}/install.log" 2>&1
+  unset CDPATH
+  assert_link "${CASE_ROOT}/here/ag/skills/handover"
+  assert_eq "recorded agents dir" "${CASE_ROOT}/here/ag" \
+    "$(record_field install.sh "${CASE_ROOT}/here/sk" 2)"
+  assert_link "${HOME}/.claude/rules/plans-directory.md"
 }
 
 # Like link_one, --exclude leaves an entry it does not own alone until --force.
@@ -1424,6 +1654,17 @@ SH
   chmod 700 "${HOME}/.claude"
   assert_eq "handler still there" "1" "$(hook_count)"
 
+  # Read-only file in a writable dir: no engine can write its copy either.
+  rm -f "${STATE}/opt-out"
+  chmod 444 "$(settings_file)"
+  install_skills
+  assert_contains "installer output" "$OUT" "Already registered"
+  install_skills --no-auto-update
+  assert_contains "installer output" "$OUT" "could not write to"
+  assert_not_contains "installer output" "$OUT" "no working python3"
+  assert_eq "handler still there" "1" "$(hook_count)"
+  chmod 644 "$(settings_file)"
+
   # The previous leg's --no-auto-update left the opt-out marker set (${STATE}
   # sits outside the dir we just chmod-restricted, so that write succeeded);
   # clear it, or this plain install takes the opted-out branch instead of
@@ -1728,6 +1969,7 @@ non_default_branch
 other_name_tracking_default
 detached
 no_upstream
+local_feature_branch
 offline
 offline_for_a_week
 offline_url_redacted
@@ -1742,10 +1984,16 @@ term_releases_the_lock
 term_ends_the_fetch
 state_in_worktree
 state_in_submodule
+copy_inside_another_repo
+started_from_a_git_hook
+project_modules_not_imported
 copies_recorded
 two_reasons
 feedback_is_json_escaped
 moved_clone
+second_clone_leaves_the_hook
+agents_entry_dir_is_a_link
+repo_dir_linked_whole
 drifted_hook_entry
 opt_out_and_back_in
 opt_out_without_git
@@ -1753,6 +2001,8 @@ opt_out_from_other_target
 marker_write_fails
 excluded_skill_stays_out
 exclude_name_checked
+dir_options_checked
+cdpath_exported
 excluded_copy_needs_force
 exclusions_file_hand_edited
 exclusions_write_fails

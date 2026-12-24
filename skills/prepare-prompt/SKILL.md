@@ -3,7 +3,7 @@ name: prepare-prompt
 description: Prepare a prompt that hands this session's work to a fresh agent session — to continue it, check it, or pick up what was left open. Use when asked for a prompt or brief for the next session.
 license: MIT
 metadata:
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Prepare prompt
@@ -63,11 +63,13 @@ What stays and what goes:
   hash), never copied. Only what lives nowhere — a decision made in the chat, a tool quirk, a
   useful command — is written out. Never a credential: one the next session needs is named by
   where it lives (env var, config path); one that lives nowhere, such as a key pasted in chat, is
-  left out and the prompt says to get it from the user.
-- When an installed skill covers what the next session must do, the prompt opens with its slash
-  command and the rest follows as its arguments (`/refine-ticket 1234 …`) — not a description of
-  the procedure, nor prose like "run `/refine-ticket`", which cannot load a skill that blocks model
-  invocation. Verify it exists first. A subagent cannot run a slash command: its brief names the
+  left out and the prompt says to get it from the user; a subagent cannot ask, so its brief says to
+  report it as missing.
+- Look in the agent's skills and plugin dirs for an installed skill that covers what the next
+  session must do: manual-only skills are missing from the in-session list. One found → the prompt
+  opens with its slash command and the rest follows as its arguments (`/refine-ticket 1234 …`) —
+  not a description of the procedure, nor prose like "run `/refine-ticket`", which cannot load a
+  skill that blocks model invocation. A subagent cannot run a slash command: its brief names the
   skill to invoke instead, and a task whose skill blocks model invocation stays with an
   interactive session.
 
@@ -92,11 +94,12 @@ reprints the whole block.
   them, not remembered.
 - A session holding only this text and those docs can act without asking what was meant. For a
   long prompt, when the harness has subagents, prefer proving it: a fresh read-only subagent reads
-  it cold with the files it points to and the entry files the next session's harness is sure to
-  load, following their routing as it would, and lists the docs it read and what it would have to
-  ask before acting. An answer in a governing doc it did not read → name that doc; in one it read →
-  nothing, unless that doc is unclear there: a gap in the docs (above); any other this session
-  holds goes into the prompt unless a rule above keeps it out, one it lacks to the user.
+  it cold with the files it points to, the `SKILL.md` of a skill it names and the entry files the
+  next session's harness is sure to load, following their routing as it would, and lists the docs it
+  read and what it would have to ask before acting. An answer in a governing doc it did not read →
+  name that doc; in one it read → nothing, unless that doc is unclear there: a gap in the docs
+  (above); any other this session holds goes into the prompt unless a rule above keeps it out, one
+  it lacks to the user.
 
 Done when all five hold.
 

@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.6"
+  version: "0.7"
 ---
 
 # Agentify project
@@ -90,15 +90,13 @@ Common case (CLAUDE.md exists, no AGENTS.md): rename it to AGENTS.md with a plai
 (no `git mv`; git detects the rename at commit time) and recreate CLAUDE.md as `@AGENTS.md` only
 when §2 calls for one (a genuinely Claude-specific remainder, sessions that cannot load AGENTS.md,
 or a parent-directory CLAUDE.md that stays); otherwise it stays deleted. Run from a linked
-worktree: a tracked entry file the branch renames or replaces gets a report note that worktree
-sessions keep loading the main checkout's copy until the branch reaches it; an untracked one (the
-gitignored `CLAUDE.local.md`) gets target-structure §2's `CLAUDE.local.md` remedy, with no such
-note. AGENTS.md-only and third-party-only repos: same invariant — pointers only for the third-party
-agents detected, a CLAUDE.md only when §2 calls for one; seed AGENTS.md from whatever entry-file
-content exists. Greenfield (no entry file of any agent): minimal seed from cheap reconnaissance
-(README, package manifest / build files) — one-liner, **verified** build/test/run commands,
-planning-dir convention; deep doc generation is out of scope, the structure grows later via
-`/self-improve` and `/memory-doctor`.
+worktree: the main checkout's `CLAUDE.local.md` can shadow AGENTS.md there too and gets
+target-structure §2's `CLAUDE.local.md` remedy. AGENTS.md-only and third-party-only repos: same
+invariant — pointers only for the third-party agents detected, a CLAUDE.md only when §2 calls for
+one; seed AGENTS.md from whatever entry-file content exists. Greenfield (no entry file of any
+agent): minimal seed from cheap reconnaissance (README, package manifest / build files) —
+one-liner, **verified** build/test/run commands, planning-dir convention; deep doc generation is
+out of scope, the structure grows later via `/self-improve` and `/memory-doctor`.
 
 **Slimming (mapping-first).** Draft one full mapping: each block → stays / moves to existing doc
 X / new doc Y, applying the keep-vs-extract test (target-structure §1); where a block's relevance

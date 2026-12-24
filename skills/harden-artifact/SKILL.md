@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.8"
+  version: "0.9"
 ---
 
 # Harden artifact
@@ -40,7 +40,7 @@ before continuing.
   Ambiguous → ask; no file → ask whether the ticket lives elsewhere (a tracker id, pasted text)
   before treating it as none.
   None (e.g. requirements brainstormed from an idea) → say so: a plan is compared with its
-  upstream instead; with neither, the review runs without the Deviations lens.
+  upstream alone; with neither, the review runs without the Deviations lens.
 - **Upstream** (a plan only) — its name with `.PLAN` replaced by `.REQUIREMENTS`, when that
   exists.
 - **Related tickets** — those on disk: the ticket's `## Ticket set`, its parent, its siblings,
@@ -61,8 +61,8 @@ intent (the ticket's title — without a ticket, the artifact's own summary — 
 artifact feeds), the sources above (skipped repos named as unavailable), and this mandate in
 place of its default:
 
-- **Deviations.** List every difference between artifact and ticket (for a ticketless plan, its
-  upstream) in what must be true when the work is done — dropped, added, changed; rewording and
+- **Deviations.** List every difference between artifact and ticket (for a plan, its upstream
+  too) in what must be true when the work is done — dropped, added, changed; rewording and
   merged duplicates are not differences, nor is a plan's "how". Each needs a written reason,
   anywhere in the artifact or its upstream: none → a finding. A reason is itself a claim.
 - **Claims.** Every decision and factual statement is a claim to test, never accepted because it
@@ -100,7 +100,9 @@ dropped, kept for the summary with why. Each survivor is:
   changes what gets built beyond what the ticket states (most Future fit findings). A deviation
   with no written reason is suspected too — it may be a decision nobody recorded — unless the
   artifact contradicts itself on it (a requirement its acceptance criteria miss, a plan missing
-  what its upstream requires) or the code proves its text wrong.
+  what its upstream requires) or the code proves its text wrong. Always suspected: a finding resting
+  on code in a checkout on another task's branch, or in one whose history lacks the commit the
+  artifact or its upstream pins, unless that commit holds the same code; the ask names that state.
 
 Done when every finding is dropped, proven or suspected.
 
@@ -124,7 +126,8 @@ One finding at a time, recommending a disposition with a one-line why, worded vi
 
 **Autoaccept** — the word `autoaccept`, in the invocation or said during the walk, hands the
 remaining decisions of this invocation, later rounds included, to the agent: a proven finding is
-fixed without asking; a suspected one is still asked.
+fixed without asking; a suspected one is still asked, and the asks before the review and in Wrap up
+stand.
 
 Every edit, in any mode:
 
@@ -160,15 +163,15 @@ artifact not ready while it is unanswered.
 
 Print — no review file is written; what a later reader needs lives in the artifact:
 
-- whether the artifact is ready for the next phase, what blocks it if not (a deferred finding, an
-  unanswered ask), and whether the review ran same-context (weaker);
+- whether the artifact is ready for the next phase, what blocks it if not (a finding deferred
+  as a question, an unanswered ask), and whether the review ran same-context (weaker);
 - **Fixed** — each with the text before and after, and its evidence;
 - **Dropped in challenge**, **Dismissed**, **Deferred** — each with its reason or destination, a
   deferred one also with its drafted text;
-- sources left unchecked, with the claims resting on them;
+- sources left unchecked, with the claims resting on them and the text written for each;
 - edits no later round covered;
 - other documents derived from an edited one (e.g. manual test instructions, a split plan's
-  tasks), as possibly stale.
+  tasks, the replies in a PR review's `.ANSWERS.md`), as possibly stale.
 
 Fixed findings sharing a cause that a governing skill or doc covers, or should — the skill
 that wrote the artifact, a project doc — are a lesson: when `self-improve` is available (look in
@@ -178,8 +181,9 @@ offer.
 
 Ready → hand off the next phase, each option as its own fenced block under the label quoted below,
 holding the bare prompt, after one line saying to run one in a fresh session or after clearing this
-one (`/clear` is only the example); a block only when its skill is available; requirements with a
-plan of the same base hand off that plan's next phase in place of create-plan:
+one (`/clear` is only the example); a block only when its skill is available, looked up like
+`self-improve`; requirements with a plan of the same base hand off that plan's next phase in place
+of create-plan:
 
 - After requirements — "Plan the implementation:" and "Write the QA manual test:":
 

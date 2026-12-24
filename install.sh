@@ -42,6 +42,9 @@
 
 set -euo pipefail
 
+# With an exported CDPATH, cd to a relative path can end up elsewhere.
+unset CDPATH
+
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO_DIR_LOGICAL="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -111,10 +114,20 @@ require_skill_name() {
   esac
 }
 
+# By listing, as [ -d ] also finds Handover where the disk ignores case.
+is_repo_skill() {
+  local skill
+  for skill in "${REPO_DIR}"/skills/*/; do
+    skill="${skill%/}"
+    [ "${skill##*/}" = "$1" ] && return 0
+  done
+  return 1
+}
+
 while [ $# -gt 0 ]; do
   case "$1" in
-    --agents-dir) AGENTS_DIR="$2"; shift 2 ;;
-    --skills-dir) SKILLS_DIR="$2"; shift 2 ;;
+    --agents-dir) require_dir "$@"; AGENTS_DIR="$2"; shift 2 ;;
+    --skills-dir) require_dir "$@"; SKILLS_DIR="$2"; shift 2 ;;
     # Deprecated no-op: this script installs skills only.
     --skills-only) shift ;;
     --rules-only|--rules-dir)
@@ -133,10 +146,11 @@ done
 resolve_agents_dir
 load_exclusions excluded-skills
 for name in ${EXCLUDE_ADD[@]+"${EXCLUDE_ADD[@]}"}; do
-  [ -d "${REPO_DIR}/skills/${name}" ] || echo "Note: no skill named ${name} in this repo; excluding it anyway." >&2
+  is_repo_skill "$name" || echo "Note: no skill named ${name} in this repo; excluding it anyway." >&2
   exclude_add "$name"
 done
 for name in ${EXCLUDE_DEL[@]+"${EXCLUDE_DEL[@]}"}; do
+  is_excluded "$name" || echo "Note: ${name} is not excluded, so --include ${name} changes nothing." >&2
   exclude_remove "$name"
 done
 save_exclusions || echo "Warning: could not update ${EXCLUDE_FILE}; the --exclude/--include given here hold for this run only." >&2
@@ -146,17 +160,22 @@ save_exclusions || echo "Warning: could not update ${EXCLUDE_FILE}; the --exclud
 # items, so the phase-2 prune can catch them in the same run.
 echo "Agents dir -> ${AGENTS_DIR}/skills"
 mkdir -p "${AGENTS_DIR}/skills"
-prune_dir "${AGENTS_DIR}/skills"
-begin_phase
-for skill in "${REPO_DIR}"/skills/*/; do
-  [ -d "$skill" ] || continue
-  if is_excluded "$(basename "${skill%/}")"; then
-    unlink_one "$(basename "${skill%/}")" "${AGENTS_DIR}/skills"
-    continue
-  fi
-  link_one "${skill%/}" "${AGENTS_DIR}/skills"
-done
-end_phase
+# Links here would point at themselves, and --force would delete the real skills first.
+if [ "${AGENTS_DIR}/skills" -ef "${REPO_DIR}/skills" ]; then
+  echo "  ok     (this is the repo's own skills dir: every skill is there already, excluded ones too)"
+else
+  prune_dir "${AGENTS_DIR}/skills"
+  begin_phase
+  for skill in "${REPO_DIR}"/skills/*/; do
+    [ -d "$skill" ] || continue
+    if is_excluded "$(basename "${skill%/}")"; then
+      unlink_one "$(basename "${skill%/}")" "${AGENTS_DIR}/skills"
+      continue
+    fi
+    link_one "${skill%/}" "${AGENTS_DIR}/skills"
+  done
+  end_phase
+fi
 
 # Phase 2: populate the agent's dir with links to the agent-neutral entries.
 # Skipped entirely when the agent dir IS the agent-neutral dir: linking a dir
@@ -166,8 +185,10 @@ end_phase
 echo "Skills -> ${SKILLS_DIR}"
 mkdir -p "$SKILLS_DIR"
 TARGET_DIR="$(cd "$SKILLS_DIR" && pwd -P)"
-if [ "$TARGET_DIR" = "${AGENTS_DIR}/skills" ]; then
+if [ "$SKILLS_DIR" -ef "${AGENTS_DIR}/skills" ]; then
   echo "  ok     (this is the agents dir itself; already populated)"
+elif [ "$SKILLS_DIR" -ef "${REPO_DIR}/skills" ]; then
+  echo "  ok     (this is the repo's own skills dir: every skill is there already, excluded ones too)"
 else
   # Excluded entries go first: phase 1 removed what they point at, so leaving
   # them to prune_dir would report them as pruned rather than as excluded.

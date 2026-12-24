@@ -71,8 +71,9 @@ the clone once a day and re-runs the installers, so you do not have to
 only when installing into Claude's own `~/.claude/skills` (or `~/.claude/rules`), and only for a
 clone that tracks an upstream. That one hook replays every install made from the clone, a
 project's `.claude/skills` included; a clone that only ever installed elsewhere — another agent, a
-project — gets the one-liner to wire by hand instead. `--no-auto-update` turns it off and is
-remembered, `--auto-update` turns it back on.
+project — gets the one-liner to wire by hand instead. Switching to another clone takes `--force` on
+each installer you use: it moves the links and the hook. `--no-auto-update` turns the hook off and
+is remembered, `--auto-update` turns it back on.
 
 It stays quiet unless the clone is stuck — dirty, detached, without an upstream, off the default
 branch, or diverged — and then says so once, naming the fix. Where entries were installed as

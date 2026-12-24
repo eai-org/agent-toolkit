@@ -18,7 +18,7 @@ traces back to it.
 - {…}
 
 ## Constraints
-- {Time, budget, prior commitments, learning preferences, anything that bounds the approach}
+- {Time, budget, prior commitments, anything that bounds the approach}
 
 ## Out of scope
 - {Adjacent topics the learner explicitly does not want to chase right now, protecting the zone of proximal development}
@@ -32,7 +32,7 @@ traces back to it.
 - **Push back on vagueness.** A learner who cannot say why is interviewed before anything is
   written: a bad mission is worse than none. When the interview finds no goal behind their interest
   in the topic, that interest is the mission.
-- **Revise when reality shifts.** When the learner's goal moves, update the file: a stale mission
-  must not steer future sessions.
+- **Revise when reality shifts.** When the learner's goal moves and they confirm it, update the
+  file: a stale mission must not steer future sessions.
 - **Keep it short.** A `MISSION.md` that runs past a screen has stopped being a compass and become a
   plan.
