@@ -46,9 +46,11 @@ coding-standards or convention doc, a rules file — anything that guides future
   `AGENTS.md`/`CLAUDE.md`, convention doc) goes through
   [compact-docs-writer](../compact-docs-writer/SKILL.md). Actually invoke the skill and follow its
   workflow *before* drafting or applying; reading it, applying its principles by hand, or naming it
-  after a direct edit does not count. Only where there is no skill tool or the call fails, unless
-  the user declined or cancelled it, read that `SKILL.md` instead, likewise each skill it invokes,
-  and follow the whole workflow, checks included. A check is edited directly.
+  after a direct edit does not count. Only where there is no skill tool or the call fails for a
+  technical reason, read that `SKILL.md` instead, likewise each skill it invokes, and follow the
+  whole workflow, checks included. A call the user or their permission settings refuse (decline,
+  cancel, deny rule, automatic denial) gets no fallback: leave its file unedited and put it to the
+  user. A check is edited directly.
 
 ## Autoaccept
 
@@ -58,7 +60,7 @@ and are applied without the diff being confirmed (the compaction skills' present
 included), each reported with the file it changed or that already covers it. Still put to the user
 (in a subagent, reported `blocked`), unless they already answered that question: a lesson that
 reverses an existing rule, one needing a new target or whose canonical source is unclear or out of
-reach (step 2), and any placement the agent is unsure of.
+reach (step 2), one whose compaction call was refused, and any placement the agent is unsure of.
 
 ## Recognize a persistable correction (self-trigger)
 
@@ -139,4 +141,4 @@ unsure whether it generalizes, ask the user.
    bump, through compact-skill-creator, to the same diff), a check → edited directly — presenting a
    diff and applying only on approval, Autoaccept aside. Done when every handed-over or captured
    lesson is applied, declined by the user, reported as already covered (no file edited for it) or
-   still put to the user (Autoaccept), each named in the closing message.
+   still put to the user (Autoaccept or a refused call), each named in the closing message.
