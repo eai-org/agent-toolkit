@@ -139,9 +139,9 @@ unsure whether it generalizes, ask the user.
    the mistake (must fail) and on the corrected case (must pass), both results in the proposal; one
    that cannot run here is labelled untested.
 4. **Apply the edit.** Route the write per the Hard rules — `SKILL.md` → compact-skill-creator, any
-   other doc → compact-docs-writer (a versioned skill's doc adding that skill's `SKILL.md` version
-   bump, through compact-skill-creator, to the same diff, both written or neither), a check → edited
-   directly — presenting a diff and applying only on approval, Autoaccept aside. Done when every
-   handed-over or captured lesson is applied, declined by the user, reported as already covered (no
-   file edited for it) or still put to the user (Autoaccept or a refused call), each named in the
-   closing message.
+   other doc → compact-docs-writer, a check → edited directly (a versioned skill's doc or check
+   adding that skill's `SKILL.md` version bump, through compact-skill-creator, to the same diff,
+   both written or neither) — presenting a diff and applying only on approval, Autoaccept aside.
+   Done when every handed-over or captured lesson is applied, declined by the user, reported as
+   already covered (no file edited for it) or still put to the user (Autoaccept or a refused call),
+   each named in the closing message.
