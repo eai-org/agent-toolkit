@@ -20,12 +20,12 @@
 # then drops frontmatter lines in the working tree, so HEAD's version sits past the draft's
 # closing `---`; `version-root` does the same with the skill folder as the repo root;
 # `version-crlf` commits the skill with CRLF line endings; `version-draft` checks a draft beside a
-# real file whose raised version is not committed; `version-letter-case` reaches the skill in
-# another letter case and is skipped where the volume tells them apart; `version-git-dir` checks
-# a skill inside `.git`, which gets no version line. The `base-*` cases build throwaway repos whose
-# refs exercise the base-ref resolution of the version line; in `base-upstream-*` the fork's origin
-# is behind upstream, level with it, or ahead of an old fetch, or a stale local branch is named
-# like upstream's.
+# real file whose raised version is not committed; `version-letter-case` reaches the skill with its
+# repo root and a folder inside the repo in another letter case, and is skipped where the volume
+# tells them apart; `version-git-dir` checks a skill inside `.git`, which gets no version line. The
+# `base-*` cases build throwaway repos whose refs exercise the base-ref resolution of the version
+# line; in `base-upstream-*` the fork's origin is behind upstream, level with it, or ahead of an old
+# fetch, or a stale local branch is named like upstream's.
 # The `desc-*` fixtures hold multi-line descriptions (folded, literal, plain, quoted, next-line).
 # Output lands in runs/<timestamp>/<case>.log.
 # Exits non-zero if any case failed.
@@ -187,10 +187,11 @@ run_case() {
       write_skill "$RUNS/$name-copy" "$name" 1.2
       CHECK_SKILL_AS="$RUNS/$name/$name" bash "$CHECK_SKILL" "$RUNS/$name-copy" >"$log" 2>&1 ;;
     version-letter-case)
-      version_case "$name" "$RUNS/$name" "$RUNS/$name/$name" >/dev/null 2>&1
-      other="$RUNS/VERSION-LETTER-CASE"
-      [ -d "$other" ] || { echo "SKIP $name (volume tells letter cases apart)"; return; }
-      bash "$CHECK_SKILL" "$other/$name" >"$log" 2>&1 ;;
+      version_case "$name" "$RUNS/$name" "$RUNS/$name/skills/$name" >"$log" 2>&1 && {
+        other="$RUNS/VERSION-LETTER-CASE/SKILLS"
+        [ -d "$other" ] || { echo "SKIP $name (volume tells letter cases apart)"; return; }
+        bash "$CHECK_SKILL" "$other/$name" >"$log" 2>&1
+      } ;;
     version-git-dir)
       new_repo "$RUNS/$name" main && write_skill "$RUNS/$name/.git/$name" "$name" 1.0 &&
         bash "$CHECK_SKILL" "$RUNS/$name/.git/$name" >"$log" 2>&1 && ! grep -q ': version ' "$log" ;;
