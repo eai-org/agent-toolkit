@@ -11,7 +11,8 @@ export async function repoOf($: EngineInterface): Promise<Repo> {
     const git = await $.process.run(['git', 'rev-parse', '--show-toplevel', '--path-format=absolute', '--git-common-dir'], { cwd })
     const [checkout, common] = git.stdout.trim().split(/\r?\n/)
     if (git.exitCode !== 0 || !checkout || !common) return { root: cwd, checkout: cwd }
-    return { root: parent(common), checkout }
+    // the parent of a `name.git` or submodule git dir also holds other repos
+    return { root: /\/\.(git|bare)$/.test(common) ? parent(common) : common, checkout }
   } catch {
     return { root: cwd, checkout: cwd }
   }

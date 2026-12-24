@@ -182,3 +182,10 @@ test('repoOf takes the checkout and the parent of the git common dir from git', 
   expect(t.argv).toEqual([['git', 'rev-parse', '--show-toplevel', '--path-format=absolute', '--git-common-dir']])
   expect(await repoOf(fake({ repo: '/r', git: { exitCode: 0, stdout: 'C:/w\r\nC:/r/.git\r\n' } }).$)).toEqual({ root: 'C:/r', checkout: 'C:/w' })
 })
+
+test('repoOf never takes a folder that holds other repos as the root', async () => {
+  const rootFor = async (common: string) => (await repoOf(fake({ git: { exitCode: 0, stdout: `/w\n${common}\n` } }).$)).root
+  expect(await rootFor('/work/project.git')).toBe('/work/project.git')
+  expect(await rootFor('/work/project/.bare')).toBe('/work/project')
+  expect(await rootFor('/r/.git/modules/sub')).toBe('/r/.git/modules/sub')
+})
