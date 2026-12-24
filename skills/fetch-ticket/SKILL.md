@@ -17,12 +17,12 @@ server or CLI — e.g. **Azure DevOps MCP** for ADO work items, **Atlassian MCP*
 **GitHub MCP / `gh`** for GitHub issues. Use whichever equivalent tools are connected; tool name
 prefixes vary by config. Resolve once any handle the MCP needs (e.g. Atlassian `cloudId`, ADO
 project) and reuse it. A bare id that fits several trackers: the one the project's governing docs
-name, else the `Source` host all ticket files in the planning directory share, else the only
-connected tracker MCP; still open → ask, naming your pick. If no matching MCP or CLI is available: a
-public ticket may be scraped from its URL as a fallback (you may still suggest installing the
-matching MCP when it would do the job better); a private one can't — the URL returns a login page,
-not the ticket — so stop and tell the user to install and authenticate the matching MCP server,
-then re-run.
+name, else the `Source` host all ticket files in the planning directory share, else the only tracker
+with a connected MCP or signed-in CLI; still open → ask, naming your pick. If no matching MCP or
+signed-in CLI is available: a public ticket may be scraped from its URL as a fallback (you may still
+suggest installing the matching MCP when it would do the job better); a private one can't — the URL
+returns a login page, not the ticket — so stop and tell the user to install and authenticate the
+matching MCP server or CLI, then re-run.
 
 ## Your task
 
@@ -39,8 +39,8 @@ then re-run.
    its governing docs name or already in use, default `.agents/plans/`. Inside it, first match
    wins:
    1. **Re-fetch** — the ticket already has a plan directory or flat `.TICKET.md`: write to the
-      next `<id>-<slug>-v2`, `-v3`, … name beside it, the earlier slug kept, the file named like
-      its directory (`<id>-<slug>-vN/<id>-<slug>-vN.TICKET.md`, or flat
+      next `<id>-<slug>-v2`, `-v3`, … name beside it, the highest version's slug kept, the file
+      named like its directory (`<id>-<slug>-vN/<id>-<slug>-vN.TICKET.md`, or flat
       `<id>-<slug>-vN.TICKET.md`), and say so in the result — **never overwrite**; history per
       re-fetch is kept on purpose.
    2. **Existing family** — an ancestor (parent/epic, nearest first) has a plan directory
@@ -98,7 +98,8 @@ A grouped ticket's `## Ticket set` comes first, directly after the header — se
    notes, custom fields, …), headed by the field's display name. Capture everything the ticket
    holds.
 4. `## Comments` — oldest first, each `### <author> — <date>` then the body. Best-effort: if
-   some or all can't be fetched, note it briefly here, never omit them silently.
+   some or all can't be fetched, note it briefly here, never omit them silently; a ticket confirmed
+   to have none gets no section.
 5. `## Related tickets` — see below
 6. `## Attachments` — see [attachments.md](attachments.md)
 7. `## Design references` — see [attachments.md](attachments.md)

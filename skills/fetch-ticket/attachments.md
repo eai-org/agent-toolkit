@@ -29,12 +29,13 @@ binaries; fetch from the tracker's REST API straight to disk with a bearer token
 same command, never printed or echoed:
 
 ```
-curl -fSL --connect-timeout 5 --speed-limit 1024 --speed-time 30 -w '%{num_redirects} %{urle.host}\n' --proto '=http,https' --proto-redir '=http,https' -H "Authorization: Bearer $(az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv)" -o 'attachment-<N>.<ext>' -- '<url>'
+curl -fSL --connect-timeout 5 --speed-limit 1024 --speed-time 30 -w '%{num_redirects} %{urle.host}\n' --proto '=https' --proto-redir '=https' -H "Authorization: Bearer $(az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv)" -o 'attachment-<N>.<ext>' -- '<url>'
 ```
 
 (Content URLs often share the MCP's auth; when one of the tracker's own hosts answers 401, 403, 404
 or a sign-in page, retry with the tracker's own credentials if obtainable. Never send them to any
-other host.)
+other host or over plain HTTP; a command carrying them takes
+`--proto '=https' --proto-redir '=https'`.)
 
 A failed download deletes its partial file. When curl cannot connect (exit 7, or 28 without
 "Operation too slow", the stall limit, in its error), the remaining attachments on the host it
