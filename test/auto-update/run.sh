@@ -1013,6 +1013,26 @@ case_second_clone_leaves_the_hook() {
     assert_contains "${scenario}: hook command" \
       "$(settings_get hooks.SessionStart.0.hooks.0.command)" "${first}/lib/auto-update.sh"
   done
+
+  # a/skills is the first clone's own folder, so what the second run skips are
+  # real folders, in the agents dir or behind .claude's links.
+  for scenario in shared-agents-dir own-agents-dir; do
+    export HOME="${CASE_ROOT}/home-${scenario}"
+    mkdir -p "${HOME}/a"
+    detect_claude
+    ln -s "${first}/skills" "${HOME}/a/skills"
+    CLONE="$first"
+    install_skills --agents-dir "${HOME}/a"
+    CLONE="$second"
+    if [ "$scenario" = shared-agents-dir ]; then
+      install_skills --agents-dir "${HOME}/a"
+    else
+      install_skills --agents-dir "${HOME}/b"
+    fi
+    assert_contains "${scenario}: installer output" "$OUT" "Installed entries come from ${first},"
+    assert_contains "${scenario}: hook command" \
+      "$(settings_get hooks.SessionStart.0.hooks.0.command)" "${first}/lib/auto-update.sh"
+  done
 }
 
 # A dotfiles setup: ~/.agents/skills is a link, and the agent's dir leads to the

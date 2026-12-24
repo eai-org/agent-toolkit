@@ -59,7 +59,7 @@ NOTHING_INSTALLED=0
 PHASE_DONE=0
 PHASE_SKIPPED=0
 EXISTING_SKIPPED=0
-SKIPPED_LINKS=""
+SKIPPED_PATHS=""
 
 WINDOWS=0
 case "$(uname -s)" in
@@ -177,11 +177,16 @@ save_exclusions() {
   mv -f "$tmp" "$EXCLUDE_FILE"
 }
 
-# An agent dir entry can reach its clone through the agents dir, so keep the end
-# of the chain too.
-note_skipped_link() {
-  [ -L "$1" ] || return 0
-  SKIPPED_LINKS="${SKIPPED_LINKS}$(readlink "$1")"$'\n'"$(follow_links "$1")"$'\n'
+# An entry can reach a clone through the agents dir or a linked folder, without
+# even being a link, so keep the physical path it ends at too.
+note_skipped_entry() {
+  local end parent
+  if [ -L "$1" ]; then
+    SKIPPED_PATHS="${SKIPPED_PATHS}$(readlink "$1")"$'\n'
+  fi
+  end="$(follow_links "$1")"
+  parent="$(cd -P "$(dirname "$end")" 2>/dev/null && pwd -P)" || return 0
+  SKIPPED_PATHS="${SKIPPED_PATHS}${parent}/${end##*/}"$'\n'
 }
 
 # Drop the entry an excluded name holds in directory $2. A link of ours goes as
@@ -194,7 +199,7 @@ unlink_one() {
     if [ "$FORCE" -ne 1 ]; then
       echo "  skip   ${name} (excluded, but not ours; use --force to remove it)"
       EXISTING_SKIPPED=$((EXISTING_SKIPPED + 1))
-      note_skipped_link "$dest"
+      note_skipped_entry "$dest"
       return 0
     fi
     rm -rf -- "$dest"
@@ -247,7 +252,7 @@ link_one() {
       # Counted apart from count_skip and across phases: record_invocation needs
       # to know a foreign entry was left alone anywhere in the run.
       EXISTING_SKIPPED=$((EXISTING_SKIPPED + 1))
-      note_skipped_link "$dest"
+      note_skipped_entry "$dest"
       return
     fi
   fi
@@ -750,13 +755,13 @@ claude_code_detected() {
 }
 
 # Print the clone that the hook in settings file $1 updates, when it is not this
-# one, still exists, and this run skipped links into it.
+# one, still exists, and this run skipped entries that lead into it.
 clone_still_in_use() {
   local other
   other="$(sed -n "s|.*bash '\(.*\)${AUTO_UPDATE_MARK}' --json.*|\1|p" "$1" 2>/dev/null | head -1)"
   [ -n "$other" ] && [ "$other" != "$REPO_DIR" ] || return 1
   [ -f "${other}${AUTO_UPDATE_MARK}" ] || return 1
-  case $'\n'"$SKIPPED_LINKS" in
+  case $'\n'"$SKIPPED_PATHS" in
     *$'\n'"$other"/*) printf '%s' "$other" ;;
     *) return 1 ;;
   esac
