@@ -43,12 +43,13 @@ blindness, so someone else's PR has nothing to escape and belongs to `maintainer
    stamp closes the gap later.
 3. `git fetch` the target's remote (local-only target → nothing to fetch; a failed fetch → say
    so and ask rather than diff stale refs), then diff from the merge base `<base>` of source and
-   target — its remote-tracking ref where one exists, not the local branch: `git diff <base>` for
-   the working tree, `git diff <base> <source>` for a tip. No merge base → usually a shallow clone
-   or wrong target: deepen (`git fetch --unshallow`) and retry, else ask — never fall back to
-   diffing against the target itself, which presents its own commits as the author's. Empty diff →
-   probably a wrong target (typical: a fork's default branch already holding the commits) — say so
-   and ask for the true one; it needs no local ref, `git fetch <url> <branch>` works by URL.
+   target — its remote-tracking ref where one exists, not the local branch unless the author asks
+   for the local one: `git diff <base>` for the working tree, `git diff <base> <source>` for a tip.
+   No merge base → usually a shallow clone or wrong target: deepen (`git fetch --unshallow`) and
+   retry, else ask — never fall back to diffing against the target itself, which presents its own
+   commits as the author's. Empty diff → probably a wrong target (typical: a fork's default branch
+   already holding the commits) — say so and ask for the true one; it needs no local ref,
+   `git fetch <url> <branch>` works by URL.
 4. Assemble the submission metadata as one block, hashed like the diff: the lines `subjects:`,
    `title:`, `body:`, `issues:` in that order, each followed by its value's lines verbatim —
    subjects from `git log --format=%s <base>..<source>`; from the target forge's open PR of source
@@ -194,21 +195,21 @@ convention (e.g. `.agents/plans/<slug>/`); reuse the slug of the task's existing
 planning home resolvable → default to `.agents/plans/<slug>/`, stating the choice rather than
 asking. Later rounds update the file this invocation wrote; a re-invocation writes the next free
 name — `<slug>.SELF-REVIEW-2.md`, `-3`, … — never overwriting: only its own rounds, preceded by
-every other finding of the latest file on this change, one line each with its disposition; rounds
-and findings number on from there, **Outcome** counts them all. A stamp alone edits the latest in
-place. The newest is the one to paste into the PR description or a comment. None is for
-committing, unless the project rules file says otherwise — either way committing is the author's
-move, never the agent's.
+the carried findings (those of the latest file on this change that these rounds don't list), one
+line each with its disposition; rounds and findings number on from there, **Outcome** counts them
+all. A stamp alone edits the latest in place. The newest is the one to paste into the PR
+description or a comment. None is for committing, unless the project rules file says otherwise —
+either way committing is the author's move, never the agent's.
 
 Two parts — maintainers drown in AI-generated review walls, so the visible part stays minimal.
 Visible, each line its own paragraph (blank lines between, no blockquote): the heading, **Outcome**,
 outcome-weakening caveats, **Reviewed**, **By**, verification evidence (e.g. testing performed).
 Everything else collapses into `<details>`, in order: **Intent**, **Project rules**, **Diff**,
-**Metadata**, procedural caveats, the rounds; the blank line after `</summary>` is required —
-without it the markdown inside won't render. Placement, unless project rules explicitly override:
-a caveat is visible iff it weakens what **Outcome** claims (fixes not re-reviewed, incomplete
-coverage naming the unreviewed files, a same-context fallback), procedural confirmations (e.g.
-files confirmed local-only) collapse; any other line is visible iff it records verification
+**Metadata**, procedural caveats, carried findings, the rounds; the blank line after `</summary>` is
+required — without it the markdown inside won't render. Placement, unless project rules explicitly
+override: a caveat is visible iff it weakens what **Outcome** claims (fixes not re-reviewed,
+incomplete coverage naming the unreviewed files, a same-context fallback), procedural confirmations
+(e.g. files confirmed local-only) collapse; any other line is visible iff it records verification
 performed or qualifies the outcome — proof-of-process collapses.
 
 Compact above all: one line per finding, fusing location and concrete failure; the full prose stays
