@@ -114,7 +114,11 @@ check_file() {
     if [ "$in_fm" -eq 1 ]; then [ "$line" = "---" ] && in_fm=0; continue; fi
     # Fences and list items are measured in columns, with a tab stop every 4.
     col="$line"
-    case "$line" in *$'\t'*) col="$(printf '%s\n' "$line" | expand -t 4)" ;; esac
+    # Skip the subprocess in a fence that only its closing line can end, tabs match there as blanks.
+    case "$line" in
+      *$'\t'*) [ -n "$fence_re" ] && [ "$quote_re" = "^" ] && [ -z "$item_end_re" ] ||
+        col="$(printf '%s\n' "$line" | expand -t 4)" ;;
+    esac
     if [ -n "$fence_re" ]; then
       # A fence ends with its quote or list item, and the line that ends it is read as usual.
       if [[ ! "$col" =~ $quote_re ]] || { [ -n "$item_end_re" ] && [[ "$col" =~ $item_end_re ]]; }; then
@@ -139,11 +143,14 @@ check_file() {
       item="${BASH_REMATCH[1]##*>}" item_end_re="" indent="[[:space:]]*"
       # In a quote, a fence line 4 or more columns past its opener is code.
       if [ -n "$quote" ]; then item="${item# }"; indent=" ? {0,$((${#item} + 3))}"; fi
-      fence_re="${quote_re}${indent}[${run:0:1}]{${#run},}[[:space:]]*\$"
-      # Anything but blanks before the fence is a list marker: less indentation leaves its item.
+      # Anything but blanks before the fence is a list marker: less indentation leaves its item,
+      # and a closing line 4 or more columns past the item's text is code.
       case "$item" in
-        *[![:space:]]*) item_end_re="${quote_re}${quote:+ ?} {0,$((${#item} - 1))}[^[:space:]]" ;;
+        *[![:space:]]*)
+          item_end_re="${quote_re}${quote:+ ?} {0,$((${#item} - 1))}[^[:space:]]"
+          [ -n "$quote" ] || indent=" {0,$((${#item} + 3))}" ;;
       esac
+      fence_re="${quote_re}${indent}[${run:0:1}]{${#run},}[[:space:]]*\$"
       continue
     fi
 

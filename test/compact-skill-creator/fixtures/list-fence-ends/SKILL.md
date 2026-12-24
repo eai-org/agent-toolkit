@@ -47,3 +47,9 @@ The list item ended, so this [fourth dangling link](missing-unclosed.md) is repo
 -	~~~sh
 	a tab-indented command in a list item whose marker is followed by a tab
   The list item ended, so this [eighth dangling link](missing-tab.md) is reported.
+
+- ~~~sh
+  a command before a closing line that is indented 3 past the item's text
+     ~~~
+
+  The fence is closed, so this [ninth dangling link](missing-deep-closer.md) is reported.

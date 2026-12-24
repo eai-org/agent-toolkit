@@ -35,3 +35,8 @@ metadata:
 >
 >   the same in a quoted list item, so this line stays code however far past the limit of 99 characters
 >   ~~~
+
+- ~~~md
+      ~~~
+  a closing line indented 4 past the item's text is code, so this [template](template.md) is skipped
+  ~~~

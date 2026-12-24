@@ -55,7 +55,7 @@ double-backtick|0|
 quoted-fence|0|
 quoted-fence-ends|1|quoted-fence-ends/SKILL.md:14: dangling link: missing.md;quoted-fence-ends/SKILL.md:22: dangling link: missing-too.md;quoted-fence-ends/SKILL.md:27: dangling link: missing-inner.md;quoted-fence-ends/SKILL.md:35: dangling link: missing-outer.md
 list-fence|0|
-list-fence-ends|1|list-fence-ends/SKILL.md:15: dangling link: missing-quoted.md;list-fence-ends/SKILL.md:21: dangling link: missing-item.md;list-fence-ends/SKILL.md:27: dangling link: missing-plain.md;list-fence-ends/SKILL.md:32: dangling link: missing-unclosed.md;list-fence-ends/SKILL.md:37: dangling link: missing-quoted-unclosed.md;list-fence-ends/SKILL.md:41: dangling link: missing-next-item.md;list-fence-ends/SKILL.md:45: dangling link: missing-outer-item.md;list-fence-ends/SKILL.md:49: dangling link: missing-tab.md
+list-fence-ends|1|list-fence-ends/SKILL.md:15: dangling link: missing-quoted.md;list-fence-ends/SKILL.md:21: dangling link: missing-item.md;list-fence-ends/SKILL.md:27: dangling link: missing-plain.md;list-fence-ends/SKILL.md:32: dangling link: missing-unclosed.md;list-fence-ends/SKILL.md:37: dangling link: missing-quoted-unclosed.md;list-fence-ends/SKILL.md:41: dangling link: missing-next-item.md;list-fence-ends/SKILL.md:45: dangling link: missing-outer-item.md;list-fence-ends/SKILL.md:49: dangling link: missing-tab.md;list-fence-ends/SKILL.md:55: dangling link: missing-deep-closer.md
 inline-code-start|1|inline-code-start/SKILL.md:13: dangling link: missing-quoted.md;inline-code-start/SKILL.md:17: dangling link: missing-plain.md
 as-draft-added|0|
 as-draft-removed|1|draft-removed/SKILL.md:13: dangling link: reference.md
