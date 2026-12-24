@@ -292,8 +292,8 @@ reported as "could not run".
 must show nothing else), with the PR's title as the subject. Two checks before the push, and a
 branch that fails one stays unpushed and is named in the report:
 
-- `git diff <base> HEAD | git hash-object --stdin` equals the **Diff** hash of the self-review
-  report: the commit is what the three checks ran on.
+- `git diff --src-prefix=a/ --dst-prefix=b/ <base> HEAD | git hash-object --stdin` equals the
+  **Diff** hash of the self-review report: the commit is what the three checks ran on.
 - After a `git fetch origin`, the default branch has not changed a file of this branch since the
   base.
 
