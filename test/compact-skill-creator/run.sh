@@ -190,9 +190,9 @@ run_case() {
     version-root) version_case "$name" "$RUNS/$name" "$RUNS/$name" >"$log" 2>&1 ;;
     version-crlf) version_case "$name" "$RUNS/$name" "$RUNS/$name/$name" '\r\n' >"$log" 2>&1 ;;
     version-draft)
-      version_case "$name" "$RUNS/$name" "$RUNS/$name/$name" >/dev/null 2>&1
-      write_skill "$RUNS/$name-copy" "$name" 1.2
-      CHECK_SKILL_AS="$RUNS/$name/$name" bash "$CHECK_SKILL" "$RUNS/$name-copy" >"$log" 2>&1 ;;
+      { version_case "$name" "$RUNS/$name" "$RUNS/$name/$name" &&
+        write_skill "$RUNS/$name-copy" "$name" 1.2 &&
+        CHECK_SKILL_AS="$RUNS/$name/$name" bash "$CHECK_SKILL" "$RUNS/$name-copy"; } >"$log" 2>&1 ;;
     version-letter-case)
       version_case "$name" "$RUNS/$name" "$RUNS/$name/skills/$name" >"$log" 2>&1 && {
         other="$RUNS/VERSION-LETTER-CASE/SKILLS"
