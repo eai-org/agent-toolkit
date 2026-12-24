@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Context checkup
@@ -50,14 +50,18 @@ read the env var or setting (`ENABLE_TOOL_SEARCH`, incl. `auto:N` threshold mode
 
 **1. Always-on instruction files.** Measure the entry-file chain (`CLAUDE.md`, `.claude/CLAUDE.md`,
 `CLAUDE.local.md`, or `AGENTS.md` and `.claude/AGENTS.md` when read natively) in `p` and
-**every parent dir up to root**, the user-level entry file (`~/.claude/CLAUDE.md`), the
+**every parent dir except `/`**, the user-level entry file (`~/.claude/CLAUDE.md`), the
 managed-policy one (a file such as `/Library/Application Support/ClaudeCode/CLAUDE.md` or
 `/etc/claude-code/CLAUDE.md`, or the managed `claudeMd` setting), and every rules file,
-subdirectories and symlinks included, in the project and user rules dirs (`$p/.claude/rules/`,
-`~/.claude/rules/`) that is not path-scoped (a `paths:` key in its `---` frontmatter; a body
-`paths:` line scopes nothing) — a project-rules symlink leading outside the project only once
-external imports are approved. Expand `@import` lines (recursive). `wc -w` each; an `AGENTS.md` or
-the user-level file counts once, whether read natively, imported or met on the parent walk.
+subdirectories and symlinks included, in the project and user rules dirs (`.claude/rules/` in `p`
+and in each of those parents, `~/.claude/rules/`) that is not path-scoped (a `paths:` key in its
+`---` frontmatter; a body `paths:` line scopes nothing) — a project-rules symlink leading outside
+the project only once external imports are approved. In a linked worktree inside its main checkout,
+leave out the main checkout's entry and rules files except `CLAUDE.local.md`: they do not load. With
+`CLAUDE_CONFIG_DIR` set to another folder, that folder replaces `~/.claude`, whose files then load
+only through an import or link, or when `~` is the session's folder or repo root. Expand `@import`
+lines (recursive). `wc -w` each; a file counts once, whether read natively, imported, linked or
+met on the parent walk.
 
 **2. Descriptions (often the largest unexamined chunk).** Skim the in-session lists of **skills,
 subagent types, and slash commands** — their descriptions are always loaded, except
@@ -65,12 +69,14 @@ non-model-invocable skills (see Mental model). Many rarely-used entries = standi
 agent offers a skills list with token sizes or a visibility override, take the sizes from it; the
 override (e.g. Claude Code's `skillOverrides`) hides a description without editing the skill.
 
-**3. MCP servers.** From `$s/.mcp.json` + settings, list enabled servers. Count tool **names** per
-server; note any server with long **instructions**. Flag servers irrelevant to the user's work.
+**3. MCP servers.** From `.mcp.json` in `s` and every parent dir, plus settings, list enabled
+servers; never print a `.mcp.json` or settings file whole, it can hold credentials. Count tool
+**names** per server; note any server with long **instructions**. Flag servers irrelevant to the
+user's work.
 
-**4. Enablement levers and hooks.** Read `~/.claude/settings.json`, `$p/.claude/settings.json`,
+**4. Enablement levers and hooks.** From `~/.claude/settings.json`, `$s/.claude/settings.json`,
 `$r/.claude/settings.local.json` and, when `s` differs from `r`, the legacy
-`$s/.claude/settings.local.json`. Check `enableAllProjectMcpServers`, `enabledMcpjsonServers`,
+`$s/.claude/settings.local.json`, check `enableAllProjectMcpServers`, `enabledMcpjsonServers` and
 `enabledPlugins`. Precedence: managed > local > project > user. Each plugin can pull in MCP
 servers, skills, agents, hooks. Measure `SessionStart` hook output (from its script, or a run the
 user approves) as a startup cost, and per-prompt `UserPromptSubmit` output as a cost per turn. Tool
@@ -97,11 +103,10 @@ docs); a fat memory index → `/memory-doctor`. Then ask before editing.
 # anchors, set in every shell call that runs a probe — p: the session's primary working directory after any /cd ($PWD when the shell sits there)
 # s: the project root — p resolved below; in a desktop-app worktree session (the main checkout root, which also serves its settings and hooks), set it by hand from the session's start context
 # r: where settings.local.json lives — the repo root, or the main checkout's root in a linked worktree; outside git, when that root is $HOME, on Windows, or when that root, its .git or its .claude is not owned by the user: p
-c=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; p=$PWD; s=$(cd "$p" && pwd -P); g=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); r=${g:+$(dirname "$g")}; [ "$g" != "$(git -C "$s" rev-parse --path-format=absolute --git-dir 2>/dev/null)" ] || r=$(git -C "$s" rev-parse --show-toplevel 2>/dev/null); { [ -n "$r" ] && [ "$r" != "$HOME" ]; } || r=$p
-# always-on instruction files: entry-file chain up to /, user-level and managed entry files, unscoped rules
-d=${p:?}; while :; do for f in AGENTS.md .claude/AGENTS.md CLAUDE.md .claude/CLAUDE.md CLAUDE.local.md; do [ "$d/$f" = "$c/CLAUDE.md" ] || { [ -f "$d/$f" ] && wc -w "$d/$f"; }; done; [ "$d" = / ] && break; d=$(dirname "$d"); done
+c=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; p=$PWD; case $p in *\\*) p=$(cd "$p" && pwd -P);; esac; s=$(cd "$p" && pwd -P); g=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); r=${g:+$(dirname "$g")}; [ "$g" != "$(git -C "$s" rev-parse --path-format=absolute --git-dir 2>/dev/null)" ] || r=$(git -C "$s" rev-parse --show-toplevel 2>/dev/null); { [ -n "$r" ] && [ "$r" != "$HOME" ]; } || r=$p
+# always-on instruction files: user-level and managed entry files; entry-file chain below / and unscoped rules. A link leaving the project is listed even unapproved, check it against step 1
 wc -w "${c:?}/CLAUDE.md" "/Library/Application Support/ClaudeCode/CLAUDE.md" /etc/claude-code/CLAUDE.md 2>/dev/null
-find -L "${p:?}/.claude/rules" "$c/rules" -name '*.md' -exec sh -c 'for f; do awk '"'"'{sub(/\r$/,"")} NR==1&&$0!="---"{exit 1} NR>1&&$0=="---"{exit 1} NR>1&&/^paths:/{f=1;exit} END{exit !f}'"'"' "$f" || printf "%s\0" "$f"; done' _ {} + 2>/dev/null | xargs -0 -r wc -w
-# enabled MCP + settings
-{ [ -f "${s:?}/.mcp.json" ] && cat "$s/.mcp.json"; } || echo "no .mcp.json at $s"; cat "$p/.claude/settings.json" "$r/.claude/settings.local.json" 2>/dev/null; [ "$s" = "$r" ] || cat "$s/.claude/settings.local.json" 2>/dev/null; cat "$c/settings.json" 2>/dev/null
+d=${p:?}; w=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null); m=${g%/.git}; [ "$g" != "$(git -C "$p" rev-parse --path-format=absolute --git-dir 2>/dev/null)" ] || m=$w; set -- "${c:?}/rules"; while [ "$(dirname "$d")" != "$d" ]; do a=.claude; [ "$d" = "$p" ] || [ ! "$d" -ef "$HOME" ] || [ "$w" -ef "$HOME" ] || [ "$c" -ef "$d/$a" ] || a=-; for f in AGENTS.md "$a/AGENTS.md" CLAUDE.md "$a/CLAUDE.md" CLAUDE.local.md; do [ -f "$d/$f" ] && set -- "$@" "$d/$f"; done; [ "$d/$a/rules" -ef "$c/rules" ] || set -- "$@" "$d/$a/rules"; [ "$d" -ef "$w" ] && case $w in "$m"/*) d=$w; while [ "$d" != "${m:-/}" ]; do d=$(dirname "$d"); set -- "$@" "$d/CLAUDE.local.md"; done;; esac; d=$(dirname "$d"); done; find -L "$@" -name '*.md' -exec sh -c 'for f; do [ "$f" -ef "$0" ] && continue; for g; do [ "$g" -ef "$f" ] && break; done; [ "$g" = "$f" ] || continue; case $f in */.claude/rules/*|"${0%/*}"/rules/*) awk '"'"'{sub(/\r$/,"")} NR==1&&$0!="---"{exit 1} NR>1&&$0=="---"{exit 1} NR>1&&/^paths:/{f=1;exit} END{exit !f}'"'"' "$f" && continue;; esac; printf "%s\0" "$f"; done' "$c/CLAUDE.md" {} + 2>/dev/null | xargs -0 -r wc -w
+# enabled MCP + settings: each file found, under its path. Both can hold credentials: of a .mcp.json only the server names, of a settings file only what the audit reads
+d=${s:?}; set --; while [ "$(dirname "$d")" != "$d" ]; do set -- "$@" "$d/.mcp.json"; d=$(dirname "$d"); done; [ "$s" = "$r" ] || set -- "$@" "$s/.claude/settings.local.json"; k='enableAllProjectMcpServers enabledMcpjsonServers disabledMcpjsonServers enabledPlugins skillOverrides claudeMd claudeMdExcludes'; for f in "$@" "$s/.claude/settings.json" "$r/.claude/settings.local.json" "$c/settings.json"; do [ -f "$f" ] && { printf '\n== %s\n' "$f"; case $f in */.mcp.json) jq -r '(.mcpServers // {}) + {} | keys[]' "$f" 2>/dev/null || python3 -I -c 'import json,sys; print(*(json.load(open(sys.argv[1],encoding="utf-8-sig")).get("mcpServers") or {}).keys(),sep="\n")' "$f" 2>/dev/null;; *) jq -c --arg k "$k" 'with_entries(select(.key | IN($k | splits(" ")))) + {ENABLE_TOOL_SEARCH: .env.ENABLE_TOOL_SEARCH, hooks: ((.hooks // {}) | map_values(map({matcher, hooks: [.hooks[] | {type, command}]})))}' "$f" 2>/dev/null || python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8-sig")); print(json.dumps({**{x:d[x] for x in sys.argv[2].split() if x in d}, "ENABLE_TOOL_SEARCH":d.get("env",{}).get("ENABLE_TOOL_SEARCH"), "hooks":{e:[{"matcher":m.get("matcher"),"hooks":[{"type":h.get("type"),"command":h.get("command")} for h in m["hooks"]]} for m in v] for e,v in d.get("hooks",{}).items()}}))' "$f" "$k" 2>/dev/null;; esac || echo 'not parsed (needs jq or python3, and valid JSON)'; }; done
 ```
