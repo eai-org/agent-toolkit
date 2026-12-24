@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.11"
+  version: "1.12"
 ---
 
 # Review ticket
@@ -18,23 +18,31 @@ asking whoever owns the requirements.
 ## Input
 
 - **Local ticket document(s)**: a single `.TICKET.md`, several, a ticket-set directory, or a
-  `.TICKET.md` whose `## Ticket set` section lists siblings.
+  `.TICKET.md` whose `## Ticket set` section lists siblings. Each may have been fetched again
+  since, as `<base>-vN.TICKET.md` in the same directory or a sibling one, `<base>` being its name
+  without `.TICKET.md` or a re-fetch's `-vN`. So first search the whole planning directory (the one
+  the project's governing docs name or already in use, default `.agents/plans/`), hidden and
+  gitignored files included and never only the ticket's own, for `**/<base>*.TICKET.md`. A ticket
+  outside it → search only its directory, plus the sibling ones when its directory is named after
+  it. Review the highest version among `<base>.TICKET.md` and `<base>-vN.TICKET.md`, no other name
+  and none whose `Source` names another ticket. The input named an older one → say so.
 - **One or more ticket URLs or bare ids/keys**: delegate — even for a single one — to a subagent
   running [fetch-ticket](../fetch-ticket/SKILL.md) per its
   [delegate.md](../fetch-ticket/delegate.md), so the tickets land on disk without the fetch
   bloating this session's context, then review the local files. No subagents in the harness → run
   fetch-ticket inline.
 
-Missing attachments (a non-empty warn list, or a ticket file marking one `not downloaded`) stop for
-one question: supply the files now (`/attach-to-ticket` when available) or review without them.
+Missing attachments (a non-empty warn list, or a ticket file marking one `not downloaded` that is
+still not on disk) stop for one question: supply the files now (`/attach-to-ticket` when available)
+or review without them.
 An `/attach-to-ticket` run in answer resumes the review with the files it saved; each attachment
 still missing is named as unchecked material.
 
 If the input is ambiguous or unrecognized, ask rather than guess.
 
-**Set mode** applies to multiple tickets, a set directory, or a `.TICKET.md` listing a
-`## Ticket set`. For a lone member file whose intended scope isn't obvious from the request, ask
-whether to review the whole set or just that ticket.
+**Set mode** applies to multiple tickets of one feature (unrelated ones get a review each), a set
+directory, or a `.TICKET.md` listing a `## Ticket set`. For a lone member file whose intended scope
+isn't obvious from the request, ask whether to review the whole set or just that ticket.
 
 ## Read the materials
 
@@ -58,10 +66,12 @@ widens scope: the review covers only the input tickets, never a parent's other c
 
 ## An earlier review
 
-Look for a `.TICKET-REVIEW.md` of the same ticket or set, beside it or beside an earlier `-vN`
-fetch. Its shipped questions are the first candidates: settle each against the ticket text as
-fetched now (comments included) and its Challenge log, then run the normal bar. Never copy its
-verdict or walkthrough; the ticket files and the code win.
+Look for a `.TICKET-REVIEW.md` of the same ticket or set, beside it or beside an earlier fetch,
+the unsuffixed one included. Its shipped questions are the first candidates: settle each against
+the ticket text as fetched now (comments included) and its Challenge log, then run the normal bar.
+Never copy its verdict or walkthrough; the ticket files and the code win. A question left open keeps
+the answer noted in its block; one the owner answered in full skips the challenge and still ships
+with that answer, outside the verdict count.
 
 ## Compare against the codebase
 
@@ -81,7 +91,7 @@ A question reaches the output only when it clears **both**:
    repo, another team) is a **handoff**, not a question: it ships as an action item with a
    paste-ready message to its owner, and starting never waits on it.
 2. **Survives the challenge**: a challenger (next section) hunted for the answer across every
-   checkable source and came back empty-handed, with a complete evidence trail.
+   checkable source and came back empty-handed.
 
 **Cheap-settle first.** Before challenging, settle each candidate as far as material already read
 or trivially reachable allows — set siblings on disk, code already open, an obvious lead (a
@@ -112,18 +122,20 @@ Judge the verdicts asymmetrically, in both directions:
 - **KILLED / RESHAPED — verify before accepting.** Accept only on a verifiable citation (file
   path + lines + verbatim quote, ticket id + quoted text, design frame id): open the load-bearing
   citation yourself and confirm it exists as quoted **and answers the question as asked** —
-  related evidence is not an answer. Either check fails → reject the verdict, the question stays.
+  related evidence is not an answer. Either check fails → reject the verdict and judge the
+  question as OPEN, on its trail.
   A derivation kill rests on multiple quotes composing an inference: verify each quote and that
   the conclusion follows.
   RESHAPED is a partial kill: same citation bar for the answered part, and the trail must
   explicitly cover the remainder; the narrowed question is not re-challenged.
 - **OPEN — accept only with a complete trail**: every source class probed, with what it said. On
-  an incomplete trail (a dead or errored challenger counts as one): unless the invocation preset
-  a re-challenge budget, ask the user — one batched ask covering all weak trails — whether to
-  spend a re-challenge aimed only at the unchecked sources. Still incomplete after that → keep
-  the question, naming the unchecked sources in its why-note; an unavailable source (rate-limited
-  tool, missing repo) is recorded as unchecked, never exhausted. A question is dropped only by a
-  verified kill, never by challenger failure.
+  an incomplete trail (a dead or errored challenger counts as one) with gaps a second try can fill
+  (not a skipped repo or an unconnected tool): unless the invocation preset a re-challenge budget,
+  ask the user — one batched ask covering all such trails — whether to spend a re-challenge aimed
+  only at those gaps. Otherwise, or still incomplete after that → keep the question, naming the
+  unchecked sources in its why-note; an unavailable source (rate-limited tool, missing repo) is
+  recorded as unchecked, never exhausted. A question is dropped only by a verified kill, never by
+  challenger failure.
 
 Fold the verdicts in: KILLED → settled silently, the answer surfacing as a walkthrough fact when
 it changes what the developer must know; RESHAPED → the question narrows; OPEN → the question
@@ -186,9 +198,9 @@ Why it matters: the cost if we guess wrong.
 The review is read by a human — raw in the terminal and later rendered as markdown, so format for
 both: small blocks of a few sentences, each opened by a bold lead-in, blank lines between them,
 ~40-char `━` rules between major parts (nutshell + flow-line, journey, ticket mapping) — never
-tables, nested lists, or a wall of text; no `#` headings apart from the `### <n> · <label>` line
-opening each question item. In the saved file, embed the one or two on-disk design frames that
-show the journey's main screens — a picture beats a paragraph.
+tables, nested lists, or a wall of text; no `#` headings apart from the `###` line opening each
+question or handoff and the saved file's `## Challenge log`. In the saved file, embed the one or
+two on-disk design frames that show the journey's main screens — a picture beats a paragraph.
 User-facing texts in another language? Follow each mentioned page, area, or label with the name
 the user sees, bold, in parentheses: "the client area (**klantportaal**)".
 
@@ -205,9 +217,11 @@ An earlier review of the same base is replaced, after saying so.
 
 A question settled later in the session updates the saved file, as the next phase reads only the
 files. Evidence found by digging is a kill: same citation bar, moved to the Challenge log, the
-verdict line recounted. An unprompted answer from the user stays in its question block as a
-working decision to confirm with the requirements owner; the verdict line still counts the
-question as blocking, naming it provisionally answered.
+verdict line recounted. The requirements owner's answer, passed on by the user, is noted in its
+question block as theirs, and the verdict line no longer counts a question it answers in full. An
+unprompted answer of the user's own stays in its question block as a working decision to confirm
+with the requirements owner; the verdict line still counts the question as blocking, naming it
+provisionally answered.
 
 The file must stand alone: carry relative links to each reviewed ticket file and to the parent
 (its local file when on disk, else its tracker URL), so a later session finds everything from the
@@ -225,7 +239,7 @@ skills and plugin dirs, as manual-only skills are missing from the in-session li
 blocks only with no blockers, one per ticket in the set's suggested execution order, each label
 naming its ticket:
 
-"Verify your understanding of the set first:"
+"Verify your understanding of the feature first:"
 
 ```
 /verify-understanding <review-file>
