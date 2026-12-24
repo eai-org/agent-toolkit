@@ -67,8 +67,8 @@ async function endSessionRuns($: EngineInterface): Promise<void> {
 
 // a run without a task follows the planning files its own session writes
 async function noteWrite($: EngineInterface, repo: Repo, file: string): Promise<void> {
-  const runs = await readRuns($, repo.root)
   const session = await $.session.id()
+  const runs = await readRuns($, repo.root)
   const last = runs.filter((r) => r.session === session).at(-1)
   // only .md files are listed, so another path would match no task
   if (!file.endsWith('.md') || last?.task !== '' || last.wrote === file) return

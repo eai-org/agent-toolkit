@@ -32,7 +32,7 @@ const BAND = {
   props: { hasSurvey: false, isWorking: false, maxRows: 12, bodyColumns: 160, scroll: { offset: 0, bodyRows: 12 }, view: {} },
 } as const
 
-export type World = { runs?: Partial<Run>[]; skills?: string[]; noFolder?: boolean; columns?: number; turns?: number; tree?: Record<string, Entry[]>; working?: boolean; files?: Record<string, string>; checkout?: string; bash?: { text: string; backgroundTaskId?: string } }
+export type World = { runs?: Partial<Run>[]; skills?: string[]; noFolder?: boolean; columns?: number; turns?: number; tree?: Record<string, Entry[]>; working?: boolean; files?: Record<string, string>; checkout?: string; bash?: { text: string; backgroundTaskId?: string }; onSessionId?: (saved: Record<string, unknown>) => void }
 
 export async function band($: Engine, on: On, w: World = {}) {
   mock.clock(on, { now: 10 })
@@ -53,7 +53,10 @@ export async function band($: Engine, on: On, w: World = {}) {
   const tree = { ...TREE, ...w.tree }
   const checkout = w.checkout ?? '/r'
   let session = 's1'
-  on('session.id', () => ({ value: session }))
+  on('session.id', () => {
+    w.onSessionId?.(saved)
+    return { value: session }
+  })
   on('session.turns', () => ({ value: w.turns ?? 0 }))
   on('session.cwd', () => ({ value: checkout }))
   on('session.repo', () => ({ value: { root: '/r' } }) as never)

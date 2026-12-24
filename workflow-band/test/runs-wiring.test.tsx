@@ -71,6 +71,24 @@ test('a refined idea stays on the task this session wrote when another one chang
   await ui.unmount()
 })
 
+test('noting a planning file keeps a run another session stored meanwhile', async ($, on) => {
+  const other: Run = { skill: 'handover', args: '', task: '99-old', at: 2, session: 's2', checkout: '/r' }
+  let arrives = false
+  const { ui, saved } = await band($, on, {
+    runs: [],
+    onSessionId: (store) => {
+      if (!arrives) return
+      arrives = false
+      store['runs:/r'] = [...stored(store), other]
+    },
+  })
+  await $.skill.prompt({ skill: 'refine-ticket', text: 'x\n\nARGUMENTS: add dark mode' } as never)
+  arrives = true
+  await $.tool.call({ tool: 'Write', file_path: `${ROOT}/dark-mode/dark-mode.REQUIREMENTS.md`, content: 'x' } as never)
+  expect(stored(saved).map((r) => [r.session, r.wrote !== undefined])).toEqual([['s1', true], ['s2', false]])
+  await ui.unmount()
+})
+
 test('a self-review with arguments belongs to the shown task and its group', async ($, on) => {
   const { ui, saved, tree } = await band($, on, { runs: [] })
   await $.skill.prompt({ skill: 'self-review', text: 'x\n\nARGUMENTS: autoaccept' } as never)
