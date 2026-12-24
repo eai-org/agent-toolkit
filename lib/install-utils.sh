@@ -9,6 +9,11 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   exit 1
 fi
 
+# git exports these to its hooks, and they win over git -C. An agent started from
+# such a hook would make us work on that repo instead of this clone.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES
+
 # Link targets embed AGENTS_DIR and is_ours compares path prefixes, so it
 # must be absolute.
 resolve_agents_dir() {
@@ -16,12 +21,24 @@ resolve_agents_dir() {
   AGENTS_DIR="$(cd "$AGENTS_DIR" && pwd -P)"
 }
 
+# $1 is a directory option, $2 its value. The value ends up in the invocation
+# record, which is one tab-separated line per install.
+require_dir() {
+  [ -n "${2:-}" ] || { echo "$1 needs a directory." >&2; exit 1; }
+  case "$2" in
+    -*|*$'\t'*|*$'\n'*)
+      echo "$1: invalid directory $(printf '%q' "$2")" >&2; exit 1 ;;
+  esac
+}
+
 # A CLT-less macOS python3 stub pops a blocking "install developer tools"
 # dialog instead of failing fast; bound the probe so a headless run (the
 # auto-update hook, no one present to dismiss it) can't hang on it.
+# -I because the hook runs in the user's project, and python3 would import a
+# json.py or copy.py from there.
 python3_usable() {
   local pid ticks=0
-  python3 -c 'import json' >/dev/null 2>&1 &
+  python3 -I -c 'import json' >/dev/null 2>&1 &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$ticks" -ge 30 ]; then
@@ -42,6 +59,7 @@ NOTHING_INSTALLED=0
 PHASE_DONE=0
 PHASE_SKIPPED=0
 EXISTING_SKIPPED=0
+SKIPPED_PATHS=""
 
 WINDOWS=0
 case "$(uname -s)" in
@@ -159,6 +177,18 @@ save_exclusions() {
   mv -f "$tmp" "$EXCLUDE_FILE"
 }
 
+# An entry can reach a clone through the agents dir or a linked folder, without
+# even being a link, so keep the physical path it ends at too.
+note_skipped_entry() {
+  local end parent
+  if [ -L "$1" ]; then
+    SKIPPED_PATHS="${SKIPPED_PATHS}$(readlink "$1")"$'\n'
+  fi
+  end="$(follow_links "$1")"
+  parent="$(cd -P "$(dirname "$end")" 2>/dev/null && pwd -P)" || return 0
+  SKIPPED_PATHS="${SKIPPED_PATHS}${parent}/${end##*/}"$'\n'
+}
+
 # Drop the entry an excluded name holds in directory $2. A link of ours goes as
 # is; a copy or a foreign entry stays put unless --force, same as link_one.
 unlink_one() {
@@ -169,6 +199,7 @@ unlink_one() {
     if [ "$FORCE" -ne 1 ]; then
       echo "  skip   ${name} (excluded, but not ours; use --force to remove it)"
       EXISTING_SKIPPED=$((EXISTING_SKIPPED + 1))
+      note_skipped_entry "$dest"
       return 0
     fi
     rm -rf -- "$dest"
@@ -221,6 +252,7 @@ link_one() {
       # Counted apart from count_skip and across phases: record_invocation needs
       # to know a foreign entry was left alone anywhere in the run.
       EXISTING_SKIPPED=$((EXISTING_SKIPPED + 1))
+      note_skipped_entry "$dest"
       return
     fi
   fi
@@ -295,6 +327,8 @@ AUTO_UPDATE_TIMEOUT=20
 # real dir for linked worktrees and submodules.
 toolkit_state_dir() {
   local git_dir
+  # git walks up, so a plain copy inside someone's repo would find that repo.
+  [ -z "$(git -C "$REPO_DIR" rev-parse --show-prefix 2>/dev/null)" ] || return 1
   git_dir="$(git -C "$REPO_DIR" rev-parse --absolute-git-dir 2>/dev/null)" || return 1
   [ -n "$git_dir" ] || return 1
   mkdir -p "${git_dir}/agent-toolkit" 2>/dev/null || return 1
@@ -389,6 +423,11 @@ settings_merge() {
     rc=$?
   fi
 
+  # cp -p kept a read-only mode, so no engine could write the copy.
+  if [ "$rc" -eq 4 ] && [ ! -w "$tmp" ]; then
+    rc=5
+  fi
+
   if [ "$rc" -eq 0 ]; then
     if [ -s "$tmp" ]; then
       mv -f "$tmp" "$file" || rc=5
@@ -402,7 +441,7 @@ settings_merge() {
 
 settings_merge_python() {
   local rc
-  python3 - "$1" "$2" "$3" "$4" "$AUTO_UPDATE_MARK" "$AUTO_UPDATE_TIMEOUT" <<'PY'
+  python3 -I - "$1" "$2" "$3" "$4" "$AUTO_UPDATE_MARK" "$AUTO_UPDATE_TIMEOUT" <<'PY'
 import copy, json, sys
 
 path, mode, cmd, tmp, mark, timeout = sys.argv[1:7]
@@ -715,10 +754,23 @@ claude_code_detected() {
   return 1
 }
 
+# Print the clone that the hook in settings file $1 updates, when it is not this
+# one, still exists, and this run skipped entries that lead into it.
+clone_still_in_use() {
+  local other
+  other="$(sed -n "s|.*bash '\(.*\)${AUTO_UPDATE_MARK}' --json.*|\1|p" "$1" 2>/dev/null | head -1)"
+  [ -n "$other" ] && [ "$other" != "$REPO_DIR" ] || return 1
+  [ -f "${other}${AUTO_UPDATE_MARK}" ] || return 1
+  case $'\n'"$SKIPPED_PATHS" in
+    *$'\n'"$other"/*) printf '%s' "$other" ;;
+    *) return 1 ;;
+  esac
+}
+
 # Record this run and, when it makes sense, wire the daily update hook.
 # Always exits 0: an installer that cannot set this up still installed.
 finish_auto_update() {
-  local state cfg file cmd rc had_ours marker
+  local state cfg file cmd rc had_ours marker branch other
   local opt_out=0
 
   cfg="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
@@ -776,13 +828,13 @@ finish_auto_update() {
       echo "Auto-update: off (opted out). --auto-update turns it back on."
     fi
     if [ -z "$state" ]; then
-      echo "Auto-update: the opt-out is not recorded, ${REPO_DIR} is not a git work tree we can read; a later install from a working clone turns it back on."
+      echo "Auto-update: the opt-out is not recorded, ${REPO_DIR} is not a git work tree of its own that we can read; a later install from a working clone turns it back on."
     fi
     return 0
   fi
 
   if [ -z "$state" ]; then
-    echo "Auto-update: off. ${REPO_DIR} is not a git work tree we can read, so it cannot update itself."
+    echo "Auto-update: off. ${REPO_DIR} is not a git work tree of its own that we can read, so it cannot update itself."
     return 0
   fi
 
@@ -807,7 +859,18 @@ finish_auto_update() {
     return 0
   fi
   if ! git -C "$REPO_DIR" rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
-    echo "Auto-update: nothing registered, the branch checked out in ${REPO_DIR} has no upstream to update from. Set one with git -C '${REPO_DIR}' branch --set-upstream-to origin/main, then re-run this script."
+    branch="$(git -C "$REPO_DIR" symbolic-ref --short -q HEAD 2>/dev/null)" || branch=""
+    if [ "$branch" = main ]; then
+      echo "Auto-update: nothing registered, the branch checked out in ${REPO_DIR} has no upstream to update from. Set one with git -C '${REPO_DIR}' branch --set-upstream-to origin/main, then re-run this script."
+    else
+      echo "Auto-update: nothing registered, ${REPO_DIR} is on ${branch}, which has no upstream to update from. Switch with git -C '${REPO_DIR}' checkout main, then re-run this script."
+    fi
+    return 0
+  fi
+
+  # Moving the hook but not the links would freeze what is installed.
+  if other="$(clone_still_in_use "$file")"; then
+    echo "Auto-update: unchanged. Installed entries come from ${other}, and the daily SessionStart hook in ${file} updates that clone. To install from this one instead, re-run each installer you use (install.sh, install-opinionated-rules.sh) with --force."
     return 0
   fi
 
