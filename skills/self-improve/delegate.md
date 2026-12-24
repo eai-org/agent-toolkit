@@ -27,11 +27,12 @@ subagent's job — never re-read the targets to check them.
   any obstacle to it the brief's answers don't settle (a target not writable, its canonical source
   out of reach) → that lesson is `blocked`; the other lessons are still applied. Never a plausible
   guess, never a safe default.
-- **Report, don't hand off.** Return only one line per lesson: `blocked`, while any part of it is
-  undone, with the decision or obstacle, its candidate answers, your pick with why, and each file
-  already edited for it; else `applied`, when any file was edited or created for it, with the
-  project-relative path of each (a new doc's index entry included, and an index line changed to lead
-  to a rule already there); else `covered`, with the path of the rule that already holds it. An
+- **Report, don't hand off.** Return only one line per lesson, each path project-relative, or
+  absolute outside the project: `blocked`, while any part of it is undone, with the decision or
+  obstacle, its candidate answers, your pick with why, and each file already edited for it; else
+  `applied`, when any file was edited or created for it, with the path of each (a new doc's index
+  entry included, and an index line changed to lead to a rule already there); else `covered`, with
+  the path of the rule that already holds it. An
   `applied` or `covered` line also names each governing skill/doc left out, with why, a reference
   left out for an unknown origin, and a cause only suspected. A file the brief lists as already
   edited for a lesson counts as edited for it. No diffs, no next-step commands.

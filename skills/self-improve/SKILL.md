@@ -47,10 +47,10 @@ coding-standards or convention doc, a rules file — anything that guides future
   [compact-docs-writer](../compact-docs-writer/SKILL.md). Actually invoke the skill and follow its
   workflow *before* drafting or applying; reading it, applying its principles by hand, or naming it
   after a direct edit does not count. Only where there is no skill tool or the call fails for a
-  technical reason, read that `SKILL.md` instead, likewise each skill it invokes, and follow the
-  whole workflow, checks included. A call the user or their permission settings refuse (decline,
-  cancel, deny rule, automatic denial) gets no fallback: leave its file unedited and put it to the
-  user. A check is edited directly.
+  technical reason, read that `SKILL.md` instead and follow the whole workflow, checks included;
+  each skill it invokes gets its own call under this same rule. A call the user or their permission
+  settings refuse (decline, cancel, deny rule, automatic denial) gets no fallback: leave its file
+  unedited and put it to the user. A check is edited directly.
 
 ## Autoaccept
 
@@ -86,14 +86,15 @@ unsure whether it generalizes, ask the user.
    or "always" only where they said it, "consider" where they did).
 2. **Locate the target.** Settle scope first: would the lesson hold in another project, whatever
    caused the slip in this one? No → a project doc, rule or wrapper, never a shared generic skill.
-   Yes → the governing skill or doc, shared ones included. Any file the proposal changes that is a
-   symlinked or synced copy (shown by a lock file, sync script or plugin folder of its repo or
-   install folder that covers it) is edited at the canonical source the link or marker names, never
-   one searched for — the proposal says so; source unclear, out of reach or shared beyond the
-   lesson's scope → ask, recommending a home the user controls that no update overwrites. Find each
-   skill/doc that governs this action, one the faulty output was written or reviewed under included
-   (search skills, `AGENTS.md`/`CLAUDE.md`, convention docs), and name each one left out,
-   with why, where the user first sees the target; when the repo defines a doc-placement guide (e.g.
+   Yes → the governing skill or doc, shared ones included. Any file the proposal changes or creates
+   that is, or sits in, a symlinked or synced copy (shown by a link on it or a parent folder, or by
+   a lock file, sync script or installed plugin folder of its repo or install folder that covers it)
+   is edited at the canonical source that link or marker leads to, never one searched for — the
+   proposal says so; source unclear, out of reach or shared beyond the lesson's scope → ask,
+   recommending a home the user controls that no update overwrites. Find each skill/doc that governs
+   this action, one the faulty output was written or reviewed under included (search skills,
+   `AGENTS.md`/`CLAUDE.md`, convention docs), and name each one left out, with why, where the user
+   first sees the target; when the repo defines a doc-placement guide (e.g.
    `.agents/docs/README.md`), follow it for locating and creating targets. If any exists, the target
    is among them: the most general one that owns the lesson's concern (a rule on how any text reads
    goes to the clear-writing skill, not to the task skill whose output broke it), since a task's
