@@ -37,9 +37,10 @@ set. Otherwise slugify the main worktree root — the parent of
 worktree returns the worktree's own path), else the cwd — by replacing every non-alphanumeric
 character with `-` (e.g. `/Users/me/my.app` → `-Users-me-my-app`). Either way an existing
 `<root>/<slug>/` is the entry, even without `memory/MEMORY.md`; none → list `<root>` and pick the
-entry matching the repo root. No block in it → empty memory: say so and stop. If no entry matches,
-or the user runs a different agent, **ask the user for the memory path**. Only discovery is
-agent-specific; everything below is agent-agnostic.
+entry matching the repo root. Only the memory dir (the relocated one, else the entry's `memory/`)
+holds blocks; none there → empty memory: say so and stop. If no entry matches, or the user runs a
+different agent, **ask the user for the memory path**. Only discovery is agent-specific; everything
+below is agent-agnostic.
 
 **Block** = the smallest self-contained memory unit — typically one memory file plus its `MEMORY.md`
 index line, generally one fact each, though a store may group differently. If the memory is a single
@@ -123,8 +124,8 @@ Memory files live outside the project repo and are **not** in git, so a delete i
 - **Archive, don't `rm`.** Any block leaving memory is *moved* to `memory/.archive/`, not deleted —
   an archive folder costs nothing in context and stays recoverable. Never overwrite a file there: on
   a taken name, pick a free one. Save a flat-file section whole as its own file in `.archive/`
-  beside the store, created no more readable than the store, and cut it only once that copy is
-  verified.
+  beside the store, neither copy nor folder ever more readable than the store, and cut it only once
+  that copy is verified.
 - **Keep the index honest.** Update the `MEMORY.md` index line in the **same step** as any block
   removal or relocation: never orphan a file, never dangle a pointer to a moved or archived one.
 
