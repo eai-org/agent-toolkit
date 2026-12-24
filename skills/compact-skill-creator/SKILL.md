@@ -4,7 +4,7 @@ description: Author or refine a skill for maximum token economy without losing i
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.29"
+  version: "1.30"
 ---
 
 # Compact skill creator
@@ -179,8 +179,8 @@ disclosed doc).
    - Steps end on checkable, exhaustive completion criteria?
    - [scripts/check-skill.sh](scripts/check-skill.sh) `<skill-dir>` passes on the draft laid out
      as above, with `CHECK_SKILL_AS=<real folder>`? It holds the conventions above that a script
-     can check (wrap, links, frontmatter) and prints the version at HEAD, merge base and draft
-     (as `working-tree=`) for step 6; fix every failure before presenting.
+     can check (wrap, links, frontmatter) and prints the version at HEAD, merge base, working tree
+     and draft for step 6; fix every failure before presenting.
 6. **Present & confirm** through compact-docs-writer (diff + word delta measured from the files,
    applied only on approval). In improve mode the draft **includes a version bump** — the last
    component, unless the author names a value — never a question put to the user. Skip it only

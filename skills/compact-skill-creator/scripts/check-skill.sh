@@ -3,18 +3,19 @@
 # Checks a skill folder before it ships: every .md through compact-docs-writer's check-doc.sh,
 # then the frontmatter rules — present and closed; `name` present, kebab-case and equal to the
 # folder name; `description` present and free of `:`; `disable-model-invocation: true` paired
-# with `type: flow`. A CRLF file is judged as its LF form. Inside a git repo it also prints
+# with `type: flow`. A CRLF file is judged as its LF form. Inside a git working tree it also prints
 # `metadata.version` at HEAD, at the merge base with the base ref and in the working tree, for the
 # bump decision. The base ref is resolved offline: CHECK_SKILL_BASE, else the remote HEAD of
-# `upstream` then `origin` when its target exists, else the sole name among main, master, develop,
-# development that exists as upstream/<n>, origin/<n> or a local branch. The line names the ref it
-# used; `base unknown` means none qualified (set CHECK_SKILL_BASE), `absent at base` that the
-# skill is new on the branch. The line never changes the exit code.
+# `upstream` then `origin` when its target exists (for origin, the same branch of `upstream` once
+# that has every commit of origin's), else the sole name among main, master, develop, development
+# that exists as upstream/<n>, origin/<n> or a local branch. The line names the ref it used; `base
+# unknown` means none qualified (set CHECK_SKILL_BASE), `absent at base` that the skill is new on
+# the branch. The line never changes the exit code.
 #
 # Usage: check-skill.sh <skill-dir>
 #   CHECK_SKILL_AS=<dir>  check a draft folder as if it were <dir> (the skill's real folder: name,
-#                         .editorconfig and git versions are judged there, but `working-tree=` is
-#                         the draft's version; a link resolves only beside the draft, so copy in
+#                         .editorconfig and versions are judged there, and `draft=` adds the
+#                         draft's own version; a link resolves only beside the draft, so copy in
 #                         the unchanged files its links reach).
 #   CHECK_SKILL_BASE=<ref> base ref for the merge-base version (e.g. origin/main, trunk).
 #   CHECK_DOC=<path>      check-doc.sh to use; default: ../../compact-docs-writer/scripts/check-doc.sh
@@ -90,31 +91,37 @@ if [ "$flag" = "true" ] && [ "$(fm_value type)" != "flow" ]; then
   report "$(fm_line disable-model-invocation)" "disable-model-invocation: true without type: flow"
 fi
 
-# Version at HEAD, at the merge base with the base ref, and in the working tree.
+# Version at HEAD, at the merge base with the base ref, in the working tree and in the draft.
 version_of() { awk '{ sub(/\r$/, "") } NR == 1 { if ($0 != "---") exit; next } $0 == "---" { exit } /^[[:space:]]+version:/ { v = $0; sub(/^[^:]*:[[:space:]]*/, "", v); gsub(/"/, "", v); print v; exit }'; }
 
 # Prints the base ref in short form (see the header), nothing when none or several qualify.
 resolve_base() {
   local remote target n ref cand=""
   if [ -n "${CHECK_SKILL_BASE:-}" ]; then printf '%s\n' "$CHECK_SKILL_BASE"; return; fi
+  # look up full refs only, a local branch or tag may be named like `upstream/main`
   for remote in upstream origin; do
-    target="$(git -C "$as" symbolic-ref -q --short "refs/remotes/$remote/HEAD" 2>/dev/null)" || continue
-    git -C "$as" rev-parse -q --verify "refs/remotes/$target" >/dev/null 2>&1 && { printf '%s\n' "$target"; return; }
+    target="$(git -C "$as" symbolic-ref -q "refs/remotes/$remote/HEAD" 2>/dev/null)" || continue
+    [[ $target == refs/remotes/* ]] || continue
+    git -C "$as" rev-parse -q --verify "$target" >/dev/null 2>&1 || continue
+    # `git fetch upstream main` records no upstream/HEAD, and a fork's origin may be behind
+    ref="refs/remotes/upstream/${target#"refs/remotes/$remote/"}"
+    git -C "$as" merge-base --is-ancestor "$target" "$ref" 2>/dev/null && target="$ref"
+    git -C "$as" rev-parse --abbrev-ref "$target"; return
   done
   for n in main master develop development; do
     for ref in "refs/remotes/upstream/$n" "refs/remotes/origin/$n" "refs/heads/$n"; do
       git -C "$as" rev-parse -q --verify "$ref" >/dev/null 2>&1 || continue
       [ -z "$cand" ] || return 0
-      cand="${ref#refs/remotes/}"; cand="${cand#refs/heads/}"
+      cand="$ref"
       break
     done
   done
-  printf '%s\n' "$cand"
+  [ -z "$cand" ] || git -C "$as" rev-parse --abbrev-ref "$cand"
 }
 
-if [ -d "$as" ] && top="$(git -C "$as" rev-parse --show-toplevel 2>/dev/null)"; then
-  rel="SKILL.md"
-  [ "$as" = "$top" ] || rel="${as#"$top"/}/SKILL.md"
+# git's own prefix, since `pwd -P` may spell the folder differently (letter case, `/c/` on Windows)
+if [ -d "$as" ] && [ "$(git -C "$as" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then
+  rel="$(git -C "$as" rev-parse --show-prefix)SKILL.md"
   base_ref="$(resolve_base)"
   v_head="$(git -C "$as" show "HEAD:$rel" 2>/dev/null | version_of)"
   if [ -z "$base_ref" ]; then
@@ -128,8 +135,13 @@ if [ -d "$as" ] && top="$(git -C "$as" rev-parse --show-toplevel 2>/dev/null)"; 
   else
     v_base="$(printf '%s\n' "$blob" | version_of)"
   fi
-  v_tree="$(version_of < "$skill")"
-  echo "$skill: version HEAD=${v_head:-none} merge-base(${base_ref:-none})=${v_base:-none} working-tree=${v_tree:-none}"
+  v_tree="$(version_of 2>/dev/null < "$as/SKILL.md")"
+  line="$skill: version HEAD=${v_head:-none} merge-base(${base_ref:-none})=${v_base:-none} working-tree=${v_tree:-none}"
+  if [ "$as" != "$dir" ]; then
+    v_draft="$(version_of < "$skill")"
+    line="$line draft=${v_draft:-none}"
+  fi
+  echo "$line"
 fi
 
 exit "$fail"
