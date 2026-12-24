@@ -59,8 +59,8 @@ each lesson's target (the placement table included) and edit take the agent's ow
 and are applied without the diff being confirmed (the compaction skills' present-and-confirm step
 included), each reported with the file it changed or that already covers it. Still put to the user
 (in a subagent, reported `blocked`), unless they already answered that question: a lesson that
-reverses an existing rule, one needing a new target or whose canonical source is unclear or out of
-reach (step 2), one whose compaction call was refused, and any placement the agent is unsure of.
+reverses an existing rule, one needing a new target or an ask on its canonical source (step 2), one
+whose compaction call was refused, and any placement the agent is unsure of.
 
 ## Recognize a persistable correction (self-trigger)
 
@@ -87,9 +87,10 @@ unsure whether it generalizes, ask the user.
 2. **Locate the target.** Settle scope first: would the lesson hold in another project, whatever
    caused the slip in this one? No → a project doc, rule or wrapper, never a shared generic skill.
    Yes → the governing skill or doc, shared ones included. Any file the proposal changes that is a
-   symlinked or synced copy (shown by a lock file, sync script or plugin folder that covers it) is
-   edited at its canonical source — the proposal says so; source unclear or out of reach → ask,
-   recommending a home the user controls, since an update would overwrite the copy. Find each
+   symlinked or synced copy (shown by a lock file, sync script or plugin folder of its repo or
+   install folder that covers it) is edited at the canonical source the link or marker names, never
+   one searched for — the proposal says so; source unclear, out of reach or shared beyond the
+   lesson's scope → ask, recommending a home the user controls that no update overwrites. Find each
    skill/doc that governs this action, one the faulty output was written or reviewed under included
    (search skills, `AGENTS.md`/`CLAUDE.md`, convention docs), and name each one left out,
    with why, where the user first sees the target; when the repo defines a doc-placement guide (e.g.
@@ -129,8 +130,8 @@ unsure whether it generalizes, ask the user.
    under it but no further than the lesson holds, over appending a sub-case, and a sub-case over
    a new rule. Edit only what the lesson governs: a cause the agent only suspects is named in the
    closing message, unedited; a lesson on human-read text goes into its target like any other, but
-   skills and rules are reworded to obey it themselves only at no token cost; step 4's compaction
-   skill runs on this edit alone, never its whole doc. If the lesson **reverses** an existing rule,
+   agent-read text is reworded to obey it only at no token cost; step 4's compaction skill runs on
+   this edit alone, never its whole doc. If the lesson **reverses** an existing rule,
    surface that explicitly — show the old rule, the feedback, and the proposed replacement — and
    never overwrite it silently; the contradiction may mean the feedback is context-specific, not a
    true reversal. A check is drafted outside the repo, with its proof: run it on a reproduction of
