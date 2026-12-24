@@ -23,3 +23,15 @@ metadata:
 - > * ~~~sh
   >   a fence in a list inside a quoted list item, so this line stays code however far past the limit of 99 characters it runs
   >   ~~~
+
+- ~~~sh
+  a blank line does not end the block of a list item
+
+      and deeper code stays code however far past the limit of 99 characters that this long line runs
+	a tab-indented line stays code too, however far past the limit of 99 characters that this line runs
+  ~~~
+
+> - ~~~sh
+>
+>   the same in a quoted list item, so this line stays code however far past the limit of 99 characters
+>   ~~~

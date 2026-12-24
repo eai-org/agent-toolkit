@@ -25,3 +25,17 @@ metadata:
    ```
 
 The fence is closed, so this [third dangling link](missing-plain.md) is reported.
+
+- ~~~sh
+  a command in a fenced block that is never closed
+
+The list item ended, so this [fourth dangling link](missing-unclosed.md) is reported.
+
+> - ~~~sh
+>   a command in a quoted fenced block that is never closed
+>
+> The list item ended, so this [fifth dangling link](missing-quoted-unclosed.md) is reported.
+
+10. ~~~sh
+    a command in a numbered list item that is never closed
+11. The next item ends it, so this [sixth dangling link](missing-next-item.md) is reported.

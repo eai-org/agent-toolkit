@@ -97,7 +97,7 @@ report() { printf '%s:%s: %s\n' "$1" "$2" "$3"; fail=1; }
 check_file() {
   local f="$1" as="${CHECK_DOC_AS:-$1}" dir draftdir cfgdir max line n=0 fence_re="" in_fm=0 rest target masked
   # A line with more backticks after the opening ones is inline code, not a fence.
-  local open_re='^(([[:space:]>]|([-*+]|[0-9]{1,9}[.)])[[:space:]])*)(~{3,}|(`{3,})[^`]*$)' quote quote_re run
+  local open_re='^(([[:space:]>]|([-*+]|[0-9]{1,9}[.)])[[:space:]])*)(~{3,}|(`{3,})[^`]*$)' quote quote_re item item_end_re run
   [ -f "$f" ] || { echo "check-doc: no such file: $f" >&2; fail=1; return; }
   # A target folder that does not exist yet (a draft for a new skill) still names where the
   # .editorconfig lookup starts.
@@ -113,8 +113,8 @@ check_file() {
     if [ "$n" -eq 1 ] && [ "$line" = "---" ]; then in_fm=1; continue; fi
     if [ "$in_fm" -eq 1 ]; then [ "$line" = "---" ] && in_fm=0; continue; fi
     if [ -n "$fence_re" ]; then
-      # A fence ends with the quote it's in, so a fence line with fewer `>` opens a new one.
-      if [[ ! "$line" =~ $quote_re ]]; then
+      # A fence ends with its quote or list item, and the line that ends it is read as usual.
+      if [[ ! "$line" =~ $quote_re ]] || { [ -n "$item_end_re" ] && [[ "$line" =~ $item_end_re ]]; }; then
         fence_re=""
       else
         [[ "$line" =~ $fence_re ]] && fence_re=""
@@ -126,6 +126,12 @@ check_file() {
       quote_re="^${quote//>/[[:space:]]*>}"
       run="${BASH_REMATCH[5]:-${BASH_REMATCH[4]}}"
       fence_re="${quote_re}[[:space:]]*[${run:0:1}]{${#run},}[[:space:]]*\$"
+      item="${BASH_REMATCH[1]##*>}" item_end_re=""
+      [ -n "$quote" ] && item="${item# }"
+      # Anything but blanks before the fence is a list marker: less indentation leaves its item.
+      case "$item" in
+        *[![:space:]]*) item_end_re="${quote_re}${quote:+ ?} {0,$((${#item} - 1))}[^[:space:]]" ;;
+      esac
       continue
     fi
 
