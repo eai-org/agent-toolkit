@@ -3,14 +3,14 @@ name: refine-ticket
 description: Refine a development ticket — or brainstorm a raw idea — into a validated, self-contained REQUIREMENTS document — the "what", verified against the codebase. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.29"
+  version: "1.30"
 ---
 
 # Refine ticket
 
-The **Refine** phase of Refine → Plan → Act: turn a raw ticket — or an idea to brainstorm — into a
-validated requirements document a fresh session can plan from. Analysis only — it defines **what**
-must be true when the work is done, never **how** to build it, and never touches code.
+The **Refine** phase: turn a raw ticket — or an idea to brainstorm — into a validated requirements
+document a fresh session can plan from. Analysis only — it defines **what** must be true when the
+work is done, never **how** to build it, and never touches code.
 
 An idea is a ticket that doesn't exist yet: treat the user's words as the ticket text, and grill
 to shape the idea itself — goal, in vs out of scope — before closing the branches that block
@@ -27,10 +27,16 @@ by running it → resume with the supplied files once it reports) or refine with
 fetched file is then the local ticket file. No subagents, or fetch-ticket not available → read
 the ticket from its tracker and refine with no local ticket file.
 
-An existing `.REQUIREMENTS.md` (a re-run, e.g. once a blocking answer is in): read it and its
-ticket file (`.REQUIREMENTS` → `.TICKET`, or its latest `-vN` re-fetch, file or directory) first
-— none for a tracker ticket → re-read it there, asking for its URL or id when the file doesn't
-name it; grill only on what changed since, and update it in place.
+A local `<base>.TICKET.md` or `<base>.REQUIREMENTS.md` as input: the ticket may have been fetched
+again since, beside its file or in a sibling `<base>-vN/` directory. So first search the whole
+planning directory, never only the file's own, for `**/<base>*.TICKET.md` (`<base>` without any
+`-vN`; one with no `.TICKET.md` under the shorter name, bare or with another `-vN`, is the slug's
+own and stays), keeping only `<base>.TICKET.md` and `<base>-vN.TICKET.md`: the highest `-vN` is the
+ticket file, and replaces an older one given as input — say so.
+
+An existing `.REQUIREMENTS.md` (a re-run, e.g. once a blocking answer is in): read it and that
+ticket file first — none for a tracker ticket → re-read it there, asking for its URL or id when the
+file doesn't name it; grill only on what changed since, and update it in place.
 
 ## What, not how — but verified against the code
 
