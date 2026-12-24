@@ -30,9 +30,9 @@ the ticket from its tracker and refine with no local ticket file.
 A local `<base>.TICKET.md` or `<base>.REQUIREMENTS.md` as input: the ticket may have been fetched
 again since, beside its file or in a sibling `<base>-vN/` directory. So first search the whole
 planning directory, never only the file's own, for `**/<base>*.TICKET.md` (`<base>` without any
-`-vN`; one with no `.TICKET.md` under the shorter name is the slug's own and stays), keeping only
-`<base>.TICKET.md` and `<base>-vN.TICKET.md`: the highest `-vN` is the ticket file, and replaces an
-older one given as input — say so.
+`-vN`; one with no `.TICKET.md` under the shorter name, bare or with another `-vN`, is the slug's
+own and stays), keeping only `<base>.TICKET.md` and `<base>-vN.TICKET.md`: the highest `-vN` is the
+ticket file, and replaces an older one given as input — say so.
 
 An existing `.REQUIREMENTS.md` (a re-run, e.g. once a blocking answer is in): read it and that
 ticket file first — none for a tracker ticket → re-read it there, asking for its URL or id when the
