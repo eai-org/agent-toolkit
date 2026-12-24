@@ -58,6 +58,9 @@ refine-ticket, refine-pr-review, create-implementation-plan and create-manual-te
 say "Invoke manually only" in the description and carry no `disable-model-invocation` flag on
 purpose: sibling skills must be able to start them. Do not add the flag.
 
+A skill step that looks for files or folders in a planning directory says hidden and git-ignored
+ones are included, since many search tools skip them.
+
 A repo-internal skill in `.agents/skills/` carries `metadata.internal: true`, or `npx skills add`
 offers it to everyone who installs the toolkit.
 

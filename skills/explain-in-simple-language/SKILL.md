@@ -3,7 +3,7 @@ name: explain-in-simple-language
 description: Explain code, a decision, a recap, or a question to the user, or write any text a human reads, so a fluent but often non-native reader understands it on the first read. Use when explaining or asking the user anything, when writing a review, report, brief, lesson, slide or other text a human reads, or when the user asks for simpler words or says they did not understand.
 license: MIT
 metadata:
-  version: "1.20"
+  version: "1.21"
 ---
 
 # Explain in simple language
@@ -94,13 +94,14 @@ knows the domain but just walked up to your desk, and would they understand it a
     ("If a request arrives while the cache is empty, the request goes to the database", not "A
     request that arrives while the cache is empty goes to the database").
 
-  Concrete case before general mechanism. A mistake to avoid, a what-if or a way one could take says
-  so in each of its sentences ("If the job runs twice, the customer pays twice"; "the module can
-  move out"): as plain statements ("The job runs twice. Then the customer pays twice"; "the module
-  moves out") it reads as fact, even under a heading "Pitfalls". When the verb for a harmful action
-  also means success or approval, say what harm follows, or it reads as fine ("if the client
-  retries, the server accepts the same order twice, so the customer pays twice", not just "if the
-  client retries, the server accepts the same order twice").
+  Concrete case before general mechanism. Of the cases that show the point, take the one the reader
+  is most likely to meet: a rarer one explains less, however exact. A mistake to avoid, a what-if or
+  a way one could take says so in each of its sentences ("If the job runs twice, the customer pays
+  twice"; "the module can move out"): as plain statements ("The job runs twice. Then the customer
+  pays twice"; "the module moves out") it reads as fact, even under a heading "Pitfalls". When the
+  verb for a harmful action also means success or approval, say what harm follows, or it reads as
+  fine ("if the client retries, the server accepts the same order twice, so the customer pays
+  twice", not just "if the client retries, the server accepts the same order twice").
 - **Depth.** Answer what was asked, at the depth it was asked, then stop: no history, alternatives,
   or adjacent facts unless the answer can't stand without them or whatever asked for the text
   requires them. The first sentence is the answer: yes or no, the number or range, the fact that
