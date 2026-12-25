@@ -102,11 +102,28 @@ test('a test runner in any part of the command counts, naming one without runnin
   const runs = [
     'npm ci && npm test', 'CI=1 npm test 2>&1 | tail -30', 'uv run pytest', 'docker compose exec app pytest', 'npx jest --config jest.config.js',
     'echo start\nnpm test', "cat > a.test.js <<'EOF'\nx\nEOF\nnpm test", 'bash <<EOF\nnpm test\nEOF',
+    'npm --prefix web test', 'pnpm --filter web test', 'yarn workspace web test', 'pnpm --filter web exec vitest', '.venv/bin/python -m pytest', 'uv tool run pytest',
+    'npm install && npm test', 'CI=1 npx vitest run', '(cd web && npx jest)', 'if npm test; then echo ok; fi', 'for p in a b; do npm test -w $p; done', 'ls *.test.js | xargs npx jest', 'X=$(cat .env) npm test', 'out="$(npm test -- --ci 2>&1)"',
   ]
   const others = [
     'npm install -D vitest', 'pip install pytest', 'python -m pip install pytest', 'uv add --dev pytest', 'cat jest.config.js', 'npx eslint jest.config.js', 'grep -rn pytest .',
     'git commit -m "fix: npm test"', 'git commit -m "fix\n\nnpm test; pytest"', "cat > run.md <<'EOF'\nnpm test\nEOF",
+    'npm ls vitest', 'pnpm ls vitest', 'npm outdated jest', 'npm un jest', 'npm r jest', 'pnpm up vitest', 'npm pkg get devDependencies.jest',
+    'pnpm --filter web add -D vitest', 'npm --prefix web install -D jest', 'yarn workspace web add -D jest', 'npm -w web i -D jest', 'pnpm -w add -D vitest', 'pnpm --filter test add jest',
+    '.venv/bin/pip install pytest', '.venv/bin/python -m pip install pytest', 'python3.11 -m pip install pytest', 'uv tool install pytest', 'composer require --dev phpunit/phpunit',
+    "find . -name '*.py' | xargs grep -l pytest", 'git ls-files | xargs -n 1 grep -l pytest', "cat package.json | jq '.devDependencies.jest'",
+    'if grep -q vitest package.json; then echo y; fi', 'if [ -d node_modules/jest ]; then echo y; fi', 'for f in a b; do grep -n pytest $f; done', '(grep -rn jest .)',
   ]
+  expect(runs.filter((c) => !isTestCommand(c))).toEqual([])
+  expect(others.filter(isTestCommand)).toEqual([])
+})
+
+test('a shell comment neither counts as a run nor hides the commands around it', () => {
+  const runs = [
+    "git status  # check what's changed\nnpm test -- -t 'cart'", "npm test # it's fine", "npm test -- -t '#42'", 'echo "#1" && npm test', 'echo a#b && npm test', 'echo $# && npm test', 'ls my\\ #1 && npm test',
+    "bash <<EOF\n# don't stop\nnpm test\nEOF",
+  ]
+  const others = ['# see which jest version is used\ncat package.json', 'cd web # then npm test', 'ls;# npm test', "cat > run.md <<'EOF'\n# npm test\nEOF"]
   expect(runs.filter((c) => !isTestCommand(c))).toEqual([])
   expect(others.filter(isTestCommand)).toEqual([])
 })

@@ -103,6 +103,18 @@ test('a run without counts shows its result alone', async ($, on) => {
   await ui.unmount()
 })
 
+test('listing a test runner after an edit leaves the tests stale', async ($, on) => {
+  const { ui } = await band($, on, { bash: { text: 'web@1.0.0 /r' } })
+  await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
+  await $.tool.call({ tool: 'Write', file_path: '/r/cart.py', content: 'x = 1' } as never)
+  await $.tool.call({ tool: 'Bash', command: 'npm ls vitest' } as never)
+  expect(await ui.find({ type: 'Text', text: 'no test since change' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '✓ tests' })).toBeUndefined()
+  await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
+  expect(await ui.find({ type: 'Text', text: '✓ tests' })).toBeDefined()
+  await ui.unmount()
+})
+
 test('code written in a worktree beside the repo counts, whatever the folders above it are named', async ($, on) => {
   const { ui } = await band($, on, { checkout: '/build/w', bash: { text: '3 passed' } })
   const content = 'def parse_price(s):\ndef tax(p):\ndef total(items):'

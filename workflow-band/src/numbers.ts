@@ -80,14 +80,22 @@ export function pathIn(root: string, file: string): string | undefined {
 
 const TEST_CMD = /\b(npm (run )?test|pnpm (run )?test|yarn test|bun test|npx (jest|vitest)|jest|vitest|pytest|python3? -m pytest|go test|cargo test|mvn test|gradle test|rspec|phpunit|dotnet test|node --test|deno test|make test)\b/
 
-// the single commands: cut at &&, ||, ;, |, & and line ends, never inside quotes or a heredoc
-const PARTS = /(?:<<-?\s*(["']?)(\w+)\1[\s\S]*?\n\s*\2\b|"(?:\\[\s\S]|[^"\\])*"|'[^']*'|\\[\s\S]|(?<=>)&|&(?=>)|[^"'\\&;|\n])+/g
+// the single commands and comments: cut at &&, ||, ;, |, & and line ends, never inside quotes or a heredoc
+const PARTS = /(?<=^|(?<!\\)[\s;&|()])#.*|(?:<<-?\s*(["']?)(\w+)\1[\s\S]*?\n\s*\2\b|"(?:\\[\s\S]|[^"\\])*"|'[^']*'|\\[\s\S]|(?<=>)&|&(?=>)|(?<!^|(?<!\\)[\s;&|()])#|[^"'\\&;|\n#])+/g
+// what can stand before the command itself: `if`, `(`, `CI=1`, `xargs -0`
+const LEAD = /^(?:[\s({!]|(?:if|then|elif|else|while|until|do|time|sudo)\s|\w+=\S*\s|xargs(?:\s+(?:-\S+|[\d%{}]+))*\s)+/
+// options between the tool and its subcommand: `pnpm --filter web add`, npm's -w takes a value and pnpm's doesn't
+const OPTIONS = /(?<=\b(?:npm|pnpm|yarn|bun|uv|poetry))(?:(?:(?<=\bnpm)\s+-w|\s+(?:workspace|-[CF]|--(?:filter|prefix|cwd|dir|directory|workspace)))\s+\S+|\s+-\S+)+/
 // these name a test runner without running it
-const NO_RUN = /^\s*(?:\w+=\S*\s+)*(?:sudo\s+)?(?:(?:git|gh|cat|head|tail|less|ls|grep|rg|sed|awk|echo|printf|tee|cp|mv|rm|mkdir|touch|which)\s|(?:npm|pnpm|yarn|bun|pip3?|pipx|uv|poetry|conda|cargo|gem|brew|apt|apt-get)\s+(?:i|install|ci|add|remove|uninstall|rm|update|upgrade|view|info|show|list|why|pip)\b|python3?\s+-m\s+pip\b)/
+const NO_RUN = /^(?:#|(?:\S*\/)?(?:(?:git|gh|cat|head|tail|less|ls|[ef]?grep|rg|sed|awk|jq|yq|wc|diff|tree|stat|echo|printf|tee|cp|mv|rm|mkdir|touch|which|cd|\[\[?)\s|(?:npm|pnpm|yarn|bun|pip[\d.]*|pipx|pipenv|uv|poetry|conda|cargo|gem|bundle|composer|brew|apt|apt-get)\s+(?:(?:global|tool|pm)\s+)?(?:i|install|ci|add|require|r|rm|un|remove|uninstall|up|update|upgrade|outdated|view|info|show|ls|list|tree|why|explain|search|pkg|lock|sync|pip)\s|python[\d.]*\s+-m\s+pip\s))/
 const CONFIG_FILE = /\b(?:jest|vitest|pytest)\.(?:config|setup|workspace|ini)\b/g
 
-export const isTestCommand = (command: string) =>
-  (command.replace(CONFIG_FILE, '').match(PARTS) ?? []).some((part) => TEST_CMD.test(part) && !NO_RUN.test(part))
+const isTestRun = (part: string) => {
+  const command = part.replace(OPTIONS, '')
+  return TEST_CMD.test(command) && !NO_RUN.test(command.replace(LEAD, ''))
+}
+
+export const isTestCommand = (command: string) => (command.replace(CONFIG_FILE, '').match(PARTS) ?? []).some(isTestRun)
 
 // jest and vitest count the test files on the line before, cargo prints a line per target
 const SUMMARY = /^.{0,200}\b(?:Tests:?\s+|test result: \w+\. )(?=\d).{0,200}\d (?:passed|failed)\b.*$|^.{0,200}\d (?:passed|failed)\b.{0,200} in [\d.]+s\b.*$/gm
