@@ -254,7 +254,8 @@ For each `edit` and `joint` finding, and each one taken over, it makes one edit 
 sweep may change", or gives the finding up with a reason. An edit is the whole fix of one
 finding, in every file it needs, and has one id (`e1`, `e2`). A skill's version bump is no edit
 of its own: it goes with the skill's first kept edit and is undone with its last. It writes two
-files, and keeps both current through Finish:
+files, and keeps both current through Finish, where a small fix from self-review (step 3 there)
+goes into `edits/<unit>.md` only:
 
 - `edits/<unit>.bare.md`, for the judges: a heading per edit with its id and, for each place it
   changes, the file, the text before and the text after, each in a fence longer than any fence
@@ -270,9 +271,9 @@ undone and goes on the waiting list.
 
 ### Finish
 
-More in the prompt: the verdict on each edit. A call that makes an edit no judge has seen stops
-there and returns `judge <ids>` with the changed files; the session has those judged, and the
-next call starts again at step 1 with their verdicts.
+More in the prompt: the verdict on each edit. A call that makes an edit that still needs a judge
+stops there and returns `judge <ids>` with the changed files; the session has those judged, and
+the next call starts again at step 1 with their verdicts.
 
 1. Undo each refused edit by editing the text back, never with git. One other edit for the same
    problem may follow, once: it joins both `edits/` files under a new id.
@@ -282,14 +283,19 @@ next call starts again at step 1 with their verdicts.
 3. With a change left: "Checks before a push" in the model sweep's
    [Pull requests](../model-sweep/MODEL-SWEEP.md#pull-requests), plus `check-doc.sh` on each
    edited rule and doc, with these differences. A finding self-review would ask about becomes an
-   idea, or undoes the edit it concerns. A fix that self-review makes in an item's text is an
-   edit like any other: recorded in both `edits/` files and returned with `judge`; after the
-   verdict it is proven as in step 2, and self-review runs again. A self-review that cannot run
-   at all is proof that could not run, for every edit.
+   idea, or undoes the edit it concerns. A real problem that self-review finds is fixed within
+   "What a sweep may change", also one that `main` already has. A small fix in a part the branch
+   already changes goes to no judge: recorded in `edits/<unit>.md` only, it is proven as in step
+   2, and self-review runs again, as often as Bounds allows. Any other fix in the unit's files is
+   an edit like any other, recorded in both `edits/` files and returned with `judge`. Deferred is
+   only what needs the owner's decision (an idea), or a file outside the unit or lines an open PR
+   changes, or what turns up once Bounds allows no further run (all three waiting list). A
+   self-review that cannot run at all is proof that could not run, for every edit.
 4. One `items/<item>.json` per item of the unit (Run log), its word counts from
    `collect.py words` on the copy in the base worktree and on the one in the unit's; and with a
    change `self-review/<unit>.md`, a copy of the latest report.
-5. It returns only: `done`, the changed files, what could not run, and one line on the outcome.
+5. It returns only: `done`, the changed files, what could not run, what a review wrote outside its
+   scratch folder, what else changed during it, and one line on the outcome.
 
 An edit that was refused, given up or undone by proof, and was still worth something, becomes
 an idea, with the reason and the evidence.
@@ -345,7 +351,8 @@ settled puts it in `ideas_settled`. The owner may never read this file, so nothi
 
 An edit is pushed only with all the proof that applies to it:
 
-- every edit: the judges;
+- every edit: the judges. For a small fix from self-review (Finish step 3), the self-review
+  after it stands in for them, also wherever this section lets the judges decide;
 - an edit to a skill or a rule: the cheap-model test;
 - a large rewrite: each rule of the old text matched to the new text in `edits/<unit>.md`, and
   each intended difference named in the PR description;
@@ -383,7 +390,8 @@ reasons for that edit, adds its last word to its own file and returns it, one li
 which reads that judge's file first.
 
 An edit that either judge still refuses is undone. A judge that does not return is replaced
-once by a fresh one; an edit without both verdicts has proof that could not run.
+once by a fresh one; an edit without both verdicts has proof that could not run, unless it is a
+small fix from self-review, which gets none (Finish step 3).
 
 ### Cheap-model test
 
@@ -508,6 +516,9 @@ any other result the branch stays unpushed.
 - the path of `ideas.md` and the number of new entries;
 - what could not run and why, the items not reached included;
 - each worktree or branch left behind, which stays until the owner removes it;
+- what a review wrote outside its scratch folder, with the command that undoes only that, not run;
+- what else changed during a review, not known by whom, with no such command; what the sweep itself
+  did, another unit's branch for example, is left out;
 - the cost, as far as the tools report it.
 
 It asks nothing and offers nothing to choose from.
@@ -515,8 +526,11 @@ It asks nothing and offers nothing to choose from.
 ## Bounds
 
 One other edit per refused edit; one second round per judge and edit; per unit two calls of
-Finish that return `judge`, after which an edit no judge has seen is undone and goes on the
-waiting list; the bounds of the cheap-model test and of self-review; nothing waits on the owner.
+Finish that return `judge`, after which an edit that still needs a judge is undone and goes on
+the waiting list; per unit two more runs of self-review after small fixes, after which a problem
+it finds goes on the waiting list unfixed, and an edit of this sweep that causes it is undone, with
+a run on the result that does not count here; the bounds of the cheap-model test and of
+self-review; nothing waits on the owner.
 
 ## Run log
 
