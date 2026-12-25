@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Fresh-eyes review
@@ -53,18 +53,24 @@ artifacts.
    unless the invocation has the reviewer read them.
    It writes nothing into the project: every run it makes (tests, probes) disables or redirects to
    scratch space its side outputs (coverage, reports, snapshots), which tooling writes in-tree by
-   default. Before spawning, create a marker file in scratch space and save there the file list
-   (`find <dir>/ -type f -not -path '*/.git/*'`) of each repo or directory the reviewer may run in;
-   afterwards, a listed file now gone was deleted, an unlisted one created, and a listed one newer
-   than the marker (`-newer <marker>`) modified. Its mandate, unless the invocation redirects it
-   (e.g. security only): regressions and correctness, including contradictions with surrounding
-   code, rules, or docs — though matching surrounding code is not correctness: verify any pattern
-   the change extends or mirrors is itself sound, since completing a broken rollout inherits its
-   breakage; ambiguities a reader without context would trip on; when an intent statement was
-   given, whether the change does what it says; overreach — a restriction the change adds or
-   tightens (a rule, a validation, a guard) that also blocks harmless cases: name one, and the
-   narrower condition that still stops the harm; and omissions — what the change should have touched
-   and didn't: an altered contract (file format, payload, schema, config or CLI surface) has
+   default. A probe that writes, git writes included, runs only in the scratch folder that the
+   session created and names in the prompt, always by its absolute path: a probe that relies on the
+   current directory runs in the project when its setup fails. Before spawning, create a marker
+   file in scratch space and save there, for each repo or directory the reviewer may run in and
+   always for the session's own project, the file list
+   (`find <dir>/ -type f -not -path '*/.git/*'`) and, in a git repo, the output of
+   `git status -sb`, `git rev-parse HEAD`, `git for-each-ref refs/heads refs/tags refs/stash` and
+   `git config --local --list`; afterwards, a listed file now gone was deleted, an unlisted one
+   created, a listed one newer than the marker (`-newer <marker>`) modified, and a changed branch,
+   commit, ref or config is a git write. Its mandate, unless the invocation redirects it (e.g.
+   security only): regressions and correctness, including contradictions with surrounding code,
+   rules, or docs — though matching surrounding code is not correctness: verify any pattern the
+   change extends or mirrors is itself sound, since completing a broken rollout inherits its
+   breakage; ambiguities a reader without context would trip on; when an intent statement was given,
+   whether the change does what it says; overreach — a restriction the change adds or tightens (a
+   rule, a validation, a guard) that also blocks harmless cases: name one, and the narrower
+   condition that still stops the harm; and omissions — what the change should have touched and
+   didn't: an altered contract (file format, payload, schema, config or CLI surface) has
    counterparts that must move with it — templates, samples, fixtures, seed data, docs. Find those
    by content, not location: they often sit outside the changed tree and its stack, and a literal a
    changed file copies from a shipped artifact (a header row, a sample payload) names one. A
@@ -77,10 +83,11 @@ artifacts.
    anomaly in the mechanism the change touches is a reason to audit it. If the harness cannot
    isolate a context, fall back to an adversarial pass over the same inputs in the main session.
    Done when an isolated reviewer has returned its findings, or the fallback pass ran and its result
-   is flagged as same-context (weaker) — and each repo or directory the reviewer may run in,
-   compared against that baseline, holds nothing the review wrote: created files removed, or
-   reported when something else may have written them (another session, a watcher); modified and
-   deleted ones reported.
+   is flagged as same-context (weaker) — and each repo or directory in that baseline, compared
+   against it, holds nothing the review wrote: a created file is removed only when the reviewer's
+   report or commands show that it wrote it and no commit holds it, else reported (the user,
+   another session or a watcher may have written it); modified and deleted ones and git writes
+   reported.
 4. **Report back.** Relay every finding intact — location and failure scenario included — plus
    whatever else the reviewer was instructed to return; add the session's own assessment when
    useful, but never silently drop or soften a finding. What to do with the findings is the

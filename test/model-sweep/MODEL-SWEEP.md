@@ -179,8 +179,8 @@ item, and the earlier "Not fixed" items for it. It asks the owner nothing.
 9. Write into the sweep's run log `items/<name>.json` and, with a change, `self-review/<name>.md`
    (a copy of the latest report) and `pr/<name>.md` (the PR's title as the first line, then its
    description).
-10. Return only: the changed files, the unfixed defects, what did not run, and one line on the
-    outcome.
+10. Return only: the changed files, the unfixed defects, what did not run, what a review wrote
+    outside its scratch folder, and one line on the outcome.
 
 ## The shared-PR agent
 
@@ -370,6 +370,7 @@ One per sweep, `runs/<prefix>/report.md`:
 - each contradiction of the "Not fixed" list as one question with a recommended answer, and the
   number of its other items;
 - what was not tested and why, and any worktree or branch left behind;
+- what a review wrote outside its scratch folder, with the command that undoes it, not run;
 - what it cost, and the path of `report.md`.
 
 ## Bounds

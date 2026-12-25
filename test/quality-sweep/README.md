@@ -44,7 +44,8 @@ An edit is pushed only when it passes all of these:
 
 - Two other agents judge it without knowing why it was made. Each lists what an agent would now
   do differently, and whether that could hurt or surprise a user. If one of the two refuses the
-  edit, it is undone.
+  edit, it is undone. A small fix that comes from the self-review skips these two agents: the
+  self-review runs again on it instead.
 - For a skill or a rule, the cheap-model test runs before and after the change. No task may get
   worse.
 - For a script, its test harness must pass.
