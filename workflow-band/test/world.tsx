@@ -32,7 +32,7 @@ const BAND = {
   props: { hasSurvey: false, isWorking: false, maxRows: 12, bodyColumns: 160, scroll: { offset: 0, bodyRows: 12 }, view: {} },
 } as const
 
-export type World = { runs?: Partial<Run>[]; skills?: string[]; noFolder?: boolean; columns?: number; turns?: number; tree?: Record<string, Entry[]>; working?: boolean; files?: Record<string, string> }
+export type World = { runs?: Partial<Run>[]; skills?: string[]; noFolder?: boolean; columns?: number; turns?: number; tree?: Record<string, Entry[]>; working?: boolean; files?: Record<string, string>; checkout?: string; bash?: { text: string; backgroundTaskId?: string }; onSessionId?: (saved: Record<string, unknown>) => void }
 
 export async function band($: Engine, on: On, w: World = {}) {
   mock.clock(on, { now: 10 })
@@ -51,15 +51,19 @@ export async function band($: Engine, on: On, w: World = {}) {
   const toasts: string[] = []
   const listed: unknown[] = []
   const tree = { ...TREE, ...w.tree }
+  const checkout = w.checkout ?? '/r'
   let session = 's1'
-  on('session.id', () => ({ value: session }))
+  on('session.id', () => {
+    w.onSessionId?.(saved)
+    return { value: session }
+  })
   on('session.turns', () => ({ value: w.turns ?? 0 }))
-  on('session.cwd', () => ({ value: '/r' }))
+  on('session.cwd', () => ({ value: checkout }))
   on('session.repo', () => ({ value: { root: '/r' } }) as never)
   on('session.usage', () => ({ value: { startedAt: 0, cost: { usd: 0 } } }) as never)
   on('process.run', ($, e) => {
     argv.push([...e.argv])
-    const stdout = e.argv[1] === 'rev-parse' ? '/r/.git\n' : e.argv[0] === 'uname' ? 'Darwin\n' : ''
+    const stdout = e.argv[1] === 'rev-parse' ? `${checkout}\n/r/.git\n` : e.argv[0] === 'uname' ? 'Darwin\n' : ''
     return { value: { exitCode: e.argv[1] === 'grep' ? 1 : 0, stdout, stderr: '' } } as never
   })
   on('fs.list', ($, e) => {
@@ -89,6 +93,11 @@ export async function band($: Engine, on: On, w: World = {}) {
     asked.push(question)
     return { result: { questions: e.questions, answers: { [question]: RUN_HERE } }, text: '' } as never
   })
+  on('tool.call', { tool: 'Bash' }, () => {
+    const { text = '', ...result } = w.bash ?? {}
+    return { result: { stdout: text, stderr: '', ...result }, text } as never
+  })
+  on('tool.call', { tool: 'Write' }, () => ({ result: {}, text: '' }) as never)
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('turn.complete', () => ({ text: '' }))
   on('session.end', () => ({ sessionId: 's1' }))

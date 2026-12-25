@@ -58,6 +58,67 @@ test('a refined idea shows the task created after it', async ($, on) => {
   await ui.unmount()
 })
 
+test('a refined idea stays on the task this session wrote when another one changes', async ($, on) => {
+  const { ui, tree } = await band($, on)
+  await $.skill.prompt({ skill: 'refine-ticket', text: 'x\n\nARGUMENTS: add dark mode' } as never)
+  tree[ROOT] = [...tree[ROOT]!, { name: 'dark-mode', kind: 'dir' }]
+  tree[`${ROOT}/dark-mode`] = [{ name: 'dark-mode.REQUIREMENTS.md', kind: 'file', mtimeMs: 20 }]
+  await $.tool.call({ tool: 'Write', file_path: `${ROOT}/dark-mode/dark-mode.REQUIREMENTS.md`, content: 'x' } as never)
+  await $.tool.call({ tool: 'Write', file_path: `${ROOT}/dark-mode/notes.txt`, content: 'x' } as never)
+  tree[`${ROOT}/99-old`] = [{ name: '99-old.TICKET.md', kind: 'file', mtimeMs: 30 }]
+  await $.turn.complete({ answer: '', durationMs: 1 } as never)
+  expect((await ui.find({ key: 'run' }))?.text).toBe('▶ Run plan')
+  await ui.unmount()
+})
+
+test('noting a planning file keeps a run another session stored meanwhile', async ($, on) => {
+  const other: Run = { skill: 'handover', args: '', task: '99-old', at: 2, session: 's2', checkout: '/r' }
+  let arrives = false
+  const { ui, saved } = await band($, on, {
+    runs: [],
+    onSessionId: (store) => {
+      if (!arrives) return
+      arrives = false
+      store['runs:/r'] = [...stored(store), other]
+    },
+  })
+  await $.skill.prompt({ skill: 'refine-ticket', text: 'x\n\nARGUMENTS: add dark mode' } as never)
+  arrives = true
+  await $.tool.call({ tool: 'Write', file_path: `${ROOT}/dark-mode/dark-mode.REQUIREMENTS.md`, content: 'x' } as never)
+  expect(stored(saved).map((r) => [r.session, r.wrote !== undefined])).toEqual([['s1', true], ['s2', false]])
+  await ui.unmount()
+})
+
+test('a self-review with arguments belongs to the shown task and its group', async ($, on) => {
+  const { ui, saved, tree } = await band($, on, { runs: [] })
+  await $.skill.prompt({ skill: 'self-review', text: 'x\n\nARGUMENTS: autoaccept' } as never)
+  expect(stored(saved).at(-1)).toMatchObject({ skill: 'self-review', task: '123-x', group: 1 })
+  tree[`${ROOT}/123-x`] = [...tree[`${ROOT}/123-x`]!, { name: '123-x.SELF-REVIEW.md', kind: 'file' }]
+  await $.turn.complete({ answer: '', durationMs: 1 } as never)
+  expect((await ui.find({ key: 'run' }))?.text).not.toBe('▶ Run self-review')
+  await ui.unmount()
+})
+
+test('a self-review stays on the shown task when its arguments name another one', async ($, on) => {
+  const { ui, saved } = await band($, on, { runs: [] })
+  await $.skill.prompt({ skill: 'self-review', text: 'x\n\nARGUMENTS: 99' } as never)
+  expect(stored(saved).at(-1)).toMatchObject({ task: '123-x' })
+  await ui.unmount()
+})
+
+test('a worktree shows its own planning files, and those only the main checkout has', async ($, on) => {
+  const own = '/w/.agents/plans'
+  const { ui, saved } = await band($, on, {
+    checkout: '/w', runs: [],
+    tree: { [own]: [{ name: 'README.md', kind: 'file' }, { name: '7-b', kind: 'dir' }], [`${own}/7-b`]: [{ name: '7-b.TICKET.md', kind: 'file', mtimeMs: 5 }] },
+  })
+  expect((await ui.find({ key: 'run' }))?.text).toBe('▶ Run refine')
+  await $.skill.prompt({ skill: 'execute-plan-tasks', text: `x\n\nARGUMENTS: ${PLN}` } as never)
+  expect(stored(saved).at(-1)).toMatchObject({ task: '123-x', checkout: '/w' })
+  expect(await ui.find({ type: 'Text', text: 'PR 2/2 · task 2.2' })).toBeDefined()
+  await ui.unmount()
+})
+
 test('the end of a session marks its runs ended', async ($, on) => {
   const { ui, saved } = await band($, on, { runs: [] })
   await $.skill.prompt({ skill: 'refine-ticket', text: `x\n\nARGUMENTS: ${OTHER}` } as never)

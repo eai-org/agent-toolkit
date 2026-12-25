@@ -165,15 +165,27 @@ test('listFiles reads the main checkout when the worktree has no folder', async 
   ])
 })
 
-test('listFiles prefers the checkout when it has the folder', async () => {
-  const t = fake({ tree: { '/w/p': [{ name: 'a.md', kind: 'file' }], '/r/p': [{ name: 'b.md', kind: 'file' }] } })
-  expect(await listFiles(t.$, { root: '/r', checkout: '/w' }, ['p'])).toEqual([{ path: '/w/p/a.md', mtimeMs: 7 }])
+test('listFiles prefers the checkout for a file that both have', async () => {
+  const t = fake({ tree: { '/w/p': [{ name: 'a.md', kind: 'file' }], '/r/p': [{ name: 'a.md', kind: 'file' }, { name: 'b.md', kind: 'file' }] } })
+  expect(await listFiles(t.$, { root: '/r', checkout: '/w' }, ['p'])).toEqual([{ path: '/w/p/a.md', mtimeMs: 7 }, { path: '/r/p/b.md', mtimeMs: 7 }])
+  expect(await listFiles(t.$, { root: '/w', checkout: '/w' }, ['p'])).toEqual([{ path: '/w/p/a.md', mtimeMs: 7 }])
 })
 
 test('repoOf falls back to the cwd outside a repo', async () => {
   expect(await repoOf(fake().$)).toEqual({ root: '/c', checkout: '/c' })
 })
 
-test('repoOf takes the parent of the git common dir', async () => {
-  expect(await repoOf(fake({ repo: '/w', git: { exitCode: 0, stdout: '/r/.git\n' } }).$)).toEqual({ root: '/r', checkout: '/w' })
+test('repoOf takes the checkout and the parent of the git common dir from git', async () => {
+  // in a linked worktree the engine names the main checkout
+  const t = fake({ repo: '/r', git: { exitCode: 0, stdout: '/w\n/r/.git\n' } })
+  expect(await repoOf(t.$)).toEqual({ root: '/r', checkout: '/w' })
+  expect(t.argv).toEqual([['git', 'rev-parse', '--show-toplevel', '--path-format=absolute', '--git-common-dir']])
+  expect(await repoOf(fake({ repo: '/r', git: { exitCode: 0, stdout: 'C:/w\r\nC:/r/.git\r\n' } }).$)).toEqual({ root: 'C:/r', checkout: 'C:/w' })
+})
+
+test('repoOf never takes a folder that holds other repos as the root', async () => {
+  const rootFor = async (common: string) => (await repoOf(fake({ git: { exitCode: 0, stdout: `/w\n${common}\n` } }).$)).root
+  expect(await rootFor('/work/project.git')).toBe('/work/project.git')
+  expect(await rootFor('/work/project/.bare')).toBe('/work/project')
+  expect(await rootFor('/r/.git/modules/sub')).toBe('/r/.git/modules/sub')
 })

@@ -68,26 +68,60 @@ function callsIn(text: string, known: Defs, own: string[]): string[] {
   return [...names]
 }
 
-// Windows paths may use either slash.
-export function inProject(file: string, root: string): boolean {
-  const f = file.replace(/\\/g, '/')
-  const r = root.replace(/\\/g, '/').replace(/\/+$/, '')
-  return f === r || f.startsWith(`${r}/`)
+// Windows paths may use either slash and either case for the drive.
+const unified = (path: string) => path.replace(/\\/g, '/').replace(/^[a-z]:/, (drive) => drive.toUpperCase())
+
+// the file's path below root, undefined outside it
+export function pathIn(root: string, file: string): string | undefined {
+  const f = unified(file)
+  const r = `${unified(root).replace(/\/+$/, '')}/`
+  return f.startsWith(r) ? f.slice(r.length) : undefined
 }
 
 const TEST_CMD = /\b(npm (run )?test|pnpm (run )?test|yarn test|bun test|npx (jest|vitest)|jest|vitest|pytest|python3? -m pytest|go test|cargo test|mvn test|gradle test|rspec|phpunit|dotnet test|node --test|deno test|make test)\b/
 
-export const isTestCommand = (command: string) => TEST_CMD.test(command)
+// the single commands and comments: cut at &&, ||, ;, |, & and line ends, never inside quotes or a heredoc
+const PARTS = /(?<=^|(?<!\\)[\s;&|()])#.*|(?:<<-?\s*(["']?)(\w+)\1[\s\S]*?\n\s*\2\b|"(?:\\[\s\S]|[^"\\])*"|'[^']*'|\\[\s\S]|(?<=>)&|&(?=>)|(?<!^|(?<!\\)[\s;&|()])#|[^"'\\&;|\n#])+/g
+// what can stand before the command itself: `if`, `(`, `CI=1`, `xargs -0`
+const LEAD = /^(?:[\s({!]|(?:if|then|elif|else|while|until|do|time|sudo)\s|\w+=\S*\s|xargs(?:\s+(?:-\S+|[\d%{}]+))*\s)+/
+// options between the tool and its subcommand: `pnpm --filter web add`, npm's -w takes a value and pnpm's doesn't
+const OPTIONS = /(?<=\b(?:npm|pnpm|yarn|bun|uv|poetry))(?:(?:(?<=\bnpm)\s+-w|\s+(?:workspace|-[CF]|--(?:filter|prefix|cwd|dir|directory|workspace)))\s+\S+|\s+-\S+)+/
+// these name a test runner without running it
+const NO_RUN = /^(?:#|(?:\S*\/)?(?:(?:git|gh|cat|head|tail|less|ls|[ef]?grep|rg|sed|awk|jq|yq|wc|diff|tree|stat|echo|printf|tee|cp|mv|rm|mkdir|touch|which|cd|\[\[?)\s|(?:npm|pnpm|yarn|bun|pip[\d.]*|pipx|pipenv|uv|poetry|conda|cargo|gem|bundle|composer|brew|apt|apt-get)\s+(?:(?:global|tool|pm)\s+)?(?:i|install|ci|add|require|r|rm|un|remove|uninstall|up|update|upgrade|outdated|view|info|show|ls|list|tree|why|explain|search|pkg|lock|sync|pip)\s|python[\d.]*\s+-m\s+pip\s))/
+const CONFIG_FILE = /\b(?:jest|vitest|pytest)\.(?:config|setup|workspace|ini)\b/g
+
+const isTestRun = (part: string) => {
+  const command = part.replace(OPTIONS, '')
+  return TEST_CMD.test(command) && !NO_RUN.test(command.replace(LEAD, ''))
+}
+
+export const isTestCommand = (command: string) => (command.replace(CONFIG_FILE, '').match(PARTS) ?? []).some(isTestRun)
+
+// jest and vitest count the test files on the line before, cargo prints a line per target
+const SUMMARY = /^.{0,200}\b(?:Tests:?\s+|test result: \w+\. )(?=\d).{0,200}\d (?:passed|failed)\b.*$|^.{0,200}\d (?:passed|failed)\b.{0,200} in [\d.]+s\b.*$/gm
+
+// failures on a summary line: a label or a runner's counts can stand before them, words after a comma can't
+const FAILURES = /^(?:.{0,200}\b(?:Tests|Test Suites|Test Files|Spec Files|test result|tests run):?[ \t]+|[ \t=]*)(?:(?:FAILED|ok)[.| ]+)?(?:\d+ (?:(?:passed|skipped|tests completed)(?: \([^)\n]*\))? *[,;|]|(?:scenarios?|steps?) \() *)*([1-9]\d*) fail(?:ed|ing)?(?= *(?:[,;] *(?:\d|$)|[|()=]|in \d|$))|^[ \t]*[ℹ#] fail ([1-9]\d*)/m
+
+const sum = (text: string, re: RegExp) => {
+  const found = [...text.matchAll(re)]
+  return found.length ? found.reduce((n, m) => n + Number(m[1]), 0) : undefined
+}
 
 // Pass and fail counts from pytest, jest/vitest, cargo, node --test and TAP.
 function testCounts(output: string): { passed?: number; failed?: number } {
+  const summary = output.match(SUMMARY)?.join('\n')
   const num = (re: RegExp) => {
     const m = re.exec(output)
     return m ? Number(m[1]) : undefined
   }
+  // "2 failed" outside the summary can be a log line or the name of a test
+  if (summary) {
+    return { passed: sum(summary, /(\d+) passed\b/g), failed: sum(summary, /(\d+) failed\b/g) ?? num(/^.*\bTest (?:Suites:|Files)\s.*?(\d+) failed\b/m) }
+  }
   return {
-    passed: num(/(\d+) (?:passed|passing)\b/) ?? num(/(?:ℹ |# )pass (\d+)/),
-    failed: num(/(\d+) (?:failed|failing)\b/) ?? num(/(?:ℹ |# )fail (\d+)/),
+    passed: num(/(?:ℹ |# )pass (\d+)/) ?? num(/(\d+) (?:passed|passing)\b/),
+    failed: num(/(?:ℹ |# )fail (\d+)/) ?? num(/(\d+) (?:failed|failing)\b/),
   }
 }
 
@@ -137,8 +171,16 @@ export function edited(n: Numbers, file: string, before: string, after: string, 
   }
 }
 
-export const testRan = (n: Numbers, failed: boolean | undefined, output: string): Numbers =>
-  ({ ...n, tests: { state: failed ? 'fail' : 'pass', ...testCounts(output) } })
+export function testRan(n: Numbers, command: string, failed: boolean | undefined, output: string): Numbers {
+  const text = output.replace(/\x1b\[[\d;]*m/g, '')
+  const counts = testCounts(text)
+  const failures = FAILURES.exec(text)
+  // after a pipe, `;` or `||` the exit code is another command's
+  const isFail = failed || (/[|;\n]/.test(command) && failures !== null)
+  // the first of two runners in a command can count none where the second one fails
+  if (isFail && !counts.failed && failures) counts.failed = Number(failures[1] ?? failures[2])
+  return { ...n, tests: { state: isFail ? 'fail' : 'pass', ...counts } }
+}
 
 export const tokensUsed = (n: Numbers, used: Usage | undefined): Numbers =>
   (used ? { ...n, tokens: addTokens(n.tokens, used) } : n)
@@ -160,23 +202,24 @@ export function turnEnded(n: Numbers, t: { cost?: number; used?: Usage; duration
   }
 }
 
-function gitGrep($: EngineInterface, ...args: string[]) {
-  return $.process.run(['git', 'grep', '--untracked', ...args]).catch(() => undefined)
+// git grep only searches from its cwd down
+function gitGrep($: EngineInterface, root: string, ...args: string[]) {
+  return $.process.run(['git', 'grep', '--untracked', ...args], { cwd: root }).catch(() => undefined)
 }
 
 // the definitions that exist now: what new code can reuse
-export async function scanDefs($: EngineInterface): Promise<Defs> {
-  const grep = await gitGrep($, '-nE', GREP_DEFS)
+export async function scanDefs($: EngineInterface, root: string): Promise<Defs> {
+  const grep = await gitGrep($, root, '-nE', GREP_DEFS)
   return grep?.exitCode === 0 ? parseDefs(grep.stdout) : new Map()
 }
 
 // a removed or renamed definition that isn't defined again but still called somewhere
 // shortcut: name match with git grep, so a same-named call in another module counts too
-export async function openCallers($: EngineInterface, removed: string[]): Promise<Callers> {
+export async function openCallers($: EngineInterface, root: string, removed: string[]): Promise<Callers> {
   const stillRemoved: string[] = []
   const callers: string[] = []
   for (const name of removed) {
-    const rows = hits((await gitGrep($, '-nw', '-e', name))?.stdout ?? '')
+    const rows = hits((await gitGrep($, root, '-nw', '-e', name))?.stdout ?? '')
     if (rows.some((r) => defsIn(r.file, r.text.trimStart()).includes(name))) continue
     const call = new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}\\s*\\(`)
     const refs = rows.filter((r) => call.test(r.text)).map((r) => `${r.file}:${r.line}`)

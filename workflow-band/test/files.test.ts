@@ -62,6 +62,12 @@ test('an attachment beside a lone ticket keeps the task', () => {
   expect(tasks[0]!.files.length).toBe(1)
 })
 
+test('a Markdown attachment joins its ticket', () => {
+  const tasks = tasksFrom([f('123-x/123-x.TICKET.md'), f('123-x/attachment-1.md'), f('123-x/api-notes.md')])
+  expect(tasks.map((t) => t.key)).toEqual(['123-x'])
+  expect(rpacFiles(tasks[0]!).other).toEqual([P('123-x/attachment-1.md'), P('123-x/api-notes.md')])
+})
+
 test('a re-fetched ticket set keeps its children and drops the parent, in any order', () => {
   const input = [f('100-p/100-p.TICKET.md'), f('100-p-v2/100-p-v2.TICKET.md'), f('100-p-v2/101-w.TICKET.md'), f('100-p/101-w.REQUIREMENTS.md')]
   for (const files of [input, [...input].reverse()]) {
@@ -77,4 +83,10 @@ test('a loose doc joins the only task in its folder, not a folder of several', (
   expect(rpacFiles(one[0]!).other).toEqual([P('snag/figma-notes.md')])
   const many = tasksFrom([f('100-p/101-w.TICKET.md'), f('100-p/102-a.TICKET.md'), f('100-p/notes.md')])
   expect(many.flatMap((t) => rpacFiles(t).other)).toEqual([])
+})
+
+test('a loose doc of the main checkout joins its task in a worktree', () => {
+  const main = '/r/.agents/plans/123-x/notes.md'
+  const tasks = tasksFrom([{ path: '/w/.agents/plans/123-x/123-x.TICKET.md', mtimeMs: 1 }, { path: main, mtimeMs: 1 }])
+  expect(rpacFiles(tasks[0]!).other).toEqual([main])
 })

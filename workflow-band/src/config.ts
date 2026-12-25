@@ -20,7 +20,7 @@ export function parseConfig(text: string): Record<string, string> | undefined {
 
 export function rootsFor(wf: Workflow, folders: Record<string, string>): readonly string[] {
   const dir = Object.hasOwn(folders, wf.id) ? folders[wf.id] : undefined
-  return dir && !unsafe(dir) ? [dir] : wf.roots
+  return dir && !unsafe(dir) ? [dir.replace(/^(?:\.\/+)+|\/+$/g, '') || '.'] : wf.roots
 }
 
 export async function readFolders($: EngineInterface, repo: Repo): Promise<Record<string, string>> {
@@ -28,13 +28,13 @@ export async function readFolders($: EngineInterface, repo: Repo): Promise<Recor
     const text = await $.fs.read(`${base}/${FILE}`).then(String, () => undefined)
     if (text === undefined) continue
     const folders = parseConfig(text)
-    if (folders) return folders
+    if (folders && !Object.values(folders).some(unsafe)) return folders
     const session = await $.session.id()
     if (warned !== session) {
       warned = session
-      $.ui.toast(`workflow-band: ${FILE} is invalid, using the default folders`)
+      $.ui.toast(folders ? `workflow-band: folders in ${FILE} must be relative paths inside the repo, using the default folder` : `workflow-band: ${FILE} is invalid, using the default folders`)
     }
-    return {}
+    return folders ?? {}
   }
   return {}
 }

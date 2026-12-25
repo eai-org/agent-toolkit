@@ -17,3 +17,11 @@ test('an invalid file means the defaults and one toast', async ($, on) => {
   expect(toasts).toEqual(['workflow-band: .agents/workflow-band.json is invalid, using the default folders'])
   await ui.unmount()
 })
+
+test('a folder outside the repo means the default one and one toast', async ($, on) => {
+  const { ui, toasts } = await band($, on, { files: { [CONFIG]: '{"folders":{"rpac":"../plans"}}' } })
+  await $.turn.complete({ answer: '', durationMs: 1 } as never)
+  expect(await ui.find({ key: 'steps' })).toBeDefined()
+  expect(toasts).toEqual(['workflow-band: folders in .agents/workflow-band.json must be relative paths inside the repo, using the default folder'])
+  await ui.unmount()
+})

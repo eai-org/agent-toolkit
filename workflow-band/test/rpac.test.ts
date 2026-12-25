@@ -146,11 +146,36 @@ test('taskOf finds the task by a checkout-relative path, only for RPAC skills', 
   expect(rpac.taskOf('other-skill', '.agents/plans/123-x/123-x.PLAN.md', tasks)).toBeUndefined()
 })
 
+test('taskOf reads a path as people type it, with spaces too', async () => {
+  const at = (root: string) => rpac.tasks([{ path: `${root}/.agents/plans/123-x/123-x.PLAN.md`, mtimeMs: 1 }, { path: `${root}/.agents/plans/123-x/123-x.TICKET.md`, mtimeMs: 1 }], reader({}))
+  const plan = '.agents/plans/123-x/123-x.PLAN.md'
+  for (const args of [`@${plan} task 2.2`, `./${plan}`, `"${plan}" 2.2`, `finish @${plan}`]) expect(rpac.taskOf('execute-plan-tasks', args, await at('/r'))).toBe('123-x')
+  const spaced = '/Users/me/My Projects/r'
+  for (const args of [`${spaced}/${plan} 2.2`, `@"${spaced}/${plan}" 2.2`]) expect(rpac.taskOf('execute-plan-tasks', args, await at(spaced))).toBe('123-x')
+})
+
+test('only self-review never takes a task', () => {
+  expect(rpac.skills.filter((s) => !rpac.takesTask(`agent-toolkit:${s}`))).toEqual(['self-review'])
+})
+
 test('annotate fills the task item and group', async () => {
   const io = reader({ [PLN]: PLAN })
   const task = (await rpac.tasks(SPLIT.map((s) => f(`123-x/123-x.${s}.md`)), io))[0]!
   expect((await rpac.annotate(run({ skill: 'execute-plan-tasks', args: PLN }), task, [], io)).item).toBe('2.2')
+  expect((await rpac.annotate(run({ skill: 'execute-plan-tasks', args: `${PLN} task 2.3` }), task, [], io)).item).toBe('2.3')
   expect((await rpac.annotate(run({ skill: 'self-review' }), task, [], io)).group).toBe(1)
+})
+
+test('an execute run is on the task its words name, on the first open one without words, else on none', async () => {
+  const io = reader({ [PLN]: PLAN.replace('[X] **1.2', '[ ] **1.2') })
+  const task = (await rpac.tasks(SPLIT.map((s) => f(`123-x/123-x.${s}.md`)), io))[0]!
+  const item = async (args: string) => (await rpac.annotate(run({ skill: 'execute-plan-tasks', args }), task, [], io)).item
+  for (const args of [PLN, `"${PLN}"`, '123', '']) expect(await item(args)).toBe('1.2')
+  for (const words of ['2.2', '2.2-2.3', 'task 2.2, please', 'group 2']) expect(await item(`${PLN} ${words}`)).toBe('2.2')
+  for (const words of ['9.9', '2.22', 'autoaccept', 'group 9']) expect(await item(`${PLN} ${words}`)).toBeUndefined()
+  expect(await item(`"/Users/me/My Projects/r/123-x.PLAN.md"`)).toBe('1.2')
+  expect(await item(`"/work/group 2/r/123-x.PLAN.md"`)).toBe('1.2')
+  expect(await item(`finish the reject dialog in @${PLN}`)).toBeUndefined()
 })
 
 test('every group ticked before any review: each run goes to the group the view offers, and none is left open', async () => {

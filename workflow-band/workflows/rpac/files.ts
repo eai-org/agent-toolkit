@@ -27,25 +27,25 @@ const parse = (file: FileInfo): Parsed => {
   return { file, base, stem, folder, suffix, version: v ? Number(v[2]) : 1 }
 }
 
-const dir = (path: string) => path.slice(0, path.lastIndexOf('/'))
-
 const parseAll = (files: FileInfo[]) => files.filter((f) => f.path.endsWith('.md')).map(parse)
 
 const SINGLE: Record<string, 'ticket' | 'requirements' | 'plan' | 'decisions' | 'manualTest'> = {
   TICKET: 'ticket', REQUIREMENTS: 'requirements', PLAN: 'plan', DECISIONS: 'decisions', 'MANUAL-TEST': 'manualTest',
 }
 
+const makesTask = (p: Parsed) => p.suffix === 'TICKET' || p.suffix === 'REQUIREMENTS'
+
 export function tasksFrom(files: FileInfo[]): Task[] {
   const byBase = new Map<string, Parsed[]>()
   const basesIn = new Map<string, Set<string>>()
   for (const p of parseAll(files)) {
     byBase.set(p.base, [...(byBase.get(p.base) ?? []), p])
-    basesIn.set(p.folder, (basesIn.get(p.folder) ?? new Set()).add(p.base))
+    if (makesTask(p)) basesIn.set(p.folder, (basesIn.get(p.folder) ?? new Set()).add(p.base))
   }
   const tasks: Task[] = []
   const loose: Parsed[] = []
   for (const [base, ps] of byBase) {
-    if (!ps.some((p) => ['TICKET', 'REQUIREMENTS'].includes(p.suffix))) {
+    if (!ps.some(makesTask)) {
       loose.push(...ps)
       continue
     }
@@ -54,9 +54,9 @@ export function tasksFrom(files: FileInfo[]): Task[] {
     if (sharesFolder && ps.every((p) => p.suffix === 'TICKET' && p.stem === p.folder)) continue
     tasks.push({ key: base, title: base, files: ps.map((p) => p.file), mtimeMs: Math.max(...ps.map((p) => p.file.mtimeMs)) })
   }
-  // a file with no task of its own joins the only task in its folder
+  // a file with no task of its own joins the only task in its folder, matched by name: it can be in another checkout
   for (const p of loose) {
-    const owners = tasks.filter((t) => t.files.some((f) => dir(f.path) === dir(p.file.path)))
+    const owners = tasks.filter((t) => t.files.some((f) => parse(f).folder === p.folder))
     if (owners.length !== 1) continue
     owners[0]!.files.push(p.file)
     owners[0]!.mtimeMs = Math.max(owners[0]!.mtimeMs, p.file.mtimeMs)
