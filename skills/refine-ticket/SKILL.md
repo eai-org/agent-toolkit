@@ -125,7 +125,8 @@ the highest earlier version's (down to the unsuffixed base). A tracker ticket wi
 has its slug and target path confirmed before the first grill question, so the check runs there;
 an idea in words has them confirmed once its goal and scope are shaped, before the branch
 grilling, and the check runs then, at that path only. Found and not the input → say so, name the
-`.PLAN`/`.MANUAL-TEST` of that base that would go stale, and ask once:
+`.PLAN`/`.MANUAL-TEST` of that base that would go stale, and, unless the invocation settles it, ask
+once:
 
 - **Update in place** (recommended): read that file and the highest `-vN` ticket first, grill only
   on what changed, keep settled decisions, update the same file.

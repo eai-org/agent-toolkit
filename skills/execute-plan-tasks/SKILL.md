@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.10"
+  version: "0.11"
 ---
 
 # Execute plan tasks
@@ -146,11 +146,12 @@ Report, in order:
    - "Re-plan from the requirements, when the task's approach has to change:", on the plan's
      upstream (`<upstream-path>`): its name with `.PLAN` replaced by `.REQUIREMENTS` when that
      exists, else with `.PLAN` removed when that exists. Printed → warn ahead of the blocks that
-     re-planning overwrites this plan file, `## Tasks` and ticks included, while its decisions log
-     keeps this plan's entries, which a later run would read as outranking the new plan — move
-     both aside first. No upstream found → no block; with the skill available, say instead to
-     re-plan with `create-implementation-plan` from the requirements document this plan was
-     written from.
+     re-planning asks whether to update this plan file or replace it, `## Tasks` and ticks
+     included, and that either way its decisions log keeps this plan's entries, which a later run
+     would read as outranking the new plan — to replace it, move both aside first; after an update,
+     remove the entries the plan now reverses. No upstream found → no block; with the skill
+     available, say instead to re-plan with `create-implementation-plan` from the requirements
+     document this plan was written from.
 
      ```
      /create-implementation-plan <upstream-path>
