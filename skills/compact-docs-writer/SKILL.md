@@ -4,7 +4,7 @@ description: Draft, rewrite, or refine a doc for maximum token economy without l
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.14"
+  version: "1.15"
 ---
 
 # Compact docs writer
@@ -27,7 +27,7 @@ Recurring reflex: *"Can this exact rule be said in fewer words?"* — if yes, do
 The **no-op test** licenses one more deletion. Ask of each sentence, in isolation: *"does it
 change the agent's behaviour versus its default?"* If not, it's a no-op — the agent already acts
 this way, so removing it loses nothing: delete the whole sentence rather than trimming words from
-it.
+it. A rule added because an agent got it wrong is not one: that default has already failed.
 
 **Durable only.** No state that changes as work moves on (status, progress, a decision's date,
 current counts, "so far" lists) outside a doc that exists to record it (a decision record, a
@@ -35,6 +35,14 @@ changelog, a progress log), and no unrequested rule or name for a case that has 
 adds none and writes a decision as the rule it sets; state already in the doc is proposed for a move
 to where the project keeps state. ("Auth: `src/auth/`", not "Auth: `src/auth/` (12 files; reviewed
 in full on 3 Mar)".)
+
+**Firmness fits the rule.** A rule taken from the user's words or correction is as firm as they
+were. An existing rule, one moved from another doc included, keeps its firmness unless the user's
+words or correction change it; where it misfits, propose the change in the presentation instead of
+drafting it. Any other gets strict words ("never", "always", "must") where breaking it does real
+harm, a plain instruction ("bump the version") where it is simply required, and soft words ("prefer
+X", "no need to ask") only for a preference or a permission. Strict everywhere hides the rules that
+matter; soft everywhere gets them skipped.
 
 Compaction counts words and information density, not whitespace. Blank lines between distinct chunks
 cost effectively nothing and aid the human reader, so keep them where they help; never collapse a
@@ -75,9 +83,17 @@ collapses in every pass.
      reordered or merged one, which count as removals — and confirm each drops only duplication,
      filler, or a verified no-op, never a load-bearing rule, instruction, edge case, or nuance.
      After a merge, re-verify the result still carries every item from both sources.
+   - Rule removed or weakened, duplicates aside? Find why it was added, in the message of the commit
+     that added it: `git log -S'<words from one line>' -- <file>`, followed back through rewraps and
+     rewordings, and without `-- <file>` through renames and moves (`git blame` shows only the last
+     change), until searching on would cost more than the cut saves. Unless the user asked for that
+     change, keep the rule, offering its removal in the presentation when its reason no longer holds
+     or none is found. A no-op still goes. A new rule that prevents a case does not replace the one
+     for when it happens anyway. The presentation gives the reason behind each rule that goes, or
+     says that none was found.
    - Addition audit against the same rendered diff: every added sentence must pass the no-op
-     test — cut any that fail; a ban on what the agent may add on its own says it never drops
-     what the user or agreed requirements asked for.
+     test — cut any that fail — and follow **Firmness fits the rule**; a ban on what the agent
+     may add on its own says it never drops what the user or agreed requirements asked for.
    - Changed a passage's meaning, not only its wording, renamed a term or heading, removed or
      renamed a file, or changed how one caller runs a shared script or check (a new mode, flag or
      argument)? Search the target's repo, hidden folders included, for one distinctive phrase of
