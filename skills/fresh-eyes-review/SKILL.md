@@ -83,11 +83,12 @@ artifacts.
    anomaly in the mechanism the change touches is a reason to audit it. If the harness cannot
    isolate a context, fall back to an adversarial pass over the same inputs in the main session.
    Done when an isolated reviewer has returned its findings, or the fallback pass ran and its result
-   is flagged as same-context (weaker) — and each repo or directory in that baseline, compared
-   against it, holds nothing the review wrote: a created file is removed only when the reviewer's
-   report or commands show that it wrote it and no commit holds it, else reported (the user,
-   another session or a watcher may have written it); modified and deleted ones and git writes
-   reported.
+   is flagged as same-context (weaker) — and each repo or directory in that baseline is compared
+   against it. A change is the review's only when the reviewer's report or commands show it: a
+   created file that no commit holds is then removed, any other reported as the review's. What the
+   session itself did besides the review is left out; the rest is reported as changed during the
+   review, not known by whom, with no command that undoes it, since the user, another session or a
+   watcher may have made it.
 4. **Report back.** Relay every finding intact — location and failure scenario included — plus
    whatever else the reviewer was instructed to return; add the session's own assessment when
    useful, but never silently drop or soften a finding. What to do with the findings is the

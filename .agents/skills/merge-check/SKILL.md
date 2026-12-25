@@ -119,7 +119,8 @@ Unless the list is empty, one fresh agent gets it without the finders, with the 
 the merge base and the head, and the limits of step 3. It tries to disprove each problem on both
 commits (it may switch `review/` between them) and returns per problem: `stands` or `disproved` with
 the evidence, what happens on the merge base today, and who would meet it in normal use. What it
-cannot disprove stands. Then compare the user's repo with the baseline of step 3 again.
+cannot disprove stands. Then compare the user's repo with the baseline of step 3 again, by the same
+rules.
 
 ## 5. Decide
 
@@ -180,9 +181,10 @@ names the PR, the commit and one of:
   the PR can be merged as it is; what can wait until after the merge is listed below a **Merge**.
   One short question with one concrete case and a recommended answer.
 
-Below it, only what exists: what an agent wrote in the user's repo, with the command that undoes it,
-not run; the other problems that stand; checks that fail on the base branch too; changed files that
-no reviewer read; comments without an answer (the owner did not reply and the thread is not
-resolved), which do not block by themselves; and how many problems were disproved.
+Below it, only what exists: what an agent wrote in the user's repo, with the command that undoes
+only that, not run; what else changed there during the run, not known by whom, with no such command;
+the other problems that stand; checks that fail on the base branch too; changed files that no
+reviewer read; comments without an answer (the owner did not reply and the thread is not resolved),
+which do not block by themselves; and how many problems were disproved.
 When 10 PRs in the results file hold a problem that a reviewer or bot found, the last line says that
 the reviewers can now be compared: one or three, and whether the review bots are still needed.

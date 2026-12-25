@@ -295,7 +295,7 @@ the next call starts again at step 1 with their verdicts.
    `collect.py words` on the copy in the base worktree and on the one in the unit's; and with a
    change `self-review/<unit>.md`, a copy of the latest report.
 5. It returns only: `done`, the changed files, what could not run, what a review wrote outside its
-   scratch folder, and one line on the outcome.
+   scratch folder, what else changed during it, and one line on the outcome.
 
 An edit that was refused, given up or undone by proof, and was still worth something, becomes
 an idea, with the reason and the evidence.
@@ -516,7 +516,9 @@ any other result the branch stays unpushed.
 - the path of `ideas.md` and the number of new entries;
 - what could not run and why, the items not reached included;
 - each worktree or branch left behind, which stays until the owner removes it;
-- what a review wrote outside its scratch folder, with the command that undoes it, not run;
+- what a review wrote outside its scratch folder, with the command that undoes only that, not run;
+- what else changed during a review, not known by whom, with no such command; what the sweep itself
+  did, another unit's branch for example, is left out;
 - the cost, as far as the tools report it.
 
 It asks nothing and offers nothing to choose from.
