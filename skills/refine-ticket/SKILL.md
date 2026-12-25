@@ -3,7 +3,7 @@ name: refine-ticket
 description: Refine a development ticket — or brainstorm a raw idea — into a validated, self-contained REQUIREMENTS document — the "what", verified against the codebase. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.30"
+  version: "1.31"
 ---
 
 # Refine ticket
@@ -125,7 +125,8 @@ the highest earlier version's (down to the unsuffixed base). A tracker ticket wi
 has its slug and target path confirmed before the first grill question, so the check runs there;
 an idea in words has them confirmed once its goal and scope are shaped, before the branch
 grilling, and the check runs then, at that path only. Found and not the input → say so, name the
-`.PLAN`/`.MANUAL-TEST` of that base that would go stale, and ask once:
+`.PLAN`/`.MANUAL-TEST` of that base that would go stale, and, unless the invocation settles it, ask
+once:
 
 - **Update in place** (recommended): read that file and the highest `-vN` ticket first, grill only
   on what changed, keep settled decisions, update the same file.
@@ -268,6 +269,8 @@ Done when the six parts, plus Reproduction for a bug, are present and
 - Do **not** modify any source files. The only files written, a reproduction run's side outputs
   aside (Bug tickets), are the REQUIREMENTS document, what a delegated fetch-ticket writes, and
   what an `/attach-to-ticket` run in answer to the attachments question writes.
+- Beyond the target path and existing-requirements questions above, no need to ask for permission to
+  write the document.
 - Unasked, do **not** write to the tracker or send a drafted question.
 
 When done, state — in **project-relative paths** — that the requirements file is ready, then hand

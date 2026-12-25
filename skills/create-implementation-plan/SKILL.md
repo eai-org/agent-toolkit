@@ -3,7 +3,7 @@ name: create-implementation-plan
 description: Turn a refined requirements document into a structured implementation PLAN.md a fresh session can execute. Planning only — decides the "how", not the "what". Invoke manually only.
 license: MIT
 metadata:
-  version: "1.27"
+  version: "1.28"
 ---
 
 # Create Implementation Plan
@@ -30,6 +30,23 @@ design, not a separate phase that runs before planning starts.
    is ambiguous, ask. Its Open questions are forks to grill in step 3, each with its tentative
    answer as the recommendation; none stays open in the plan. Its Overrides carry over into part
    2's Overrides.
+
+   A plan already at the target path (Plan file below) → say so and, unless the invocation settles
+   it, ask once, before step 2:
+
+   - **Update in place** (recommended): read that plan and its decisions log first, grill only on
+     what changed, keep settled decisions, re-check every citation outside built steps before moving
+     the commit they were verified at, update the same file, its `## Tasks` section left as is.
+     Built work stands: a step a ticked task cites keeps its number and text, a change to it
+     becomes a new step; an AC keeps its number, and loses its tick only when its text or steps
+     changed, then citing an unbuilt step that verifies it.
+   - **Start over**: replace the whole file at write time, `## Tasks` and its ticks included.
+
+   Never a numbered copy beside it (`.PLAN-2.md`); never asked again at write time.
+
+   A decisions log already there, with or without a plan, is read by later runs as outranking the
+   new plan: when done, tell the user what to remove from it — on an update the entries the plan
+   now reverses, otherwise the whole log.
 
 2. **Verify against the actual codebase.** Open the files the requirements cite and confirm the
    prior-art references still hold; note anything that has shifted since the requirements were
@@ -194,12 +211,15 @@ something is a decision or a mechanical detail, put it in.
   close as below. Implement in this session only when the user asks for exactly that.
 - When preparing the plan from a `*.REQUIREMENTS.md` file, you normally shouldn't need to go back to
   the `*.TICKET.md` — close any gaps with the user instead. Never assume a requirement; ask.
-- Write the plan to disk only after every open question is resolved.
+- Write the plan to disk only after every open question is resolved; beyond the existing-plan
+  question (step 1), no need to ask for permission to write it.
 
 When done, state that the plan file is ready, by its **project-relative path** (relative to the
 working directory, never absolute), and offer these ways forward, each as its own fenced block under
 the label quoted below, holding the bare prompt, after one line saying to run one in a fresh session
-or after clearing this one (`/clear` is only the example):
+or after clearing this one (`/clear` is only the example). An updated plan with a `## Tasks` section
+gets only option 2, labelled "Split the plan into tasks again, as its current tasks are out of
+date:"; without that skill, say so in words.
 
 1. "Execute the plan:" — reads **only the plan file**. `<validation>` is the project's own
    checks: the commands its governing docs name, else the toolchain's (lint, tests, build — only
