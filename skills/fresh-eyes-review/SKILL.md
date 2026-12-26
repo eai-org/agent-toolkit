@@ -56,19 +56,23 @@ artifacts.
    default. A probe that writes, git writes included, runs only in the scratch folder that the
    session created and names in the prompt, always by its absolute path, and stops when a setup step
    fails: a probe that relies on the current directory then runs in the project. A git probe gets a
-   repo of its own there: from `git init` in a new folder, or from `git clone`, with the change's
-   uncommitted diff and untracked files copied in, since a clone holds neither, and
-   `git remote set-url --push origin no-push`, since a push would reach the project. Before it
-   writes, it checks that `git rev-parse --path-format=absolute --show-toplevel --git-common-dir`
+   repo of its own there: from `git init` in a new folder, or from
+   `git clone -o origin -c remote.origin.pushurl=no-push`, since a push would reach the project.
+   Before it writes, it checks that
+   `git rev-parse --path-format=absolute --show-toplevel --git-common-dir`
    prints that repo's folder (symlinks resolved) and the `.git` inside it: a plain folder can belong
-   to a repo above it, and a copy of a linked worktree commits to the real branch. Before spawning,
+   to a repo above it, and a copy of a linked worktree commits to the real branch. A clone starts on
+   the project's branch without its uncommitted changes: switch it to the commit under review, then
+   apply the change's `git diff --binary HEAD` and copy its untracked files. Name the base by its
+   commit there, since the clone's `origin/<branch>` is the project's local branch. Before spawning,
    create a marker file in scratch space and save there, for each repo or directory the reviewer may
    run in and always for the session's own project, the file list
    (`find <dir>/ -type f -not -path '*/.git/*'`) and, in a git repo, the output of
    `git status -sb`, `git rev-parse HEAD`, `git for-each-ref`, `git worktree list` and
    `git config --local --list`; afterwards, a listed file now gone was deleted, an unlisted one
    created, a listed one newer than the marker (`-newer <marker>`) modified, and a changed branch,
-   commit, ref, worktree or config is a git write. Its mandate, unless the invocation redirects it
+   commit, ref, worktree or config is a git write, except a remote-tracking ref that
+   `git reflog show <ref>` says was only fetched. Its mandate, unless the invocation redirects it
    (e.g. security only): regressions and correctness, including contradictions with surrounding
    code, rules, or docs — though matching surrounding code is not correctness: verify any pattern
    the change extends or mirrors is itself sound, since completing a broken rollout inherits its
@@ -85,10 +89,11 @@ artifacts.
    finding names its location and a concrete failure scenario; style nits, speculation, and padding
    are out of scope, and zero findings is a valid outcome. Besides what the invocation asks, it
    returns its findings numbered, what in scope it did not read, by name (or that it read
-   everything), each folder it wrote in, and each file it wrote outside the scratch folder, with the
-   command. Out of scope bounds what is reported, never what is investigated: a pre-existing
-   anomaly in the mechanism the change touches is a reason to audit it. If the harness cannot
-   isolate a context, fall back to an adversarial pass over the same inputs in the main session.
+   everything), each folder it wrote in, and each file or git write it made outside the scratch
+   folder, with the command that made it. Out of scope bounds what is reported, never what is
+   investigated: a pre-existing anomaly in the mechanism the change touches is a reason to audit it.
+   If the harness cannot isolate a context, fall back to an adversarial pass over the same inputs in
+   the main session.
    Done when an isolated reviewer has returned its findings, or the fallback pass ran and its result
    is flagged as same-context (weaker) — and each repo or directory in that baseline is compared
    against it. A change is the review's only when the reviewer's report or commands show it: a
