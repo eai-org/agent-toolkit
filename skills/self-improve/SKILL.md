@@ -4,7 +4,7 @@ description: Capture durable user feedback into the governing skill, doc or chec
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.22"
+  version: "1.23"
 ---
 
 # Self-improve
@@ -83,7 +83,8 @@ unsure whether it generalizes, ask the user.
    the same slip (a count → also an ordinal, a numbered file name), states the action that
    prevents it and not only its subject, keeps a procedure's how (command, format, script), would
    not be wrong if copied into the output it governs, and is as firm as the user's words ("never"
-   or "always" only where they said it, "consider" where they did).
+   or "always" only where they said it, "consider" where they did; "fine where X" never
+   becomes "only where X").
 2. **Locate the target.** Settle scope first: would the lesson hold in another project, whatever
    caused the slip in this one? No → a project doc, rule or wrapper, never a shared generic skill.
    Yes → the governing skill or doc, shared ones included. Any file the proposal changes or creates
