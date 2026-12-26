@@ -4,7 +4,7 @@ description: Draft, rewrite, or refine a doc for maximum token economy without l
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.16"
+  version: "1.17"
 ---
 
 # Compact docs writer
@@ -28,6 +28,11 @@ The **no-op test** licenses one more deletion. Ask of each sentence, in isolatio
 change the agent's behaviour versus its default?"* If not, it's a no-op — the agent already acts
 this way, so removing it loses nothing: delete the whole sentence rather than trimming words from
 it. A rule added because an agent got it wrong is not one: that default has already failed.
+
+**Worth its cost.** Every read pays for added text, and each new rule brings cases of its own. So a
+rule for a very rare case is usually not worth adding, however short: weigh how often the case comes
+up, and how much harm it does, against what the text costs. The presentation names each rule left
+out for this; what the user or agreed requirements asked for is never left out.
 
 **Durable only.** No state that changes as work moves on (status, progress, a decision's date,
 current counts, "so far" lists) outside a doc that exists to record it (a decision record, a
@@ -94,8 +99,9 @@ collapses in every pass.
    - Compacted a whole doc, and an existing rule is too soft for the harm it prevents? The
      presentation proposes the change.
    - Addition audit against the same rendered diff: every added sentence must pass the no-op
-     test — cut any that fail — and follow **Firmness fits the rule**; a ban on what the agent
-     may add on its own says it never drops what the user or agreed requirements asked for.
+     test and be **Worth its cost** — cut any that fail — and follow **Firmness fits the rule**; a
+     ban on what the agent may add on its own says it never drops what the user or agreed
+     requirements asked for.
    - Changed a passage's meaning, not only its wording, renamed a term or heading, removed or
      renamed a file, or changed how one caller runs a shared script or check (a new mode, flag or
      argument)? Search the target's repo, hidden folders included, for one distinctive phrase of
