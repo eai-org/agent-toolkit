@@ -18,9 +18,11 @@ same result (`gh`, forge APIs, web UIs), and forge-side writes like opening or m
 
 Exempt: a throwaway repo the agent creates (test fixture, temp clone), while writes stay inside it.
 They escape by default: a git command whose target directory is not a repo walks up into the
-session's repo, and one whose folder could not be created runs in the current one, since `cd ""` and
-`git -C ""` stay there. So fence such a script with `GIT_CEILING_DIRECTORIES`, write its folder as
-`"${dir:?}"`, verify the target is that repo's root, and abort on the first failed setup step.
+session's repo, one whose folder could not be created runs in the current one, since `cd ""` and
+`git -C ""` stay there, and inside a git hook, inherited variables point one in any folder at the
+session's repo. So fence such a script with `GIT_CEILING_DIRECTORIES`, unset `GIT_DIR`,
+`GIT_WORK_TREE` and `GIT_INDEX_FILE`, write its folder as `"${dir:?}"`, verify the target is that
+repo's root, and abort on the first failed setup step.
 
 Never run history-rewriting or discarding commands without an instruction naming that command (e.g.
 `reset --hard`, `clean -fd`, `push --force*`).

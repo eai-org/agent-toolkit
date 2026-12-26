@@ -42,6 +42,10 @@ FIXTURES="${HARNESS_DIR}/fixtures"
 RUNS="${HARNESS_DIR}/runs/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$RUNS"
 
+# a GIT_DIR left by a git hook would send the throwaway repos' commits to this checkout
+unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY
+unset GIT_ALTERNATE_OBJECT_DIRECTORIES
+
 # case|expected exit|expected output lines, `;`-separated, each matched as a substring
 CASES='
 clean|0|
