@@ -29,8 +29,7 @@ run, or makes no more progress, is tried once more; if it fails again, the run i
 
 [scripts/prepare.sh](scripts/prepare.sh) `<n> <dir>`, `<dir>` being a new scratch folder. It prints
 the commits and any conflict, and makes `checks/`, the PR merged with the newest base branch, and
-`review/`, its head. In every run, first save the state of the user's repo as fresh-eyes-review
-says.
+`review/`, its head. First save the state of the user's repo as fresh-eyes-review says.
 
 The range to review is `<merge_base>..<head>`, or only what is new when R1 to R4 already reviewed an
 earlier commit of this PR, by its newest entry in the results file (step 5) that is not incomplete
@@ -111,10 +110,10 @@ the description, a comment or an earlier entry, but a `Needs you` stays one unti
   PR has the fix or it is not worth its fix, as is always a wrong or missing sentence of the
   description when the change does what it should.
 
-A problem that people rarely meet in normal use is usually not worth added text: every run reads it,
-and it brings rare cases of its own. Weigh who meets it, and how often, against the size and the
-risk of the fix. When the PR brings the problem and replacing or deleting words, or a few lines in a
-script, solve it, rare is no reason to leave it; nor is it for a loss of data or a leaked secret.
+The rarer a problem is in normal use, and the more text or further testing its fix takes, the less
+it is worth fixing: every run reads that text, and it brings rare cases of its own. A rare one is
+fixed only when that is extremely cheap, such as another word or a line in a script, or when it
+loses data or leaks a secret.
 
 Last, read the PR's state, head and base branch again. Merged or closed → the first line says so
 instead, and the open problems of a merged one become `Fix after the merge`, with the prompt of
@@ -128,8 +127,7 @@ but the last, ask and fix nothing.
 `git rev-parse --path-format=absolute --git-common-dir` in the user's repo), created when missing;
 when it cannot be written, in `<dir>`, and the answer says so. One entry per PR and commit, newest
 last. A rerun on the same commit replaces it, keeping who reviewed it, the owner's replies, and,
-with `R1` for an old `R1.2`, each problem and thread that it did not test again; an incomplete one
-goes below a complete one instead:
+with `R1` for an old `R1.2`, each problem and thread that it did not test again:
 
 ```markdown
 ## #190 `fe62f59` on `main` `d8bdb18`: Do not merge (comments read 2026-12-24T14:05Z)
