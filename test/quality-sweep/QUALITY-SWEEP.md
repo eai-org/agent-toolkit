@@ -358,9 +358,10 @@ An edit is pushed only with all the proof that applies to it:
   each intended difference named in the PR description;
 - an edit to code: the harness that covers it, in the unit's worktree, run again after the last
   edit: `bash test/auto-update/run.sh` for the install scripts,
-  `bash test/compact-skill-creator/run.sh` for the two check scripts, `claude plugin test .`
-  and `claude plugin validate .` for `workflow-band`. Code without a harness has the judges
-  only;
+  `bash test/compact-skill-creator/run.sh` for the two check scripts,
+  `bash test/fresh-eyes-review/run.sh` for the scripts of `fresh-eyes-review`,
+  `claude plugin test .` and `claude plugin validate .` for `workflow-band`. Code without a
+  harness has the judges only;
 - every branch: the checks of Finish step 3 and of Publishing a unit.
 
 ### Judges
