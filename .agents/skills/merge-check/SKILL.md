@@ -99,7 +99,7 @@ Once the checks have ended, decide. A problem blocks only when it is one of thes
 - a conflict with the base branch, or a check that fails because of the PR.
 
 Mark each problem that is real and not fixed. What the owner wants counts when it is said here, in
-the description, a comment or an earlier entry:
+the description, a comment or an earlier entry, but a `Needs you` stays one until he answers it:
 
 - `Blocks`;
 - `Needs you`: only the owner can decide it, such as whether to accept something that the
@@ -107,9 +107,9 @@ the description, a comment or an earlier entry:
 - `Fix first`: does not block, and is worth its fix;
 - `Fix after the merge`: is worth its fix, but the owner puts it off until then, or it does not
   block and the base branch has it too, in lines that the PR does not change;
-- `Leave`, with the reason: the owner does not want it fixed, unless it is still a `Needs you`; or
-  it does not block, and another open PR has the fix or it is not worth its fix, as is always a
-  wrong or missing sentence of the description when the change does what it should.
+- `Leave`, with the reason: the owner does not want it fixed; or it does not block, and another open
+  PR has the fix or it is not worth its fix, as is always a wrong or missing sentence of the
+  description when the change does what it should.
 
 A problem that people rarely meet in normal use is usually not worth added text: every run reads it,
 and it brings rare cases of its own. Weigh who meets it, and how often, against the size and the
@@ -128,7 +128,7 @@ but the last, ask and fix nothing.
 `git rev-parse --path-format=absolute --git-common-dir` in the user's repo), created when missing;
 when it cannot be written, in `<dir>`, and the answer says so. One entry per PR and commit, newest
 last. A rerun on the same commit replaces it, keeping who reviewed it, the owner's replies, and,
-without old finding numbers, each problem and thread that it did not test again; an incomplete one
+with `R1` for an old `R1.2`, each problem and thread that it did not test again; an incomplete one
 goes below a complete one instead:
 
 ```markdown
@@ -141,9 +141,9 @@ Reviewed: R1, R2, R3, R4 (since `6baa7dd`), copilot
 Fixed or disproved: R1.1, R3.2, D.1, thread `PRRT_kwDOSnPvtc7JKb8h`
 ```
 
-It holds each problem with its mark, and the number of every other finding and the id of its thread.
-The title of an incomplete run says "Do not merge, not fully checked", and the entry what is
-missing. Then [scripts/missing-findings.sh](scripts/missing-findings.sh) `<dir> <results file>`
+It holds each problem with its mark, and the number of every other finding and the ids of its
+threads. The title of an incomplete run says "Do not merge, not fully checked", and the entry what
+is missing. Then [scripts/missing-findings.sh](scripts/missing-findings.sh) `<dir> <results file>`
 prints the findings that the entry does not name: each goes through steps 3 to 5 too. Last, compare
 the user's repo with its state in step 1, as fresh-eyes-review says.
 
