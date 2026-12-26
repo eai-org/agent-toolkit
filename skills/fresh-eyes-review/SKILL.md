@@ -56,11 +56,14 @@ artifacts.
    default. A probe that writes, git writes included, runs only in the scratch folder that the
    session created and names in the prompt, always by its absolute path, and stops when a setup step
    fails: a probe that relies on the current directory then runs in the project. A git probe gets a
-   repo of its own there, from `git clone` or `git init`, and first checks that
-   `git rev-parse --show-toplevel` prints that repo's folder: a plain folder can belong to a repo
-   above it, and a copy of a linked worktree commits to the real branch. Before spawning, create a
-   marker file in scratch space and save there, for each repo or directory the reviewer may run in
-   and always for the session's own project, the file list
+   repo of its own there: from `git init` in a new folder, or from `git clone`, with the change's
+   uncommitted diff and untracked files copied in, since a clone holds neither, and
+   `git remote set-url --push origin no-push`, since a push would reach the project. Before it
+   writes, it checks that `git rev-parse --path-format=absolute --show-toplevel --git-common-dir`
+   prints that repo's folder (symlinks resolved) and the `.git` inside it: a plain folder can belong
+   to a repo above it, and a copy of a linked worktree commits to the real branch. Before spawning,
+   create a marker file in scratch space and save there, for each repo or directory the reviewer may
+   run in and always for the session's own project, the file list
    (`find <dir>/ -type f -not -path '*/.git/*'`) and, in a git repo, the output of
    `git status -sb`, `git rev-parse HEAD`, `git for-each-ref`, `git worktree list` and
    `git config --local --list`; afterwards, a listed file now gone was deleted, an unlisted one
@@ -82,8 +85,8 @@ artifacts.
    finding names its location and a concrete failure scenario; style nits, speculation, and padding
    are out of scope, and zero findings is a valid outcome. Besides what the invocation asks, it
    returns its findings numbered, what in scope it did not read, by name (or that it read
-   everything), and each folder it wrote in, with every command that wrote outside the scratch
-   folder. Out of scope bounds what is reported, never what is investigated: a pre-existing
+   everything), each folder it wrote in, and each file it wrote outside the scratch folder, with the
+   command. Out of scope bounds what is reported, never what is investigated: a pre-existing
    anomaly in the mechanism the change touches is a reason to audit it. If the harness cannot
    isolate a context, fall back to an adversarial pass over the same inputs in the main session.
    Done when an isolated reviewer has returned its findings, or the fallback pass ran and its result
