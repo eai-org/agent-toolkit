@@ -257,9 +257,10 @@ Judgment, never a fixed limit.
   only when the meaning clearly stays the same.
 - Each addition is a trade-off. Cost for the big models: how many words, whether they sit on the
   path every run reads, how much they distract. Gain for the small ones: how much more often the
-  task succeeds, how serious the failure is, how common the case is. A failure that fails only at
-  the first effort is worth only a fix that costs little. A failure goes on the "Not fixed" list
-  only when the cost is judged higher than the gain.
+  task succeeds, how serious the failure is, how common the case is. The rarer the case, the less
+  text it is worth: a rare one gets a few words at most, unless the failure loses data or leaks a
+  secret. A failure that fails only at the first effort is worth only a fix that costs little. A
+  failure goes on the "Not fixed" list only when the cost is judged higher than the gain.
 - Proof grows with the length of an addition, case by case: runs are not deterministic, and a
   sentence can raise the success rate without being strictly required.
 - On a "walk-through only" skill the proof for a cut is weaker, so the agent cuts only text whose
