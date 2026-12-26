@@ -99,7 +99,7 @@ Once the checks have ended, decide. A problem blocks only when it is one of thes
 - a conflict with the base branch, or a check that fails because of the PR.
 
 Mark each problem that is real and not fixed. What the owner wants counts when it is said here, in
-the description, a comment or an earlier entry, but a `Needs you` stays one until he answers it:
+the description, a comment or an earlier entry, but a `Needs you` stays one until answered:
 
 - `Blocks`;
 - `Needs you`: only the owner can decide it, such as whether to accept something that the
@@ -181,7 +181,7 @@ Below the answer, only what exists:
 - what step 7 pushed, with the problems that each commit fixes, that a local copy of the branch now
   needs a pull, and which threads it resolved;
 - what the reviewers read, when it was not the whole PR, did not read or could not test;
-- checks that fail on the base branch too, or passed only at the second try;
+- checks that fail on the base branch too;
 - comments that the owner did not reply to, in threads that are not resolved.
 
 When 10 PRs that R1 to R4 reviewed in full hold a problem that one of them or a bot found, the last
