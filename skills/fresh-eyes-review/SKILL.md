@@ -32,7 +32,7 @@ artifacts.
    [scripts/copy-repo.sh](scripts/copy-repo.sh) `<repo> <new folder>`, plus `<commit> <base>` for a
    fully committed change, so that what the commit lacks shows, or `--staged` when only staged
    changes are under review; with nothing more, it brings all uncommitted work that git does not
-   ignore. The prompt names each copy in place of the project, a range by its commits, which
+   ignore. The prompt names each copy and the repo it replaces, a range by its commits, which
    uncommitted files are not part of the change, and what the script says is missing or different.
    Alongside it, a short statement of what the change is supposed to achieve, when one exists (the
    task as stated, a PR or ticket description); when this session authored the change, never include
@@ -60,21 +60,23 @@ artifacts.
    cannot tell them apart; and, when the change implements a task rather than documents it,
    whichever session authored it, the task's requirements, plan, decisions, handover and earlier
    reviews that are not part of it, unless the invocation has the reviewer read them.
-   It writes nothing into the project: it reads and runs in the copy, by absolute path. A probe that
-   writes, git writes included, gets a folder of its own beside the copy (`cp -R` of it, or
-   `git init` with hooks and signing off) and stops when a setup step fails, or its next command can
-   hit the project. Dependencies are installed or copied there. Nothing there may lead back into the
-   project, such as a link or an editable install: writes would land in it, and tests would run its
-   code. What can run only in the project runs there, its side outputs (coverage, reports,
-   snapshots) disabled or sent to scratch space, and the report says that it may not show the
-   change. Without a copy (no git repo, an ignored document, a script that fails), it reads the
-   project, for a committed change with `git show <commit>:<path>`, and probes only files that it
-   copies itself, never `.git`. When `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR`
-   or `GIT_OBJECT_DIRECTORY` is set, as in a git hook, each of the reviewer's shell calls starts
-   with `unset $(git rev-parse --local-env-vars)`: they point git in any folder at the project.
+   It writes nothing into the project: it reads and runs in the copy, by absolute path. A test or
+   probe that writes, git writes included, gets a folder of its own beside the copy (`cp -R` of it,
+   or `git init`), with hooks, signing and pushes to real remotes off, and stops when a setup step
+   fails, or its next command can hit the project. Dependencies are installed or copied there.
+   Nothing there may lead back into the project, such as a link or an editable install: writes would
+   land in it, and tests would run its code. What can run only in the project runs there, its side
+   outputs (coverage, reports, snapshots) disabled or sent to scratch space, and the report says
+   that it may not show the change. Without a copy (no git repo, an ignored document, a script that
+   fails), it reads the project, for a committed change with `git show <commit>:<path>`, and probes
+   only files that it copies to scratch space itself, never `.git`. When `GIT_DIR`, `GIT_WORK_TREE`,
+   `GIT_INDEX_FILE`, `GIT_COMMON_DIR` or `GIT_OBJECT_DIRECTORY` is set, as in a git hook, each of
+   the reviewer's shell calls starts with `unset $(git rev-parse --local-env-vars)`: they point git
+   in any folder at the project.
 
    Before spawning, save the output of [scripts/folder-state.sh](scripts/folder-state.sh) `<folder>`
-   in scratch space, for the session's own project and each other folder the reviewer may run in.
+   in scratch space, for the session's own project, each repo that was copied, and each other folder
+   outside scratch space that the reviewer may run in.
 
    The reviewer's mandate, unless the invocation redirects it (e.g. security only): regressions and
    correctness, including contradictions with surrounding code, rules, or docs — though matching
