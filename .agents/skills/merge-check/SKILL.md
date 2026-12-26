@@ -200,9 +200,9 @@ marked `Blocks` or `Fix first` that the owner did not put off:
    fix as in 2. What `B` reports counts once its example holds and is worth a fix by step 4: correct
    the fix, or take it out. Do 3 again for what changed. A fix that does not hold after three times
    is taken out: `Needs you`.
-5. Read the PR as at the end of step 4, and its new or edited comments: a fix that the owner turned
-   down, a new commit, or checks or a `B` that could not run → stop. Push; when that is refused →
-   stop.
+5. Read the PR as at the end of step 4, and its description and comments when new or edited: a fix
+   that the owner turned down or put off, a new commit, or checks or a `B` that could not run → stop.
+   Push; when that is refused → stop.
 6. Write an entry for the pushed commit as in step 5: "Reviewed: B", then who reviewed which commit
    before, the problems that are left, and the numbers of all others. Resolve each open thread of a
    review bot whose problem is fixed, disproved or marked `Leave`; a person's stays open. Then step
