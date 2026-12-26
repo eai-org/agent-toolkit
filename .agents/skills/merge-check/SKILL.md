@@ -103,12 +103,12 @@ Never the cheap-model test itself. When all have ended, a failed check runs agai
 `origin/<baseRefName>`, where the same failure means that it does not block, and on the head, where
 a pass means that the PR breaks only together with the newer base branch.
 
-## 3. Three reviewers
+## 3. Four reviewers
 
 Read [fresh-eyes-review](../../../skills/fresh-eyes-review/SKILL.md) and follow its steps 1 to 3
-once for all three: one baseline, one scratch folder `<dir>/probe`, three isolated agents in
-parallel on the session's own model. Changeset, intent and mandate are given here, so its
-confirmation is skipped. The three prompts differ only in the task. Each holds, besides that skill's
+once for all four: one baseline, one scratch folder `<dir>/probe`, four isolated agents in parallel
+on the session's own model. Changeset, intent and mandate are given here, so its confirmation is
+skipped. The four prompts differ only in the task. Each holds, besides that skill's
 no-write rule and its default return, which also names what the reviewer wrote and each changed file
 that it did not read:
 
@@ -123,6 +123,10 @@ that it did not read:
 - never switch `review/` to another commit: a probe runs in a repo of its own, in a folder made with
   `mktemp -d <dir>/probe/XXXXXX`.
 
+When the range is too large for one agent to go through every changed line with care, several get
+the task of R2 (`R2a`, `R2b`), each for its own share of the changed files, or of the lines of a
+long one.
+
 **Only what is new**, when an earlier run reviewed the rest. Take the PR's newest entry in the
 results file (step 6) whose title names the same base branch with a commit and does not say "not
 fully checked"; before step 4, read only the titles: `grep '^## #<n> ' <results file>`. The range to
@@ -133,13 +137,14 @@ PR:
 - `git -C <dir>/checks rev-list --merges <its commit>..<head>` prints nothing.
 
 Each prompt then also gives `<merge base>..<head>` as context, and says that "the change" in its
-task is only the range to review: the rest is there to see what this range or the newer base breaks.
-When its commit is the head, "the change" is what the base branch got since,
+task is only the range to review: the rest is there to see what this range or the newer base breaks,
+and for R4 is part of what was already there. When its commit is the head, "the change" is what the
+base branch got since,
 `<its base commit>..origin/<baseRefName>`, to find where it and the whole PR do not fit together;
 when that is empty too, review the whole PR again.
 
-A file of the PR that the range to review changes and none of the three read goes to one more
-reviewer, `R4`, with the task of R2 for these files only. Still not read → the run is incomplete.
+A file of the PR that the range to review changes and none of them read goes to one more reviewer,
+`R5`, with the task of R2 for these files only. Still not read → the run is incomplete.
 
 No isolated agents available: the reviewers could not run. There is no fallback in this session.
 
@@ -155,7 +160,7 @@ bot or a person, also one whose thread was resolved without a reply or with a re
 it, and one that its thread says was fixed: that is a claim to test like any other. Leave out only
 an earlier failed check that now passes, and an earlier `Leave` that nobody raised again, in lines
 that the range to review does not change. Merge duplicates and keep who found each one: `R1` to
-`R4`, `disprover` (the agent below), a short bot name, a person's login, with the commit it was
+`R5`, `disprover` (the agent below), a short bot name, a person's login, with the commit it was
 found on (`originalCommit` of an inline comment) when that is not the head.
 
 Unless the list is empty, one fresh agent gets it without the finders but with those commits, with
@@ -218,17 +223,17 @@ checks and missing version bumps:
 ```markdown
 ## #190 `fe62f59` on `main` `d8bdb18`: Do not merge (2026-12-24)
 
-Reviewed this commit: R1, R2, R3, copilot
+Reviewed this commit: R1, R2, R3, R4, copilot
 
 - `path/file.ts:75`: what goes wrong, with the example. Found by R1, copilot (at `6baa7dd`). Blocks.
 ```
 
 "Reviewed this commit" comes from each review's `commit.oid`; a bot's review saying that it was
-unable to review is none. After a review of only what is new, it says so: "R1, R2, R3 (only since
-`<commit>`), copilot". A newer base commit that only the checks saw stands there too. The title of
-an incomplete run says "Do not merge, not fully checked", and what is missing stands under that
-line. A file that cannot be written: the entry goes in the answer, and a prompt of step 7 lists the
-problems itself instead of naming the file.
+unable to review is none. After a review of only what is new, it says so: "R1, R2, R3, R4 (only
+since `<commit>`), copilot". A newer base commit that only the checks saw stands there too. The
+title of an incomplete run says "Do not merge, not fully checked", and what is missing stands under
+that line. A file that cannot be written: the entry goes in the answer, and a prompt of step 7 lists
+the problems itself instead of naming the file.
 
 ## 7. Answer
 
