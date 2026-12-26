@@ -27,18 +27,19 @@ artifacts.
    Pin the changeset as concretely as the environment allows — a diff or commit range where one
    exists, with the change's untracked files named beside it (no diff shows them), otherwise the
    touched files, with their prior state when reconstructable.
-   When git shows the change, copy its repo to scratch space right away, since the user may go on
-   editing, unless the invocation brings a copy: [scripts/copy-repo.sh](scripts/copy-repo.sh)
-   `<repo> <new folder>`, plus `<commit> <base>` for a fully committed change, so that what the
-   commit lacks shows, or `--staged` when only staged changes are under review; with nothing more,
-   it brings all uncommitted work that git does not ignore. The prompt names the copy in place of
-   the project, a range by its commits, which uncommitted files are not part of the change, and what
-   the script says is missing or different. Alongside it, a short statement of what the change is
-   supposed to achieve, when one exists (the task as stated, a PR or ticket description); when this
-   session authored the change, never include the session's own reasoning, plan, or messages —
-   leaked rationale recreates the blindness the fresh context exists to remove. Strip what the
-   change deliberately leaves for later, whatever its source: naming it walls off the omissions lens
-   below. Done when changeset and intent are pinned down and free of authoring context.
+   When git shows the change, copy each repo it touches to scratch space right away, since the user
+   may go on editing, unless the invocation brings a copy:
+   [scripts/copy-repo.sh](scripts/copy-repo.sh) `<repo> <new folder>`, plus `<commit> <base>` for a
+   fully committed change, so that what the commit lacks shows, or `--staged` when only staged
+   changes are under review; with nothing more, it brings all uncommitted work that git does not
+   ignore. The prompt names each copy in place of the project, a range by its commits, which
+   uncommitted files are not part of the change, and what the script says is missing or different.
+   Alongside it, a short statement of what the change is supposed to achieve, when one exists (the
+   task as stated, a PR or ticket description); when this session authored the change, never include
+   the session's own reasoning, plan, or messages — leaked rationale recreates the blindness the
+   fresh context exists to remove. Strip what the change deliberately leaves for later, whatever its
+   source: naming it walls off the omissions lens below. Done when changeset and intent are pinned
+   down and free of authoring context.
 2. **Confirm the prompt.** Assemble the reviewer prompt — changeset, intent, the exclusions,
    no-write rule, mandate and default return of step 3, and any further reviewer instructions the
    invocation supplies (e.g. what to report back). When the invocation supplied changeset, intent,
@@ -67,9 +68,9 @@ artifacts.
    code. What can run only in the project runs there, its side outputs (coverage, reports,
    snapshots) disabled or sent to scratch space, and the report says that it may not show the
    change. Without a copy (no git repo, an ignored document, a script that fails), it reads the
-   project, with `git show <commit>:<path>` when another commit is checked out there, and probes
-   only files that it copies itself, never `.git`. When `GIT_DIR` or `GIT_INDEX_FILE` is set, as in
-   a git hook, each of the reviewer's shell calls starts with
+   project, for a committed change with `git show <commit>:<path>`, and probes only files that it
+   copies itself, never `.git`. When `GIT_DIR`, `GIT_WORK_TREE` or `GIT_INDEX_FILE` is set, as in a
+   git hook, each of the reviewer's shell calls starts with
    `unset $(git rev-parse --local-env-vars)`: they point git in any folder at the project.
 
    Before spawning, save the output of [scripts/folder-state.sh](scripts/folder-state.sh) `<folder>`
@@ -93,9 +94,9 @@ artifacts.
    valid outcome. Besides what the invocation asks, it returns its findings numbered, with locations
    as paths in the project, what in scope it did not read, by name (or that it read everything),
    each probe that could not be set up or run (or that there was none), each folder it wrote in, and
-   each file or git write it made outside the scratch folder, with the command that made it. Out of
-   scope bounds what is reported, never what is investigated: a pre-existing anomaly in the
-   mechanism the change touches is a reason to audit it.
+   each file or git write it made outside scratch space, with the command that made it. Out of scope
+   bounds what is reported, never what is investigated: a pre-existing anomaly in the mechanism the
+   change touches is a reason to audit it.
 
    If the harness cannot isolate a context, fall back to an adversarial pass over the same inputs in
    the main session.
