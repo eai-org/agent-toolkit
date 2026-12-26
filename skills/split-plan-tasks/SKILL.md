@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.9"
+  version: "0.10"
 ---
 
 # Split plan into tasks
@@ -25,7 +25,9 @@ A plan already carrying a task section → **stop and ask** which the user wants
 second one beside it, or carry the ticked tasks forward and reformulate only the remaining work.
 Their choice approves no breakdown yet: still present it whole.
 
-Done when the plan is read and, where a section already existed, the user has chosen.
+Look up the repo's commit style too, in its contributing docs, not only in git history.
+
+Done when plan and commit style are read and, where a section already existed, the user has chosen.
 
 ## Work out the split
 
@@ -33,7 +35,8 @@ Done when the plan is read and, where a section already existed, the user has ch
   reviewed and committed on its own. Steps that only make sense together are one task, never two —
   building alone isn't the test: a step that only re-runs a generator (API clients, specs,
   snapshots) lands with the change it regenerates, and a step touching only tests lands with the
-  step whose code they cover.
+  step whose code they cover. When such a step serves several tasks, divide it: each task takes the
+  part for its own code.
 - **Group** — one PR: independently mergeable, delivering something coherent. Order the groups and
   state each one's dependency on earlier groups.
 - Respect the plan's ordering: a task never precedes what it depends on.
@@ -42,8 +45,8 @@ Done when the plan is read and, where a section already existed, the user has ch
   command to run or an endpoint to hit — accepting a larger first group when that's what makes the
   slice whole, never scaffolding the plan doesn't call for. When nothing early gets there, say so
   when presenting.
-- Both ways: every plan step lands in exactly one task and every acceptance criterion in at least
-  one, and no task invents work the plan doesn't call for.
+- Both ways: every plan step (of a divided one, every part) lands in exactly one task and every
+  acceptance criterion in at least one, and no task invents work the plan doesn't call for.
 
 Present the whole breakdown with the obvious calls already decided, and walk only the genuinely
 doubtful boundaries as individual questions, each carrying your recommendation, worded via
