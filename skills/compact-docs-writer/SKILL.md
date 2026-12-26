@@ -4,7 +4,7 @@ description: Draft, rewrite, or refine a doc for maximum token economy without l
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.16"
+  version: "1.17"
 ---
 
 # Compact docs writer
@@ -28,6 +28,11 @@ The **no-op test** licenses one more deletion. Ask of each sentence, in isolatio
 change the agent's behaviour versus its default?"* If not, it's a no-op — the agent already acts
 this way, so removing it loses nothing: delete the whole sentence rather than trimming words from
 it. A rule added because an agent got it wrong is not one: that default has already failed.
+
+**Worth its cost.** Every read pays for added text, and each new rule brings cases of its own. So a
+rule for a very rare case is usually not worth adding, however short: weigh how often the case comes
+up, and how much harm it does, against what the text costs. What the user or agreed requirements
+asked for is exempt.
 
 **Durable only.** No state that changes as work moves on (status, progress, a decision's date,
 current counts, "so far" lists) outside a doc that exists to record it (a decision record, a
@@ -94,8 +99,9 @@ collapses in every pass.
    - Compacted a whole doc, and an existing rule is too soft for the harm it prevents? The
      presentation proposes the change.
    - Addition audit against the same rendered diff: every added sentence must pass the no-op
-     test — cut any that fail — and follow **Firmness fits the rule**; a ban on what the agent
-     may add on its own says it never drops what the user or agreed requirements asked for.
+     test and, unless it only rewords or moves an existing rule, be **Worth its cost** — cut any
+     that fail — and follow **Firmness fits the rule**; a ban on what the agent may add on its own
+     says it never drops what the user or agreed requirements asked for.
    - Changed a passage's meaning, not only its wording, renamed a term or heading, removed or
      renamed a file, or changed how one caller runs a shared script or check (a new mode, flag or
      argument)? Search the target's repo, hidden folders included, for one distinctive phrase of
@@ -122,10 +128,10 @@ collapses in every pass.
 3. **Present & confirm.** Show the change as a unified diff inside a fenced `diff` code block, its
    fence longer than any fence inside it — every removed line prefixed `-`, every added line `+`, so
    they render red/green — and when a long line changes by only a few words, add a word-level view
-   (`[-removed-]{+added+}`) pinpointing them. Include a word/token delta **measured from the files,
-   never estimated**: write the not-yet-applied draft to a scratch file (in the session's
-   temp/scratch dir, never the working tree) and `wc -w` it against the original. Label it not yet
-   applied and awaiting approval; apply only on approval; after applying, say so plainly. Ask for
-   approval in the presentation text or in a later turn, never via a question tool call in the same
-   turn: text emitted before a tool call may not be displayed, so the question would land without
-   the draft.
+   (`[-removed-]{+added+}`) pinpointing them. Name each rule left out as not **Worth its cost**.
+   Include a word/token delta **measured from the files, never estimated**: write the
+   not-yet-applied draft to a scratch file (in the session's temp/scratch dir, never the working
+   tree) and `wc -w` it against the original. Label it not yet applied and awaiting approval; apply
+   only on approval; after applying, say so plainly. Ask for approval in the presentation text or in
+   a later turn, never via a question tool call in the same turn: text emitted before a tool call
+   may not be displayed, so the question would land without the draft.
