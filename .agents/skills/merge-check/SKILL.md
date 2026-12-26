@@ -98,7 +98,8 @@ Once the checks have ended, decide. A problem blocks only when it is one of thes
   people really have;
 - a conflict with the base branch, or a check that fails because of the PR.
 
-Mark each problem that is real and not fixed:
+Mark each problem that is real and not fixed. What the owner wants counts when it is said here, in
+the description, a comment or an earlier entry:
 
 - `Blocks`;
 - `Needs you`: only the owner can decide it, such as whether to accept something that the
@@ -106,10 +107,9 @@ Mark each problem that is real and not fixed:
 - `Fix first`: does not block, and is worth its fix;
 - `Fix after the merge`: is worth its fix, but the owner puts it off until then, or it does not
   block and the base branch has it too, in lines that the PR does not change;
-- `Leave`, with the reason: the owner does not want it fixed, said here, in the description, a
-  comment or an earlier entry, unless it is still a `Needs you`; or it does not block, and another
-  open PR has the fix or it is not worth its fix, as is always a wrong or missing sentence of the
-  description when the change does what it should.
+- `Leave`, with the reason: the owner does not want it fixed, unless it is still a `Needs you`; or
+  it does not block, and another open PR has the fix or it is not worth its fix, as is always a
+  wrong or missing sentence of the description when the change does what it should.
 
 A problem that people rarely meet in normal use is usually not worth added text: every run reads it,
 and it brings rare cases of its own. Weigh who meets it, and how often, against the size and the
@@ -127,8 +127,9 @@ but the last, ask and fix nothing.
 `.agents/plans/merge-check/merge-check.RESULTS.md` in the main checkout (the parent of
 `git rev-parse --path-format=absolute --git-common-dir` in the user's repo), created when missing;
 when it cannot be written, in `<dir>`, and the answer says so. One entry per PR and commit, newest
-last. A rerun on the same commit replaces it, keeping who reviewed it, the owner's replies, and each
-problem and thread that it did not test again; an incomplete one goes below a complete one instead:
+last. A rerun on the same commit replaces it, keeping who reviewed it, the owner's replies, and,
+without old finding numbers, each problem and thread that it did not test again; an incomplete one
+goes below a complete one instead:
 
 ```markdown
 ## #190 `fe62f59` on `main` `d8bdb18`: Do not merge (comments read 2026-12-24T14:05Z)
@@ -140,7 +141,7 @@ Reviewed: R1, R2, R3, R4 (since `6baa7dd`), copilot
 Fixed or disproved: R1.1, R3.2, D.1, thread `PRRT_kwDOSnPvtc7JKb8h`
 ```
 
-It holds each problem with its mark, and the number of every other finding or the id of its thread.
+It holds each problem with its mark, and the number of every other finding and the id of its thread.
 The title of an incomplete run says "Do not merge, not fully checked", and the entry what is
 missing. Then [scripts/missing-findings.sh](scripts/missing-findings.sh) `<dir> <results file>`
 prints the findings that the entry does not name: each goes through steps 3 to 5 too. Last, compare
@@ -180,7 +181,7 @@ Below the answer, only what exists:
 - what step 7 pushed, with the problems that each commit fixes, that a local copy of the branch now
   needs a pull, and which threads it resolved;
 - what the reviewers read, when it was not the whole PR, did not read or could not test;
-- checks that fail on the base branch too;
+- checks that fail on the base branch too, or passed only at the second try;
 - comments that the owner did not reply to, in threads that are not resolved.
 
 When 10 PRs that R1 to R4 reviewed in full hold a problem that one of them or a bot found, the last
