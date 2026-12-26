@@ -105,9 +105,10 @@ Mark each problem that is real and not fixed:
 - `Fix first`: does not block, and is worth its fix;
 - `Fix after the merge`: is worth its fix, but the owner puts it off until then, or it does not
   block and the base branch has it too, in lines that the PR does not change;
-- `Leave`, with the reason: the owner does not want it fixed, said here, in the description or in a
-  comment; or it does not block, and another open PR has the fix or it is not worth its fix, as is
-  always a wrong or missing sentence of the description when the change does what it should.
+- `Leave`, with the reason: the owner does not want it fixed, said here, in the description, a
+  comment or an earlier entry, unless it is still a `Needs you`; or it does not block, and another
+  open PR has the fix or it is not worth its fix, as is always a wrong or missing sentence of the
+  description when the change does what it should.
 
 A problem that people rarely meet in normal use is usually not worth added text: every run reads it,
 and it brings rare cases of its own. Weigh who meets it, and how often, against the size and the
@@ -191,14 +192,15 @@ marked `Blocks` or `Fix first` that the owner did not put off:
    checked head → stop. When a problem shows only with the newer base branch, merge that first.
 2. Fix each one with the smallest change that solves it, there and wherever the PR repeats it,
    rather by changing or deleting text than by adding some. A fix that costs more than the problem →
-   `Leave`. One that would reshape the PR, or hangs on a choice of the owner → `Needs you`.
+   `Leave`, or `Needs you` when it blocks. One that would reshape the PR, or hangs on a choice of the
+   owner → `Needs you`.
 3. Stage by path and commit. Then `prepare.sh <n> <new folder> <the clone>`, and after it, at the
    same time, `run-checks.sh` on it and a fresh agent, `B`, that gets its `review/`, the checked
    head, the new commits, the problems that they should solve and the limits of step 2. It tries to
    break each fix, writes its report like `D`, and quotes, as in step 3, the words that now make the
    problem's example end well.
 4. A conflict, a failed check that blocks, or a version that was not raised is one more problem to
-   fix as in 2. What `B` reports counts once its example holds and is worth a fix by step 4: correct
+   mark as in step 4 and fix as in 2. What `B` reports counts once its example holds and is worth a fix by step 4: correct
    the fix, or take it out. Do 3 again for what changed. A fix that does not hold after three times
    is taken out: `Needs you`.
 5. Read the PR as at the end of step 4, and its description and comments when new or edited: a fix
