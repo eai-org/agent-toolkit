@@ -68,7 +68,8 @@ case_uncommitted() {
 
 case_ignored() {
   new_repo && copy . ../copy >../out && [ "$(cat ../out)" = "$(git rev-parse HEAD)" ] && echo x >x.log &&
-    copy . ../copy2 | grep -q '^files that git ignores' && copy . ../copy3 HEAD | grep -q '^files that git ignores'
+    mkdir gen && touch gen/{1..30}.log && copy . ../copy2 | grep -qx 'ignored by git, not in the copy: gen/, x.log' &&
+    cp gen/* . && copy . ../copy3 HEAD | grep -q '^ignored by git, not in the copy: .* and 12 more$'
 }
 
 case_link_replaces_folder() {
@@ -77,8 +78,14 @@ case_link_replaces_folder() {
 }
 
 case_unreadable_file() {
-  new_repo && echo x >unreadable && echo y >zz && chmod 000 unreadable &&
-    copy . ../copy | grep -qx 'only the project shows: ?? unreadable' && [ -e ../copy/zz ]
+  new_repo && echo x >unreadable && echo y >zz && chmod 000 unreadable || return 1
+  [ -r unreadable ] || # root can read it
+    { copy . ../copy | grep -qx 'only the project shows: ?? unreadable' && [ -e ../copy/zz ]; }
+}
+
+case_repo_settings() {
+  new_repo && git config core.quotePath false && git config status.renames false && echo x >é && git mv gone moved &&
+    ! copy . ../copy | grep 'only the'
 }
 
 case_clean() { new_repo && copy . ../copy && same_change . ../copy && [ -z "$(git -C ../copy status --porcelain)" ]; }
@@ -146,7 +153,7 @@ case_staged() {
 case_staged_in_hook() {
   new_repo && printf '#!/bin/sh\n"%s" . "../copy$N" --staged\n' "$SCRIPTS/copy-repo.sh" >.git/hooks/pre-commit && chmod +x .git/hooks/pre-commit &&
     echo all >>partly && N=1 git commit -qam all && [ "$(tail -1 ../copy1/partly)" = all ] &&
-    echo path >>partly && N=2 git commit -qm path partly && [ "$(tail -1 ../copy2/partly)" = path ]
+    ln -s repo ../link && cd ../link && echo path >>partly && N=2 git commit -qm path partly && [ "$(tail -1 ../copy2/partly)" = path ]
 }
 
 case_branch_named_all() {
