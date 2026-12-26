@@ -4,7 +4,7 @@
 # other at the same time, and repeats a failed one there and on the base, the merge base and the head.
 #
 # Usage: run-checks.sh <folder made by prepare.sh>
-# Prints one line per check: `ok <check>`, `none <check>` when the merged result lacks it, `NOT RUN
+# Prints one line per check: `ok <check>`, `none <check>` when the checked commit lacks it, `NOT RUN
 # <check>` when a command is missing, or `FAIL <check>` with who is to blame, its result on each commit
 # and its logs, then each skill that the PR changes without raising its version. For `docs` the lines
 # that only the PR brings follow. Exit 1 when a commit could not be checked out.
@@ -83,7 +83,7 @@ failed=()
 for c in "${checks[@]}"; do
   case "$(result "$c" merged)" in
     ok) echo "ok $c" ;;
-    missing) echo "none $c: the merged result does not have this check" ;;
+    missing) echo "none $c: the checked commit does not have it" ;;
     *) failed+=("$c") ;;
   esac
 done
@@ -97,7 +97,8 @@ if [ ${#failed[@]} -gt 0 ]; then
       'not run') echo "NOT RUN $c, a command is missing; logs $logs/$c.*.log" && continue ;;
     esac
     blame='because of the PR' new=''
-    [ "$merged" != "$head" ] && [ "$(result "$c" head)" = ok ] && blame='only with the PR and the newer base together'
+    [ "$merged" != "$head" ] && [ "$base" != "$merge_base" ] && [ "$(result "$c" head)" = ok ] &&
+      blame='only with the PR and the newer base together'
     if [ "$c" = docs ]; then
       new="$(docs_lines merged)"
       for name in "${without[@]}"; do

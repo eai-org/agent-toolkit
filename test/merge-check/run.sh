@@ -91,6 +91,13 @@ case_fails_once() {
   grep -q '^ok fresh-eyes-review, but only at the second try' ../result && ! grep -q FAIL ../result
 }
 
+# main has not moved, so a check that passes on the head alone cannot be its fault
+case_not_with_newer_main() {
+  new_github && echo 'case "$PWD" in *merged | *again) exit 1 ;; esac' >test/fresh-eyes-review/run.sh && save pr && prepare && checks >../result
+  cat ../result
+  grep -q '^FAIL fresh-eyes-review, because of the PR.*head alone ok' ../result
+}
+
 case_only_with_newer_main() {
   new_github && echo x >test/fresh-eyes-review/x && save pr && git switch -q main &&
     echo '[ ! -e test/fresh-eyes-review/x ]' >test/fresh-eyes-review/run.sh && save main && prepare && checks >../result
