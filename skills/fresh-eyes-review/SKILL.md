@@ -57,13 +57,13 @@ artifacts.
    session created and names in the prompt, always by its absolute path, and stops when a setup step
    fails: a probe that relies on the current directory then runs in the project. A git probe gets a
    repo of its own there: from `git init` in a new folder, or from
-   `git clone -o origin -c remote.origin.pushurl=no-push`, since a push would reach the project.
-   Before it writes, it checks that
+   `git clone --no-hardlinks -o origin -c remote.origin.pushurl=no-push`, since a push, or damage to
+   a shared object file, would reach the project. Before it writes, it checks that
    `git rev-parse --path-format=absolute --show-toplevel --git-common-dir`
    prints that repo's folder (symlinks resolved) and the `.git` inside it: a plain folder can belong
    to a repo above it, and a copy of a linked worktree commits to the real branch. A clone starts on
-   the project's branch without its uncommitted changes: switch it to the commit under review, then
-   bring over what the change has not committed: the project's
+   the project's branch without its uncommitted changes: switch it to the commit under review. Only
+   when the change has an uncommitted part, bring that over: the project's
    `git diff-index -p --binary <that commit>`, limited to the change's paths (both names of a
    renamed file), with `git apply --whitespace=nowarn` unless it is empty, and its untracked files.
    Name the base by its commit there, since the clone's `origin/<branch>` is the project's local
