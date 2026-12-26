@@ -62,10 +62,10 @@ For each one ask:
 
 Your task is what was already there. Three other reviewers have other tasks.
 
-Start from the old text and code, not from the change. Read in full each changed file, the docs that
-`AGENTS.md` names for its kind, and what the changed lines call, read or hand over to. List every
-rule, exception, limit, kind of input and way to fail that these state or handle, and take them one
-at a time:
+Start from the old text and code, not from the change. Read in full `AGENTS.md`, each changed file,
+the docs that `AGENTS.md` names for its kind, and what the changed lines call, read or hand over to.
+List every rule, exception, limit, kind of input and way to fail that these state or handle, and
+take them one at a time:
 
 - which changed lines does it apply to, also when they do not name it, or run, repeat, skip or move
   the step that it belongs to?

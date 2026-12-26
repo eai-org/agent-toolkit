@@ -70,7 +70,8 @@ Keep the commit of `origin/<baseRefName>`: the answer holds only for that base.
 With `autoaccept`, when the newest entry (step 6) of this head is fully checked on this base commit
 and holds a problem marked `Blocks` or `Fix first`, skip step 2 and, in step 3, the reviewers, but
 not its baseline and probe folder. Steps 4 to 6 then cover only the reviews, comments and replies
-that the entry does not reflect, such as the owner turning down a fix in a thread.
+after the time in the entry, such as the owner turning down a fix, and weigh each marked problem
+against the PR's description again, which the owner may have edited.
 
 ## 2. Run the checks
 
@@ -124,8 +125,8 @@ that it did not read:
   `mktemp -d <dir>/probe/XXXXXX`.
 
 When the range is too large for one agent to go through every changed line with care, several get
-the task of R2 (`R2a`, `R2b`), each for its own share of the changed files, or of the lines of a
-long one.
+the task of R2 (`R2a`, `R2b`, found by `R2` in the entry), each for its own share of the changed
+files, or of the lines of a long one, which its prompt names after the task.
 
 **Only what is new**, when an earlier run reviewed the rest. Take the PR's newest entry in the
 results file (step 6) whose title names the same base branch with a commit and does not say "not
@@ -143,8 +144,9 @@ base branch got since,
 `<its base commit>..origin/<baseRefName>`, to find where it and the whole PR do not fit together;
 when that is empty too, review the whole PR again.
 
-A file of the PR that the range to review changes and none of them read goes to one more reviewer,
-`R5`, with the task of R2 for these files only. Still not read → the run is incomplete.
+What the range to review changes in a file of the PR, and no reviewer with the task of R2 read, goes
+to one more reviewer, `R5`, with that task for this part only. Still not read → the run is
+incomplete.
 
 No isolated agents available: the reviewers could not run. There is no fallback in this session.
 
@@ -160,8 +162,8 @@ bot or a person, also one whose thread was resolved without a reply or with a re
 it, and one that its thread says was fixed: that is a claim to test like any other. Leave out only
 an earlier failed check that now passes, and an earlier `Leave` that nobody raised again, in lines
 that the range to review does not change. Merge duplicates and keep who found each one: `R1` to
-`R5`, `disprover` (the agent below), a short bot name, a person's login, with the commit it was
-found on (`originalCommit` of an inline comment) when that is not the head.
+`R5`, `disprover` (the agent below), `breaker` (step 8), a short bot name, a person's login, with
+the commit it was found on (`originalCommit` of an inline comment) when that is not the head.
 
 Unless the list is empty, one fresh agent gets it without the finders but with those commits, with
 the PR's title and description, the path of `review/`, the merge base, the head, the ranges and the
@@ -171,8 +173,9 @@ changes shows only on the merged commit. It tries to disprove each problem on al
 may switch `review/` between them) and returns per problem: `stands`, `base` (it is real, but the
 base branch has it without the PR), `fixed` (it was real and the PR now fixes it) or `disproved`,
 with the evidence, what happens on the base branch today, and who would meet it in normal use, and
-at the end what it wrote, like the reviewers. What it cannot disprove stands. Then compare the
-user's repo with the baseline of step 3 again, by the same rules.
+at the end what it wrote, like the reviewers. What it cannot disprove stands. For a problem that the
+owner does not want fixed, it also gets the owner's reason, and says separately whether that is
+true. Then compare the user's repo with the baseline of step 3 again, by the same rules.
 
 ## 5. Decide
 
@@ -191,18 +194,20 @@ A problem blocks only when it is one of these:
 Mark each problem that is real and not fixed, those of steps 1 and 2 included:
 
 - `Blocks`;
-- `Needs you`: the choice above, or one that a fix hangs on, until the owner's reply gives it
-  another mark;
+- `Needs you`, until the owner's reply gives it another mark: the choice above, one that a fix hangs
+  on, or a problem that would be `Blocks` or `Fix first`, but whose fix the owner turned down for a
+  reason that step 4 found to be wrong. After the question about that reason, the owner's word
+  holds;
 - `Fix first`: does not block, but is worth its fix. Weigh who meets it, and how often, against the
   size and the risk of the fix. That it is rare, or that the description leaves it for later, is no
   reason alone against a small fix;
 - `Fix after the merge`: worth its fix, but the base branch has it too, in lines that the PR does
   not change; or a choice of the owner that can wait until then;
-- `Leave`, only for one of these reasons, which the entry names: the owner wants it so, said here,
-  or in a thread unless step 4 disproved the reason given there; or it does not block, and its fix
-  costs more than the problem, another open PR has the fix, or it is rare, shows itself and costs
-  only a retry, which a loss of data never does. When only a sentence or number of the description
-  is wrong, and the change does what it should, it is always this.
+- `Leave`, only for one of these reasons, which the entry names: the owner wants it so, said here or
+  in a comment or reply on the PR; or it does not block, and its fix costs more than the problem,
+  another open PR has the fix, or it is rare, shows itself and costs only a retry, which a loss of
+  data never does. When only a sentence or number of the description is wrong, and the change does
+  what it should, it is always this.
 
 An earlier reason for `Leave` holds until a new fact speaks against it. One that a run gave, not the
 owner, is also weighed again when somebody raises the problem again.
@@ -215,25 +220,25 @@ new commit or base branch: the run is incomplete. After either, ask and fix noth
 `.agents/plans/merge-check/merge-check.RESULTS.md` in the main checkout (the parent of
 `git rev-parse --path-format=absolute --git-common-dir` in the user's repo), created when missing.
 One entry per PR and commit, newest last, its title naming the base commit that the reviewers read.
-A rerun on the same commit replaces its entry, keeping who reviewed it, the owner's replies and what
-step 4 left out, except a check that now passes; an incomplete rerun is added below a complete entry
-instead. It holds each problem of step 5 with its mark, and as found by `check` conflicts, failed
-checks and missing version bumps:
+A rerun on the same commit replaces every entry of it, keeping who reviewed it, the owner's replies
+and each problem that it did not look at again, except a check that now passes; an incomplete rerun
+is added below a complete entry instead. It holds each problem of step 5 with its mark, and as found
+by `check` conflicts, failed checks and missing version bumps:
 
 ```markdown
 ## #190 `fe62f59` on `main` `d8bdb18`: Do not merge (2026-12-24)
 
-Reviewed this commit: R1, R2, R3, R4, copilot
+Reviewed this commit: R1, R2, R3, R4, copilot. Comments read at 2026-12-24T14:05Z
 
 - `path/file.ts:75`: what goes wrong, with the example. Found by R1, copilot (at `6baa7dd`). Blocks.
 ```
 
 "Reviewed this commit" comes from each review's `commit.oid`; a bot's review saying that it was
-unable to review is none. After a review of only what is new, it says so: "R1, R2, R3, R4 (only
-since `<commit>`), copilot". A newer base commit that only the checks saw stands there too. The
-title of an incomplete run says "Do not merge, not fully checked", and what is missing stands under
-that line. A file that cannot be written: the entry goes in the answer, and a prompt of step 7 lists
-the problems itself instead of naming the file.
+unable to review is none. The time is when step 4 read the comments. After a review of only what is
+new, it says so: "R1, R2, R3, R4 (only since `<commit>`), copilot". A newer base commit that only
+the checks saw stands there too. The title of an incomplete run says "Do not merge, not fully
+checked", and what is missing stands under that line. A file that cannot be written: the entry goes
+in the answer, and a prompt of step 7 lists the problems itself instead of naming the file.
 
 ## 7. Answer
 
@@ -262,7 +267,8 @@ names the PR, its commit, the base commit and one of:
 When the owner answers a choice or turns down a fix, write that and the problem's new mark into the
 entry, so that no later run asks again, and answer again.
 
-While a problem is marked `Blocks` or `Fix first`, `autoaccept` goes on with step 8. Without it,
+While a problem is marked `Blocks` or `Fix first`, `autoaccept` goes on with step 8; when a complete
+run leaves none, it resolves the threads as in step 8.5 before the answer. Without it,
 **Fix first** and **Do not merge** end with one question that names the PR: whether to fix these
 problems now, push to its branch, resolve the review bots' threads and check again (step 8). Below
 it, after a line saying to run it in a fresh session or after clearing this one, the same as a
@@ -281,9 +287,9 @@ Below it, only what exists:
 - comments without an answer (the owner did not reply and the thread is not resolved), which do not
   block by themselves.
 
-When 10 PRs whose entry names its base commit hold a problem that a reviewer or bot found, the last
-line says that the reviewers can now be compared: whether each task still finds problems that the
-others miss, and whether the review bots do.
+When 10 PRs that `R1` to `R4` reviewed in full hold a problem that one of them or a bot found, the
+last line says that the reviewers can now be compared: whether each task still finds problems that
+the others miss, and whether the review bots do.
 
 ## 8. Fix
 
@@ -299,13 +305,21 @@ it covers is marked `Blocks` or `Fix first`:
    it. When the fix of a `Fix first` one turns out to cost more than the problem, mark it `Leave`
    with the reason. When a fix would reshape the PR, or hangs on a choice of the owner, mark it
    `Needs you`. Write the new marks into the entry. Nothing left to push → steps 4 to 6 for what
-   came since, then the threads and step 7 as in 4 below.
-3. A fresh agent, with the probe folder, the baseline and the limits of step 3, tries to break the
-   fixes, since a fix often brings its own problem. Handle what a fix brought by the rules of 2.
-   When no check of step 2 fails on the result, apart from one that failed the same way before the
-   fixes and that none of them was to solve, commit and push. A refused push → stop.
-4. Once the PR shows the pushed commit, run steps 1 to 6 on it, resolve each open thread of a review
+   came since, then the threads and step 7 as in 5 below.
+3. Commit the fixes, by path. A fresh agent gets this clone, the checked head, the new commits, the
+   problems that they should solve and, for this clone, the limits of step 3. It tries to break each
+   fix, since one often misses a case or brings its own problem. Compare with a baseline taken just
+   before, as in step 3, this clone included. What it reports counts once its example holds in the
+   code: correct the fix, or take it out by the rules of 2. Anything else it finds, once its example
+   holds too, goes into the entry with its mark, found by `breaker`.
+4. Merge the result with the base branch as in step 1, in a copy, and run the checks of step 2 on
+   it. When one fails because of a fix, correct that fix, or take it out, and run them again. One
+   that fails the same way without the fixes or on the base branch, and that none of them was to
+   solve, does not count. Take out a fix that the owner turned down on the PR meanwhile, then push.
+   The agent of 3 or a check could not run, or the push is refused → stop.
+5. Once the PR shows the pushed commit, run steps 1 to 6 on it, resolve each open thread of a review
    bot whose problem is fixed, disproved or marked `Leave` (a person's stays open), then step 7.
 
-Stop also when a problem stands again after its fix, and after three rounds. Then give the answer as
-it is, with its question, and say why it stopped.
+Stop also when a problem stands again after its fix was pushed, and after three rounds. Then give
+the answer as it is, with its question, and say why it stopped and where commits that were not
+pushed are.
