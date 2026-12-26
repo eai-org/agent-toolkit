@@ -4,7 +4,7 @@ description: Author or refine a skill for maximum token economy without losing i
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.30"
+  version: "1.31"
 ---
 
 # Compact skill creator
@@ -174,7 +174,8 @@ disclosed doc).
      runs in a clean session) only the draft, laid out as above, and one realistic input; have it
      walk the draft dry, writing, committing and posting nothing, narrating step by step and
      listing each point where the text is ambiguous, contradictory or silent. Each point loops
-     back to draft; done when the run reports none. Improving: offer the run, never require it.
+     back to draft; done when the run reports none worth a rule. Improving: offer the run, never
+     require it.
    - No new or grown inline chunk meets the split test (progressive disclosure)?
    - Steps end on checkable, exhaustive completion criteria?
    - [scripts/check-skill.sh](scripts/check-skill.sh) `<skill-dir>` passes on the draft laid out
