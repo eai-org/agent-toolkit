@@ -286,7 +286,7 @@ the next call starts again at step 1 with their verdicts.
    idea, or undoes the edit it concerns. A real problem that self-review finds is fixed within
    "What a sweep may change", also one that `main` already has. A rare one that is not worth its
    fix by that section is dismissed; if an edit of this sweep causes it, that edit is undone
-   instead, unless it is worth its text even with the repair. A small fix in a part the branch
+   instead, or repaired when it is worth its text even then. A small fix in a part the branch
    already changes goes to no judge: recorded in `edits/<unit>.md` only, it is proven as in step
    2, and self-review runs again, as often as Bounds allows. Any other fix in the unit's files is
    an edit like any other, recorded in both `edits/` files and returned with `judge`. Deferred is
