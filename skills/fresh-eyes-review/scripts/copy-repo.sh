@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Copies a git repo into a new folder for a reviewer to read, run and test in. The copy shares
-# nothing with the repo: it has its own objects, no remote, no hooks, no signing and no absolute
-# links.
+# nothing with the repo: it has its own objects, no remote, no hooks, no signing and no links
+# that lead out of it.
 #
 # Usage: copy-repo.sh <repo> <new-folder> [--staged | <commit> [<base>]]
 #   With <commit>: that commit, checked out. <base> is brought too, since no ref may reach it.
@@ -77,13 +77,17 @@ if [ "$what" = all ]; then
     sed -n -e 's/^< /only the project shows: /p' -e 's/^> /only the copy shows: /p'
 fi
 if [ "$what" != all ] && in_copy grep -q filter= -- '*.gitattributes'; then
-  echo "files with a git filter, such as Git LFS or git-crypt, can be in the form that git stores"
+  echo "files with a git filter can be as git stores them: a Git LFS file is only a pointer, a git-crypt file is encrypted"
 fi
-# writing through one would change the real files
+# writing through a link that leads out could change the real files
 cd "$copy"
-find . -path ./.git -prune -o -type l -lname '/*' -print0 |
+find . -path ./.git -prune -o -type l -print0 |
   while IFS= read -r -d '' link; do
-    echo "absolute link, left out of the copy: ${link#./} -> $(readlink "$link")"
-    rm "$link"
+    # each `../` at the start of the target takes one folder off the path of the link
+    target="$(readlink "$link")/" path="${link#./}"
+    while [[ "$target" = ../* && "$path" = */* ]]; do target="${target#../}" path="${path#*/}"; done
+    case "$target" in
+      /* | ../*) echo "link that leads out, not in the copy: ${link#./} -> $(readlink "$link")"; rm "$link" ;;
+    esac
   done
 in_copy ls-files --stage | sed -n $'s/^160000 [^\t]*\t/submodule, an empty folder in the copy: /p'
