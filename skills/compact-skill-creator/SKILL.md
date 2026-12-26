@@ -174,7 +174,7 @@ disclosed doc).
      runs in a clean session) only the draft, laid out as above, and one realistic input; have it
      walk the draft dry, writing, committing and posting nothing, narrating step by step and
      listing each point where the text is ambiguous, contradictory or silent. Each point loops
-     back to draft; done when the run reports none worth a rule. Improving: offer the run, never
+     back to draft; done when the run reports none worth fixing. Improving: offer the run, never
      require it.
    - No new or grown inline chunk meets the split test (progressive disclosure)?
    - Steps end on checkable, exhaustive completion criteria?
