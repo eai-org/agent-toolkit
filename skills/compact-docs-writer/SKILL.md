@@ -99,9 +99,9 @@ collapses in every pass.
    - Compacted a whole doc, and an existing rule is too soft for the harm it prevents? The
      presentation proposes the change.
    - Addition audit against the same rendered diff: every added sentence must pass the no-op
-     test and be **Worth its cost** — cut any that fail — and follow **Firmness fits the rule**; a
-     ban on what the agent may add on its own says it never drops what the user or agreed
-     requirements asked for.
+     test and, unless it only rewords or moves an existing rule, be **Worth its cost** — cut any
+     that fail — and follow **Firmness fits the rule**; a ban on what the agent may add on its own
+     says it never drops what the user or agreed requirements asked for.
    - Changed a passage's meaning, not only its wording, renamed a term or heading, removed or
      renamed a file, or changed how one caller runs a shared script or check (a new mode, flag or
      argument)? Search the target's repo, hidden folders included, for one distinctive phrase of
