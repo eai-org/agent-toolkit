@@ -60,10 +60,11 @@ artifacts.
    cannot tell them apart; and, when the change implements a task rather than documents it,
    whichever session authored it, the task's requirements, plan, decisions, handover and earlier
    reviews that are not part of it, unless the invocation has the reviewer read them.
-   It writes nothing into the project: it reads and runs in the copy, by absolute path. A test or
-   probe that writes, git writes included, gets a folder of its own beside the copy (`cp -R` of it,
-   or `git init`), with hooks, signing and pushes to real remotes off, and stops when a setup step
-   fails, or its next command can hit the project. Dependencies are installed or copied there.
+   It writes nothing into the project: it reads and runs in the copy, by absolute path. Tests and
+   probes that write, git writes included, run in a folder of the reviewer's own beside the copy
+   (`cp -R` of it, or `git init`), with signing, pushes to real remotes and all hooks not under
+   test off, and stop when a setup step fails, or their next command can hit the project.
+   Dependencies are installed or copied there.
    Nothing there may lead back into the project, such as a link or an editable install: writes would
    land in it, and tests would run its code. What can run only in the project runs there, its side
    outputs (coverage, reports, snapshots) disabled or sent to scratch space, and the report says
