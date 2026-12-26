@@ -44,7 +44,7 @@ checks() { "$SCRIPTS/run-checks.sh" ../out; }
 case_merged_with_newer_main() {
   new_github && mkdir ../out && echo pr >pr.txt && save pr && git switch -q main && echo main >main.txt && save main && prepare &&
     [ -f ../out/checks/pr.txt ] && [ -f ../out/checks/main.txt ] && [ ! -e ../out/review/main.txt ] &&
-    [ "$(git -C ../out/review rev-parse HEAD)" = "$(git rev-parse pr)" ] && ! git -C ../out/review push -q origin HEAD:x && [ "$(checks)" = 'ok docs' ]
+    [ "$(git -C ../out/review rev-parse HEAD)" = "$(git rev-parse pr)" ] && ! git -C ../out/review push -q origin HEAD:refs/heads/x && [ "$(checks)" = 'ok docs' ]
 }
 
 case_conflict() {
@@ -86,9 +86,15 @@ case_fix_not_pushed() {
     grep -qx fixed ../out/checks/pr.txt && grep -qx fixed ../out/review/pr.txt && [ "$(checks)" = 'ok docs' ]
 }
 
+case_git_dir_set() {
+  new_github && echo pr >pr.txt && save pr && git update-ref refs/pull/7/head pr && git init -q ../mine && export GIT_DIR="${PWD%/*}/mine/.git" &&
+    "$SCRIPTS/prepare.sh" 7 ../out && [ "$(checks)" = 'ok docs' ] && [ -z "$(git config --local core.hooksPath)" ] && [ -z "$(git for-each-ref)" ]
+}
+
 case_missing_findings() {
   echo '{"number":2}' >pr.json && echo '## #2 new' >results.md && "$SCRIPTS/missing-findings.sh" . results.md || return 1
-  mkdir reports && printf '### R1.1 a\n### R1.10 b\n' >reports/R1.md && printf '## R2a.1\ntext R9.9\n' >reports/R2a.md &&
+  "$SCRIPTS/missing-findings.sh" ./none results.md && return 1
+  mkdir reports && printf '### R1.1 a\n### Finding **R1.10** b\n' >reports/R1.md && printf '## R2a.1\ntext R9.9\n' >reports/R2a.md &&
     printf '## #1 old\nR1.1 R2a.1\n## #2 old\nR1.1\n## #2 new\nFound by R1.10.\n## #20 other\nR1.1\n' >results.md || return 1
   [ "$("$SCRIPTS/missing-findings.sh" . results.md)" = "$(printf 'R1.1\nR2a.1')" ] &&
     printf '## #2 newer\nR1.10. Disproved: R1.1, R2a.1\n## #1 other\n' >>results.md && "$SCRIPTS/missing-findings.sh" . results.md

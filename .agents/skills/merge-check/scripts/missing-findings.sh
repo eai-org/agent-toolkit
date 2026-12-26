@@ -7,10 +7,10 @@
 
 set -euo pipefail
 
+number="$(python3 -Ic 'import json, sys; print(json.load(open(sys.argv[1]))["number"])' "$1/pr.json")"
 # a run with `autoaccept` can have no reviewers
 ls "$1"/reports/*.md >/dev/null 2>&1 || exit 0
-number="$(python3 -Ic 'import json, sys; print(json.load(open(sys.argv[1]))["number"])' "$1/pr.json")"
-found="$(sed -nE 's/^#+ +([A-Za-z][A-Za-z0-9]*\.[0-9]+).*/\1/p' "$1"/reports/*.md)"
+found="$(grep -hE '^#' "$1"/reports/*.md | grep -oE '[A-Z][A-Za-z0-9]*\.[0-9]+' | sort -u)" || true
 entry="$(awk -v title="## #$number " '
   /^## #/ { mine = index($0, title) == 1; if (mine) entry = "" }
   mine { entry = entry $0 "\n" }

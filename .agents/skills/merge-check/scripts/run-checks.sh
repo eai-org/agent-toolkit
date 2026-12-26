@@ -9,6 +9,8 @@
 # its version. For `docs` the lines that the base does not have follow.
 
 set -uo pipefail
+# a git hook, or an alias in a linked worktree, sets GIT_DIR, which wins over `git -C`
+unset $(git rev-parse --local-env-vars)
 
 dir="$(cd "${1:?usage: run-checks.sh <folder>}" && pwd -P)"
 value() { sed -n "s/^$1=//p" "$dir/commits"; }

@@ -11,6 +11,8 @@
 #   With <repo>: the commit checked out there, not pushed yet, in place of the head of the PR.
 
 set -euo pipefail
+# a git hook, or an alias in a linked worktree, sets GIT_DIR, which wins over `git -C`
+unset $(git rev-parse --local-env-vars)
 
 [ $# -ge 2 ] || { echo "usage: prepare.sh <PR number> <new-folder> [<repo>]" >&2; exit 2; }
 url=https://github.com/eai-org/agent-toolkit.git
