@@ -62,10 +62,12 @@ artifacts.
    `git rev-parse --path-format=absolute --show-toplevel --git-common-dir`
    prints that repo's folder (symlinks resolved) and the `.git` inside it: a plain folder can belong
    to a repo above it, and a copy of a linked worktree commits to the real branch. A clone starts on
-   the project's branch without its uncommitted changes: switch it to the commit under review, then,
-   for a change that is not committed, copy its files from the project, staged and untracked ones
-   included, and delete those it deletes. Name the base by its commit there, since the clone's
-   `origin/<branch>` is the project's local branch. Before spawning,
+   the project's branch without its uncommitted changes: switch it to the commit under review, then
+   bring over what the change has not committed: the project's
+   `git diff-index -p --binary <that commit>`, limited to the change's paths (both names of a
+   renamed file), with `git apply --whitespace=nowarn` unless it is empty, and its untracked files.
+   Name the base by its commit there, since the clone's `origin/<branch>` is the project's local
+   branch. Before spawning,
    create a marker file in scratch space and save there, for each repo or directory the reviewer may
    run in and always for the session's own project, the file list
    (`find <dir>/ -type f -not -path '*/.git/*'`) and, in a git repo, the output of
@@ -73,7 +75,7 @@ artifacts.
    `git config --local --list`; afterwards, a listed file now gone was deleted, an unlisted one
    created, a listed one newer than the marker (`-newer <marker>`) modified, and a changed branch,
    commit, ref, worktree or config is a git write. A changed remote-tracking ref, tag or `behind`
-   count is probably a fetch: report it as that, unless `git reflog show <ref>` has a new
+   count may also be a fetch: report it as either, unless `git reflog show <ref>` has a new
    `update by push`. Its mandate, unless the invocation redirects it
    (e.g. security only): regressions and correctness, including contradictions with surrounding
    code, rules, or docs — though matching surrounding code is not correctness: verify any pattern
