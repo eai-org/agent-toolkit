@@ -15,6 +15,7 @@
 set -euo pipefail
 
 [ $# -ge 2 ] || { echo "usage: copy-repo.sh <repo> <new-folder> [--staged | <commit> [<base>]]" >&2; exit 2; }
+index="${GIT_INDEX_FILE:-}"
 # git sets these for its hooks, and they would point every command below at the real repo
 unset $(git rev-parse --local-env-vars) CDPATH
 export GIT_LFS_SKIP_SMUDGE=1
@@ -49,9 +50,14 @@ if [ -n "$what" ] && [ "$what" != --staged ]; then
 else
   in_copy update-ref --no-deref HEAD "$commit"
   in_copy read-tree HEAD
+  git_dir="$(git -C "$repo" rev-parse --absolute-git-dir)" only_staged=''
+  if [ "$what" = --staged ]; then only_staged=--ita-invisible-in-index; fi
+  # for a hook, `git commit -a` and `git commit <file>` put the work to commit in another index there
+  if [ "$what" != --staged ] || [ "${index%/*}" != "$git_dir" ]; then index="$git_dir/index"; fi
+  staged() { GIT_INDEX_FILE="$index" git -C "$repo" diff-index --cached $only_staged "$@" HEAD; }
   # a file in conflict has no patch, and `git apply` fails on an empty one
-  if [ -n "$(git -C "$repo" diff-index --cached --name-only --diff-filter=u HEAD)" ]; then
-    git -C "$repo" diff-index -p --binary --cached HEAD | in_copy apply --cached --whitespace=nowarn
+  if [ -n "$(staged --name-only --diff-filter=u)" ]; then
+    staged -p --binary | in_copy apply --cached --whitespace=nowarn
   fi
 fi
 if [ "$what" = --staged ]; then in_copy checkout-index -a; fi

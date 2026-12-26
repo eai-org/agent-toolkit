@@ -127,9 +127,16 @@ case_no_file_modes() {
 }
 
 case_staged() {
-  new_repo && edit_repo && copy . ../copy --staged && [ ! -e ../copy/binary ] && [ -e ../copy/gone ] &&
+  new_repo && edit_repo && echo x >later && git add -N later && copy . ../copy --staged && [ ! -e ../copy/later ] && [ ! -e ../copy/binary ] && [ -e ../copy/gone ] &&
     cmp <(git diff --binary --cached) <(git -C ../copy diff --binary --cached) &&
     [ -z "$(git -C ../copy diff HEAD --name-only -- gone; git -C ../copy diff --name-only)" ]
+}
+
+# git gives the hook of these commits an index of its own
+case_staged_in_hook() {
+  new_repo && printf '#!/bin/sh\n"%s" . "../copy$N" --staged\n' "$SCRIPTS/copy-repo.sh" >.git/hooks/pre-commit && chmod +x .git/hooks/pre-commit &&
+    echo all >>partly && N=1 git commit -qam all && [ "$(tail -1 ../copy1/partly)" = all ] &&
+    echo path >>partly && N=2 git commit -qm path partly && [ "$(tail -1 ../copy2/partly)" = path ]
 }
 
 case_branch_named_all() {
