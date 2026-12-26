@@ -30,8 +30,11 @@ REAL_NODE="$(command -v node 2>/dev/null || true)"
 REAL_JQ="$(command -v jq 2>/dev/null || true)"
 
 # Belt and braces: without a ceiling, a git command in a directory that failed
-# to become a repo walks up and hits the developer's own checkout.
+# to become a repo walks up and hits the developer's own checkout. A GIT_DIR
+# left by a git hook would send every command there.
 export GIT_CEILING_DIRECTORIES="$RUNS"
+git_vars="$(git rev-parse --local-env-vars)" || exit 2
+unset $git_vars
 export GIT_AUTHOR_NAME="Toolkit Harness"
 export GIT_AUTHOR_EMAIL="harness@example.invalid"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
@@ -2060,6 +2063,10 @@ done
 python_usable || die "no usable python3 found; the harness reads settings.json and hook output with it"
 
 mkdir -p "$RUNS"
+# the developer's own git settings stay out of the cases, and git works on a mount that shows
+# another owner
+printf '[safe]\n\tdirectory = *\n' >"${RUNS}/gitconfig"
+export GIT_CONFIG_GLOBAL="${RUNS}/gitconfig" GIT_CONFIG_NOSYSTEM=1
 export HOME="${RUNS}/_home"
 mkdir -p "$HOME"
 export PATH="$BASE_PATH"
