@@ -68,7 +68,9 @@ git -C <dir>/review switch --quiet --detach <headRefOid>
 Keep the commit of `origin/<baseRefName>`: the answer holds only for that base.
 
 With `autoaccept`, when the newest entry (step 6) of this head is fully checked on this base commit
-and holds a problem marked `Blocks` or `Fix first`, go straight to step 8.
+and holds a problem marked `Blocks` or `Fix first`, skip step 2 and, in step 3, the reviewers, but
+not its baseline and probe folder. Steps 4 to 6 then cover only the reviews, comments and replies
+that the entry does not reflect, such as the owner turning down a fix in a thread.
 
 ## 2. Run the checks
 
@@ -191,10 +193,11 @@ Mark each problem that is real and not fixed, those of steps 1 and 2 included:
   reason alone against a small fix;
 - `Fix after the merge`: worth its fix, but the base branch has it too, in lines that the PR does
   not change; or a choice of the owner that can wait until then;
-- `Leave`, with the reason: the owner wants it so, said here, or in a thread unless step 4 disproved
-  the reason given there; or it does not block, and its fix costs more than the problem, another
-  open PR has the fix, or it is rare, shows itself and costs only a retry. When only a sentence or
-  number of the description is wrong, and the change does what it should, it is always this.
+- `Leave`, only for one of these reasons, which the entry names: the owner wants it so, said here,
+  or in a thread unless step 4 disproved the reason given there; or it does not block, and its fix
+  costs more than the problem, another open PR has the fix, or it is rare, shows itself and costs
+  only a retry, which a loss of data never does. When only a sentence or number of the description
+  is wrong, and the change does what it should, it is always this.
 
 An earlier reason for `Leave` holds until a new fact speaks against it. One that a run gave, not the
 owner, is also weighed again when somebody raises the problem again.
@@ -294,7 +297,8 @@ it covers is marked `Blocks` or `Fix first`:
    came since, then the threads and step 7 as in 4 below.
 3. A fresh agent, with the probe folder, the baseline and the limits of step 3, tries to break the
    fixes, since a fix often brings its own problem. Handle what a fix brought by the rules of 2.
-   When the checks of step 2 pass on the result, commit and push. A refused push → stop.
+   When no check of step 2 fails on the result, apart from one that failed the same way before the
+   fixes and that none of them was to solve, commit and push. A refused push → stop.
 4. Once the PR shows the pushed commit, run steps 1 to 6 on it, resolve each open thread of a review
    bot whose problem is fixed, disproved or marked `Leave` (a person's stays open), then step 7.
 
