@@ -31,8 +31,8 @@ it. A rule added because an agent got it wrong is not one: that default has alre
 
 **Worth its cost.** Every read pays for added text, and each new rule brings cases of its own. So a
 rule for a very rare case is usually not worth adding, however short: weigh how often the case comes
-up, and how much harm it does, against what the text costs. The presentation names each rule left
-out for this; what the user or agreed requirements asked for is never left out.
+up, and how much harm it does, against what the text costs. What the user or agreed requirements
+asked for is exempt.
 
 **Durable only.** No state that changes as work moves on (status, progress, a decision's date,
 current counts, "so far" lists) outside a doc that exists to record it (a decision record, a
@@ -128,10 +128,10 @@ collapses in every pass.
 3. **Present & confirm.** Show the change as a unified diff inside a fenced `diff` code block, its
    fence longer than any fence inside it — every removed line prefixed `-`, every added line `+`, so
    they render red/green — and when a long line changes by only a few words, add a word-level view
-   (`[-removed-]{+added+}`) pinpointing them. Include a word/token delta **measured from the files,
-   never estimated**: write the not-yet-applied draft to a scratch file (in the session's
-   temp/scratch dir, never the working tree) and `wc -w` it against the original. Label it not yet
-   applied and awaiting approval; apply only on approval; after applying, say so plainly. Ask for
-   approval in the presentation text or in a later turn, never via a question tool call in the same
-   turn: text emitted before a tool call may not be displayed, so the question would land without
-   the draft.
+   (`[-removed-]{+added+}`) pinpointing them. Name each rule left out as not **Worth its cost**.
+   Include a word/token delta **measured from the files, never estimated**: write the
+   not-yet-applied draft to a scratch file (in the session's temp/scratch dir, never the working
+   tree) and `wc -w` it against the original. Label it not yet applied and awaiting approval; apply
+   only on approval; after applying, say so plainly. Ask for approval in the presentation text or in
+   a later turn, never via a question tool call in the same turn: text emitted before a tool call
+   may not be displayed, so the question would land without the draft.
