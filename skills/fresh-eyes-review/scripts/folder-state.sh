@@ -14,7 +14,8 @@ cd "$1"
 export GIT_OPTIONAL_LOCKS=0
 
 if git rev-parse --git-dir >/dev/null 2>&1; then
-  git status -sb
+  # fails in a folder that holds a bare repo and its worktrees
+  git status -sb || true
   echo "HEAD $(git rev-parse -q --verify HEAD || true)"
   git for-each-ref
   git worktree list

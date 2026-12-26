@@ -16,8 +16,9 @@ set -euo pipefail
 
 [ $# -ge 2 ] || { echo "usage: copy-repo.sh <repo> <new-folder> [--staged | <commit> [<base>]]" >&2; exit 2; }
 index="${GIT_INDEX_FILE:-}"
-# git sets these for its hooks, and they would point every command below at the real repo
-unset $(git rev-parse --local-env-vars) CDPATH
+# git sets these for its hooks, and they would point every command below at the real repo;
+# GIT_CONFIG_* stays, since it can hold the `safe.directory` that git needs to read this repo
+unset $(git rev-parse --local-env-vars | grep -v '^GIT_CONFIG_') CDPATH
 export GIT_LFS_SKIP_SMUDGE=1
 
 what="${3:-}"
@@ -29,8 +30,9 @@ mkdir "$2"
 copy="$(cd "$2" && pwd -P)"
 
 # a repo of the other format cannot be fetched
-git init -q --object-format="$(git -C "$repo" rev-parse --show-object-format)" "$copy"
-in_copy() { git -C "$copy" "$@"; }
+git -c core.hooksPath=/dev/null init -q --object-format="$(git -C "$repo" rev-parse --show-object-format)" "$copy"
+# what GIT_CONFIG_* sets, such as hooks, would win over the config of the copy
+in_copy() { env -u GIT_CONFIG_COUNT -u GIT_CONFIG_PARAMETERS git -C "$copy" "$@"; }
 in_copy config core.hooksPath /dev/null
 in_copy config commit.gpgsign false
 in_copy config tag.gpgsign false
@@ -41,8 +43,10 @@ in_copy config user.email reviewer@example.invalid
 for key in core.fileMode core.autocrlf core.eol; do
   if value="$(git -C "$repo" config "$key")"; then in_copy config "$key" "$value"; fi
 done
-# the commit can be one that no ref reaches, such as a fetched pull request
+# the commit can be one that no ref reaches, such as a fetched pull request; some versions of git before
+# 2.48 check the owner of the repo here too, without GIT_CONFIG_*
 in_copy fetch -q --no-write-fetch-head --update-head-ok --update-shallow \
+  --upload-pack='git -c "safe.directory=*" upload-pack' \
   "$repo" '+refs/*:refs/*' "$commit" "$base"
 
 if [ -n "$what" ] && [ "$what" != --staged ]; then
@@ -64,13 +68,17 @@ if [ "$what" = --staged ]; then in_copy checkout-index -a; fi
 
 echo "$commit"
 if [ -z "$what" ]; then
-  # files as they are on disk; a deleted one is not there to copy
+  # files as they are on disk; a deleted one is not there to copy, and one that tar cannot read shows
+  # in the comparison below
   cd "$repo"
   git ls-files -z --cached --others --exclude-standard |
     while IFS= read -r -d '' file; do
+      # git still lists the files of a folder that a link has replaced
+      folder="$file"
+      while [[ "$folder" = */* ]]; do folder="${folder%/*}"; [ ! -L "$folder" ] || continue 2; done
       if [ -f "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"
       elif [ -d "$file" ]; then mkdir -p "$copy/$file"; fi
-    done | tar -cf - --null -T - | tar -xpf - -C "$copy"
+    done | { tar -cf - --null -T - || true; } | tar -xpf - -C "$copy"
   # skip-worktree (S, sparse checkouts included) and assume-unchanged (lower case)
   git ls-files -v -z |
     while IFS= read -r -d '' entry; do

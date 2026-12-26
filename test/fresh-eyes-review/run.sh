@@ -71,6 +71,16 @@ case_ignored() {
     copy . ../copy2 | grep -q '^files that git ignores' && copy . ../copy3 HEAD | grep -q '^files that git ignores'
 }
 
+case_link_replaces_folder() {
+  new_repo && mkdir -p in/d real && echo 1 | tee in/d/f >real/f && git add . && git commit -qm dirs && rm -r in/d && ln -s ../real in/d &&
+    copy . ../copy && same_change . ../copy && [ "$(readlink ../copy/in/d)" = ../real ]
+}
+
+case_unreadable_file() {
+  new_repo && echo x >unreadable && echo y >zz && chmod 000 unreadable &&
+    copy . ../copy | grep -qx 'only the project shows: ?? unreadable' && [ -e ../copy/zz ]
+}
+
 case_clean() { new_repo && copy . ../copy && same_change . ../copy && [ -z "$(git -C ../copy status --porcelain)" ]; }
 
 case_commit() {
@@ -226,9 +236,17 @@ CHANGES
 }
 
 # git reads a repo of another user only with `safe.directory`, which can come from the environment
-case_state_safe_directory() {
-  new_repo && export GIT_TEST_ASSUME_DIFFERENT_OWNER=1 && ! git status 2>/dev/null &&
-    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*' && state . | grep -q '^HEAD .'
+case_safe_directory() {
+  new_repo && mkdir ../hooks && printf '#!/bin/sh\ntouch "%s/ran"\n' "$PWD" | tee ../hooks/post-checkout >../hooks/reference-transaction &&
+    chmod +x ../hooks/* && cp "$GIT_CONFIG_GLOBAL" ../global && export GIT_CONFIG_GLOBAL="$PWD/../global" &&
+    git config --global safe.directory "$(cd .. && pwd -P)/copy" && export GIT_TEST_ASSUME_DIFFERENT_OWNER=1 && ! git status 2>/dev/null &&
+    export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD" GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1="$PWD/../hooks" &&
+    state . | grep -q '^HEAD .' && copy . ../copy HEAD && [ -e ../copy/partly ] && [ ! -e ran ]
+}
+
+case_state_bare_with_worktrees() {
+  new_repo && cd .. && git clone -q --bare repo all/.bare && cd all && echo 'gitdir: ./.bare' >.git && git worktree add -q tree main &&
+    ! git status 2>/dev/null && state . | grep -q '^\./tree/partly '
 }
 
 case_state_no_repo() { mkdir plain && echo x >plain/x && state plain | grep -q '^./x '; }
