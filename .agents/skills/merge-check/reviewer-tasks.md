@@ -44,17 +44,20 @@ For each case ask:
 
 Your task is the connections. Two other reviewers have other tasks.
 
-List every rule, name, format, path, option, condition and output that the change adds or edits. For
-each one, search the whole repo for what produces it, reads it, restates it, tests it or takes over
-after it, and read those places in full, also when the change does not touch them.
+List every rule, name, format, path, option, condition and output that the change adds, edits or
+removes. For each one, search the whole repo for what produces it, reads it, restates it, tests it
+or takes over after it, and read those places in full, also when the change does not touch them.
 
 For each one ask:
 
 - do the two sides still agree, in the same file, in the other skills, in the docs and in the tests?
-- does the change break a convention that `AGENTS.md` or `docs/` sets?
 - does a condition ("any", "every", "only", "otherwise", a step moved to another place) now cover
   more or fewer cases than before, so that one falls through or gets the wrong branch?
 - would a test that covers this still notice it breaking, and say why?
+
+Then take the rules of `AGENTS.md` and of the docs that it names for the kind of file that changed,
+one at a time: which changed lines does this rule apply to, and does each of them follow it? Return
+the rules that apply, in a few words each, with `kept` or `broken`; a broken one is also a finding.
 
 ## Common part
 
@@ -63,4 +66,5 @@ later, by someone else. Every finding names its location (file:line) and a concr
 that the text, the code or its callers allow. Style nits and padding are out of scope. Matching the
 surrounding code is not correctness: check that a pattern the change extends is itself sound. Out of
 scope bounds what you report, never what you investigate: whatever else you find that is wrong with
-the change, report it too.
+the change, report it too. Something that the description leaves for later is a claim to test as
+well. Zero findings is a valid outcome.
