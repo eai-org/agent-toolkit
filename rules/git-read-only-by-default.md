@@ -21,8 +21,8 @@ They escape by default: a git command whose target directory is not a repo walks
 session's repo, one whose folder could not be created runs in the current one, since `cd ""` and
 `git -C ""` stay there, and inside a git hook, inherited variables point one in any folder at the
 session's repo. So fence such a script with `GIT_CEILING_DIRECTORIES`, start it with
-`unset $(git rev-parse --local-env-vars)`, write its folder as `"${dir:?}"`, verify the target is
-that repo's root, and abort on the first failed setup step.
+`unset $(git rev-parse --local-env-vars | grep -v CONFIG_)`, write its folder as `"${dir:?}"`,
+verify the target is that repo's root, and abort on the first failed setup step.
 
 Never run history-rewriting or discarding commands without an instruction naming that command (e.g.
 `reset --hard`, `clean -fd`, `push --force*`).
