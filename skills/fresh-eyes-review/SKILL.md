@@ -62,17 +62,19 @@ artifacts.
    `git rev-parse --path-format=absolute --show-toplevel --git-common-dir`
    prints that repo's folder (symlinks resolved) and the `.git` inside it: a plain folder can belong
    to a repo above it, and a copy of a linked worktree commits to the real branch. A clone starts on
-   the project's branch without its uncommitted changes: switch it to the commit under review, then
-   apply the change's `git diff --binary HEAD` and copy its untracked files. Name the base by its
-   commit there, since the clone's `origin/<branch>` is the project's local branch. Before spawning,
+   the project's branch without its uncommitted changes: switch it to the commit under review, then,
+   for a change that is not committed, copy its files from the project, staged and untracked ones
+   included, and delete those it deletes. Name the base by its commit there, since the clone's
+   `origin/<branch>` is the project's local branch. Before spawning,
    create a marker file in scratch space and save there, for each repo or directory the reviewer may
    run in and always for the session's own project, the file list
    (`find <dir>/ -type f -not -path '*/.git/*'`) and, in a git repo, the output of
    `git status -sb`, `git rev-parse HEAD`, `git for-each-ref`, `git worktree list` and
    `git config --local --list`; afterwards, a listed file now gone was deleted, an unlisted one
    created, a listed one newer than the marker (`-newer <marker>`) modified, and a changed branch,
-   commit, ref, worktree or config is a git write, except a remote-tracking ref that
-   `git reflog show <ref>` says was only fetched. Its mandate, unless the invocation redirects it
+   commit, ref, worktree or config is a git write. A changed remote-tracking ref, tag or `behind`
+   count is probably a fetch: report it as that, unless `git reflog show <ref>` has a new
+   `update by push`. Its mandate, unless the invocation redirects it
    (e.g. security only): regressions and correctness, including contradictions with surrounding
    code, rules, or docs — though matching surrounding code is not correctness: verify any pattern
    the change extends or mirrors is itself sound, since completing a broken rollout inherits its
