@@ -92,7 +92,7 @@ artifacts.
      changes files, such as `core.autocrlf`, with `-c` too. It starts on the project's branch
      without its uncommitted changes: detach it at the commit under review, or at the saved `HEAD`
      commit (missing there → `git fetch --update-shallow origin <commit>` first), and bring over the
-     work that step 1 saved (`git apply --index --allow-empty <diff>`, then the untracked files),
+     saved uncommitted work (`git apply --index --allow-empty <diff>`, then the untracked files),
      never onto or through a link, which writes to its target. Nor does a later probe write through
      a link that leads out of the clone.
    - The setup is done when the clone's own diff against that commit and its untracked files match
