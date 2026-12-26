@@ -4,9 +4,9 @@
 # other at the same time, and repeats a failed one on the base, the merge base and the head.
 #
 # Usage: run-checks.sh <folder made by prepare.sh>
-# Prints one line per check: `ok <check>`, or `FAIL <check>` with its result on each commit (`missing`
-# where the commit lacks the check) and its logs, then each skill that the PR changes without raising
-# its version. For `docs` the lines that the base does not have follow.
+# Prints one line per check: `ok <check>`, or `FAIL <check>` with who is to blame, its result on each
+# commit (`missing` where the commit lacks the check) and its logs, then each skill that the PR changes
+# without raising its version. For `docs` the lines that only the PR brings follow.
 
 set -uo pipefail
 # a git hook, or an alias in a linked worktree, sets GIT_DIR, which wins over `git -C`
@@ -67,6 +67,12 @@ result() {
   case "$(cat "$logs/$1.$2.exit")" in 0) echo ok ;; 127) echo missing ;; *) echo FAIL ;; esac
 }
 
+# <commit name>...: what `docs` reports there, without the line numbers, which move
+docs_lines() {
+  local name
+  for name in "$@"; do sed "s#$dir/at-$name/##; s/:[0-9]*:/:/" "$logs/docs.$name.log"; done | LC_ALL=C sort -u
+}
+
 run_at merged "$merged" "${checks[@]}"
 wait
 failed=()
@@ -76,10 +82,22 @@ if [ ${#failed[@]} -gt 0 ]; then
   run_at merge_base "$merge_base" "${failed[@]}"
   run_at head "$head" "${failed[@]}"
   wait
+  # after a conflict the checks ran on the head, which can lack what the base has repaired since
+  without=(base)
+  [ "$merged" != "$head" ] || without+=(merge_base)
   for c in "${failed[@]}"; do
-    echo "FAIL $c: base $(result "$c" base), merge base $(result "$c" merge_base), head alone $(result "$c" head); logs $logs/$c.*.log"
-    [ "$c" = docs ] && LC_ALL=C comm -13 <(sed "s#$dir/at-base/##; s/:[0-9]*:/:/" "$logs/docs.base.log" | LC_ALL=C sort) \
-      <(sed "s#$dir/at-merged/##; s/:[0-9]*:/:/" "$logs/docs.merged.log" | LC_ALL=C sort)
+    blame='because of the PR' new=''
+    [ "$(result "$c" head)" != ok ] || blame='only with the PR and the newer base together'
+    if [ "$c" = docs ]; then
+      new="$(LC_ALL=C comm -13 <(docs_lines "${without[@]}") <(docs_lines merged))"
+      [ -n "$new" ] || blame='without the PR too'
+    else
+      for name in "${without[@]}"; do
+        [ "$(result "$c" "$name")" != FAIL ] || blame='without the PR too, if the logs show the same failure'
+      done
+    fi
+    echo "FAIL $c, $blame: base $(result "$c" base), merge base $(result "$c" merge_base), head alone $(result "$c" head); logs $logs/$c.*.log"
+    [ -z "$new" ] || printf '%s\n' "$new"
   done
 fi
 

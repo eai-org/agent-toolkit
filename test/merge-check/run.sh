@@ -56,7 +56,7 @@ case_conflict() {
 case_docs() {
   new_github && git switch -q main && echo 'BAD on main' >>README.md && save main && git switch -q pr &&
     echo 'BAD in the PR' >new.md && skill a 1.1 'BAD skill' && save pr && prepare && checks >../result; cat ../result
-  grep -q '^FAIL docs: base FAIL, merge base ok, head alone FAIL' ../result &&
+  grep -q '^FAIL docs, because of the PR: base FAIL, merge base ok, head alone FAIL' ../result &&
     grep -q '^new.md:BAD in the PR' ../result && grep -q '^skills/a/SKILL.md:BAD skill' ../result &&
     ! grep -q 'BAD on main' ../result
 }
@@ -65,14 +65,35 @@ case_only_with_newer_main() {
   new_github && echo x >test/fresh-eyes-review/x && save pr && git switch -q main &&
     echo '[ ! -e test/fresh-eyes-review/x ]' >test/fresh-eyes-review/run.sh && save main && prepare && checks >../result
   cat ../result
-  grep -q '^FAIL fresh-eyes-review: base ok, merge base ok, head alone ok' ../result
+  grep -q '^FAIL fresh-eyes-review, only with the PR and the newer base together: base ok, merge base ok, head alone ok' ../result
 }
 
 case_new_check_fails() {
   new_github && git rm -q test/fresh-eyes-review/run.sh && save none && git update-ref refs/heads/main pr &&
     mkdir -p test/fresh-eyes-review && echo 'exit 1' >test/fresh-eyes-review/run.sh && save pr && prepare && checks >../result
   cat ../result
-  grep -q '^FAIL fresh-eyes-review: base missing, merge base missing, head alone FAIL' ../result
+  grep -q '^FAIL fresh-eyes-review, because of the PR: base missing, merge base missing, head alone FAIL' ../result
+}
+
+# main repairs a check, and the PR breaks it again
+case_repaired_on_main() {
+  new_github && echo 'exit 1' >test/fresh-eyes-review/run.sh && save bad && git update-ref refs/heads/main pr &&
+    echo x >test/fresh-eyes-review/x && save pr && git switch -q main &&
+    echo '[ ! -e test/fresh-eyes-review/x ]' >test/fresh-eyes-review/run.sh && save main && prepare && checks >../result
+  cat ../result
+  grep -q '^FAIL fresh-eyes-review, because of the PR: base ok, merge base FAIL, head alone FAIL' ../result
+}
+
+# not the PR's fault: main fails too, or repaired it since but conflicts with the PR
+case_fails_without_the_pr() {
+  new_github && echo 'exit 1' >test/fresh-eyes-review/run.sh && echo 'BAD before' >old.md && save bad && git update-ref refs/heads/main pr &&
+    echo x >test/fresh-eyes-review/x && echo pr >README.md && save pr && git switch -q main && prepare && checks >../result
+  cat ../result
+  grep -q '^FAIL fresh-eyes-review, without the PR too, if the logs' ../result && grep -q '^FAIL docs, without the PR too: ' ../result &&
+    echo 'exit 0' >test/fresh-eyes-review/run.sh && git rm -q old.md && echo main >README.md && save repaired &&
+    "$SCRIPTS/prepare.sh" 7 ../out2 && "$SCRIPTS/run-checks.sh" ../out2 >../result2
+  cat ../result2
+  grep -q '^FAIL fresh-eyes-review, without the PR too, if the logs.*base ok' ../result2 && grep -q '^FAIL docs, without the PR too: base ok' ../result2
 }
 
 case_versions() {

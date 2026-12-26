@@ -36,13 +36,12 @@ earlier commit of this PR, by its newest entry in the results file (step 5) that
 `<that commit>..<head>`, if that commit is an ancestor of the head and no merge commit came since.
 If it is the head itself, the range is the whole PR again; `autoaccept` instead starts no reviewers,
 or only R3 when the base branch has moved since that entry, and step 3 tests only what R3 found and
-what somebody wrote on the PR since.
+what somebody wrote or edited on the PR since.
 
 ## 2. Checks and reviewers
 
 Start [scripts/run-checks.sh](scripts/run-checks.sh) `<dir>` in the background, and the reviewers at
-once. A check that fails the same way on the base or the merge base does not block. One that passes
-on the base and on the head alone means that the PR breaks only together with the newer base branch.
+once. It says for each failed check whether it fails without the PR too, which then does not block.
 A version that was not raised is a problem that does not block. Never run the cheap-model test.
 
 Read [fresh-eyes-review](../../../skills/fresh-eyes-review/SKILL.md) and follow its steps 1 to 3
@@ -110,9 +109,10 @@ Mark each problem that is real and not fixed:
   comment; or it does not block, and another open PR has the fix or it is not worth its fix, as is
   always a wrong or missing sentence of the description when the change does what it should.
 
-A problem that people rarely meet in normal use is usually not worth a fix, however short: every run
-reads the added text, which brings rare cases of its own. Weigh who meets it, and how often, against
-the size and the risk of the fix; a loss of data is never left because it is rare.
+A problem that people rarely meet in normal use is usually not worth added text: every run reads it,
+and it brings rare cases of its own. Weigh who meets it, and how often, against the size and the
+risk of the fix. When the PR brings the problem and replacing or deleting words, or a few lines in a
+script, solve it, rare is no reason to leave it; nor is it for a loss of data or a leaked secret.
 
 Last, read the PR's state, head and base branch again. Merged → its open problems become
 `Fix after the merge`; closed → say so; a new commit → the run is incomplete; a newer base branch →
@@ -200,9 +200,8 @@ marked `Blocks` or `Fix first` that the owner did not put off:
    fix as in 2. What `B` reports counts once its example holds and is worth a fix by step 4: correct
    the fix, or take it out. Do 3 again for what changed. A fix that does not hold after three times
    is taken out: `Needs you`.
-5. Read the PR as at the end of step 4, and its new comments: a fix that the owner turned down is
-   taken out; a new commit, or checks or a `B` that could not run → stop. Push; when that is refused
-   → stop.
+5. Read the PR as at the end of step 4, and its new comments: a fix that the owner turned down, a
+   new commit, or checks or a `B` that could not run → stop. Push; when that is refused → stop.
 6. Write an entry for the pushed commit as in step 5: "Reviewed: B", then who reviewed which commit
    before, the problems that are left, and the numbers of all others. Resolve each open thread of a
    review bot whose problem is fixed, disproved or marked `Leave`; a person's stays open. Then step
