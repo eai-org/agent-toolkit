@@ -61,6 +61,25 @@ case_docs() {
     ! grep -q 'BAD on main' ../result
 }
 
+# a line that main has too, once more
+case_docs_same_line_twice() {
+  new_github && echo BAD >>README.md && save bad && git update-ref refs/heads/main pr && echo BAD >>README.md && save pr &&
+    prepare && checks >../result; cat ../result
+  grep -q '^FAIL docs, because of the PR' ../result && [ "$(grep -c '^README.md:BAD' ../result)" = 1 ]
+}
+
+case_tool_missing() {
+  new_github && echo 'exit 127' >test/fresh-eyes-review/run.sh && save none && git update-ref refs/heads/main pr &&
+    echo x >test/fresh-eyes-review/x && save pr && prepare && checks >../result; cat ../result
+  grep -q '^FAIL fresh-eyes-review, without the PR too, if the logs' ../result
+}
+
+case_fails_once() {
+  new_github && printf '[ -e "%s/ran" ] || { touch "%s/ran"; exit 1; }\n' "$PWD" "$PWD" >test/fresh-eyes-review/run.sh && save pr &&
+    prepare && checks >../result; cat ../result
+  grep -q '^FAIL fresh-eyes-review, but not when run again' ../result
+}
+
 case_only_with_newer_main() {
   new_github && echo x >test/fresh-eyes-review/x && save pr && git switch -q main &&
     echo '[ ! -e test/fresh-eyes-review/x ]' >test/fresh-eyes-review/run.sh && save main && prepare && checks >../result
@@ -95,6 +114,8 @@ case_fails_without_the_pr() {
   cat ../result2
   grep -q '^FAIL fresh-eyes-review, without the PR too, if the logs.*base ok' ../result2 && grep -q '^FAIL docs, without the PR too: base ok' ../result2
 }
+
+case_no_folder() { ! "$SCRIPTS/run-checks.sh" ./none && mkdir empty && ! "$SCRIPTS/run-checks.sh" ./empty && [ -z "$(ls -A empty)" ]; }
 
 case_versions() {
   new_github && skill a 1.0 changed && skill new 0.1 text && save pr && git switch -q main && prepare &&

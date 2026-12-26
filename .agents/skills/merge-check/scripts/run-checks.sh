@@ -12,7 +12,8 @@ set -uo pipefail
 # a git hook, or an alias in a linked worktree, sets GIT_DIR, which wins over `git -C`
 unset $(git rev-parse --local-env-vars)
 
-dir="$(cd "${1:?usage: run-checks.sh <folder>}" && pwd -P)"
+dir="$(cd "${1:?usage: run-checks.sh <folder>}" && pwd -P)" && [ -s "$dir/commits" ] ||
+  { echo "not a folder that prepare.sh finished: $1" >&2; exit 1; }
 value() { sed -n "s/^$1=//p" "$dir/commits"; }
 base="$(value base)" head="$(value head)" merge_base="$(value merge_base)" merged="$(value merged)"
 merged="${merged:-$head}"
@@ -70,7 +71,7 @@ result() {
 # <commit name>...: what `docs` reports there, without the line numbers, which move
 docs_lines() {
   local name
-  for name in "$@"; do sed "s#$dir/at-$name/##; s/:[0-9]*:/:/" "$logs/docs.$name.log"; done | LC_ALL=C sort -u
+  for name in "$@"; do sed "s#$dir/at-$name/##; s/:[0-9]*:/:/" "$logs/docs.$name.log"; done | LC_ALL=C sort
 }
 
 run_at merged "$merged" "${checks[@]}"
@@ -87,13 +88,17 @@ if [ ${#failed[@]} -gt 0 ]; then
   [ "$merged" != "$head" ] || without+=(merge_base)
   for c in "${failed[@]}"; do
     blame='because of the PR' new=''
-    [ "$(result "$c" head)" != ok ] || blame='only with the PR and the newer base together'
+    if [ "$(result "$c" head)" = ok ]; then
+      [ "$base" = "$merge_base" ] && blame='but not when run again' || blame='only with the PR and the newer base together'
+    fi
     if [ "$c" = docs ]; then
       new="$(LC_ALL=C comm -13 <(docs_lines "${without[@]}") <(docs_lines merged))"
       [ -n "$new" ] || blame='without the PR too'
     else
       for name in "${without[@]}"; do
-        [ "$(result "$c" "$name")" != FAIL ] || blame='without the PR too, if the logs show the same failure'
+        case "$(result "$c" "$name")" in
+          FAIL | "$(result "$c" merged)") blame='without the PR too, if the logs show the same failure' ;;
+        esac
       done
     fi
     echo "FAIL $c, $blame: base $(result "$c" base), merge base $(result "$c" merge_base), head alone $(result "$c" head); logs $logs/$c.*.log"

@@ -2,7 +2,7 @@
 #
 # Prints as JSON lines everything that people and bots wrote on a pull request of this repo: each
 # review and comment, and each inline thread with its id, `resolved`, place, commit and replies, all
-# with the time of writing (`at`) and of the last edit (`edited`).
+# with the time of writing (`at`) and of the last edit (`edited`). The first line is the time of reading.
 #
 # Usage: comments.sh <PR number>
 
@@ -16,6 +16,7 @@ each() {
     query(\$n: Int!, \$endCursor: String) { repository(owner: \"eai-org\", name: \"agent-toolkit\") {
       pullRequest(number: \$n) { list: $1 } } }" --jq ".data.repository.pullRequest.list.nodes[] | $2"
 }
+date -u '+{"kind":"read","at":"%Y-%m-%dT%H:%M:%SZ"}'
 page='pageInfo { hasNextPage endCursor }'
 text='author { login } lastEditedAt body'
 
