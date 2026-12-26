@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Self-review
@@ -100,14 +100,16 @@ it runs without its confirmation step — with:
   redundancy — hedged speculation is out, zero findings is a valid outcome;
 - an instruction to the reviewer to report back the harness and model it ran on.
 
-Done when the reviewer has returned its findings — possibly none — its provenance, and its
-coverage.
+Done when the reviewer has returned its findings — possibly none — its provenance, its coverage, and
+what it could not test, if anything.
 
 ## Disposition walk
 
-Before the first finding, check which planning documents the task has (ticket, requirements,
-plan) and read any that exist: recommendations must weigh the full story. These documents still
-never reach the reviewer, which sees only the distilled intent (Review above).
+Before the first finding, save the diff in scratch space and hash it as in step 3, since the user
+may edit during the review or the walk (Rounds uses both), and check which planning documents the
+task has (ticket, requirements, plan) and read any that exist: recommendations must weigh the full
+story. These documents still never reach the reviewer, which sees only the distilled intent (Review
+above).
 
 One finding at a time, recommending a disposition with a one-line why, worded via
 `explain-in-simple-language` when available — the author decides, and discussing the finding is
@@ -171,35 +173,38 @@ its reach. The reviewer gets the full current diff as reference, plus:
   files only.
 
 The delta must be exact, else the round runs full, saying why. Exact: the fixes the walk applied —
-possibly none — when the diff hash the walk took still matches at round start, or none in the
-round a Stamp with **Diff** equal orders; else `git diff <SHA>` (a tip: `<SHA> <source>`), with
-step 2's exclusions, when the last reviewed state is a commit `<SHA>` whose merge base with the
-target is still `<base>`. Full also whenever the author asks or project rules require it.
-Submission metadata whose hash differs from the last round's (none recorded → differs) — a fix the
-author applied, a new commit's subject — joins the delta as its re-read text, judged against the
-diff it describes; alone, it still earns a round.
+possibly none — when the diff still had the round's hash as the walk began, at its end differs from
+the saved one by those fixes alone, and its hash still matches at round start, or none in the round
+a Stamp with **Diff** equal orders; else `git diff <SHA>` (a tip: `<SHA> <source>`), with step 2's
+exclusions, when the last reviewed state is a commit `<SHA>` whose merge base with the target is
+still `<base>`. Full also whenever the author asks or project rules require it. Submission metadata
+whose hash differs from the last round's (none recorded → differs) — a fix the author applied, a new
+commit's subject — joins the delta as its re-read text, judged against the diff it describes; alone,
+it still earns a round.
 
 Rounds stop when one earns no fresh round — nothing uncovered, nothing fixed (clean, or every new
 finding dismissed, deferred or a draft still unapplied), no metadata changed — or at the cap of 3
-per invocation, there to bound cost; the author can stop earlier at any point, or explicitly ask
-for rounds beyond the cap. Every fix no later round covered — an unapplied draft included — leaves
-a "fixes not re-reviewed" caveat in the report naming it.
+per invocation, there to bound cost; the author can stop earlier at any point, or explicitly ask for
+rounds beyond the cap. Every fix no later round covered — an unapplied draft included — leaves a
+"fixes not re-reviewed" caveat in the report naming it. What a round could not test earns no round,
+at Stamp either; its caveat stays until a later round tests it.
 
 Done when a stop condition has ended the rounds.
 
 ## Report
 
-`<slug>.SELF-REVIEW.md` in the task's planning home, per the project's planning-directory
-convention (e.g. `.agents/plans/<slug>/`); reuse the slug of the task's existing artifacts
-(ticket, requirements, plan) — none → derive it from context (branch name, the changes); no
-planning home resolvable → default to `.agents/plans/<slug>/`, stating the choice rather than
-asking. Later rounds update the file this invocation wrote; a re-invocation writes the next free
-name — `<slug>.SELF-REVIEW-2.md`, `-3`, … — never overwriting: only its own rounds, preceded by
-the carried findings (those of the latest file on this change that these rounds don't list), one
-line each with its disposition; rounds and findings number on from there, **Outcome** counts them
-all. A stamp alone edits the latest in place. The newest is the one to paste into the PR
-description or a comment. None is for committing, unless the project rules file says otherwise —
-either way committing is the author's move, never the agent's.
+`<slug>.SELF-REVIEW.md` in the task's planning home, per the project's planning-directory convention
+(e.g. `.agents/plans/<slug>/`); reuse the slug of the task's existing artifacts (ticket,
+requirements, plan) — none → derive it from context (branch name, the changes); no planning home
+resolvable → default to `.agents/plans/<slug>/`, stating the choice rather than asking. Later rounds
+update the file this invocation wrote; a re-invocation writes the next free name —
+`<slug>.SELF-REVIEW-2.md`, `-3`, … — never overwriting: only its own rounds, preceded by the carried
+findings (those of the latest file on this change that these rounds don't list), one line each with
+its disposition, and by what that file says could not be tested and these rounds did not test;
+rounds and findings number on from there, **Outcome** counts them all. A stamp alone edits the
+latest in place. The newest is the one to paste into the PR description or a comment. None is for
+committing, unless the project rules file says otherwise — either way committing is the author's
+move, never the agent's.
 
 Two parts — maintainers drown in AI-generated review walls, so the visible part stays minimal.
 Visible, each line its own paragraph (blank lines between, no blockquote): the heading, **Outcome**,
@@ -208,9 +213,9 @@ Everything else collapses into `<details>`, in order: **Intent**, **Project rule
 **Metadata**, procedural caveats, carried findings, the rounds; the blank line after `</summary>` is
 required — without it the markdown inside won't render. Placement, unless project rules explicitly
 override: a caveat is visible iff it weakens what **Outcome** claims (fixes not re-reviewed,
-incomplete coverage naming the unreviewed files, a same-context fallback), procedural confirmations
-(e.g. files confirmed local-only) collapse; any other line is visible iff it records verification
-performed or qualifies the outcome — proof-of-process collapses.
+incomplete coverage naming the unreviewed files and what could not be tested, a same-context
+fallback), procedural confirmations (e.g. files confirmed local-only) collapse; any other line is
+visible iff it records verification performed or qualifies the outcome — proof-of-process collapses.
 
 Compact above all: one line per finding, fusing location and concrete failure; the full prose stays
 in the session. The **Reviewed** line always carries the latest round's state (`working tree on
