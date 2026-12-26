@@ -105,8 +105,8 @@ Mark each problem that is real and not fixed:
   description itself says got worse, a choice that a fix hangs on, or a problem that he turned down
   for a reason that is wrong;
 - `Fix first`: does not block, and is worth its fix;
-- `Fix after the merge`: is worth its fix, but the base branch has it too, in lines that the PR does
-  not change, or the owner puts it off until then;
+- `Fix after the merge`: is worth its fix, but the owner puts it off until then, or it does not
+  block and the base branch has it too, in lines that the PR does not change;
 - `Leave`, with the reason: the owner does not want it fixed, said here, in the description or in a
   comment; or it does not block, and another open PR has the fix or it is not worth its fix, as is
   always a wrong or missing sentence of the description when the change does what it should.
@@ -164,7 +164,7 @@ names the PR, its commit, the base commit, "draft" for a draft, and one of:
 The question names the PR and asks whether to fix these problems now, push to its branch and resolve
 the review bots' threads (step 7). Below it, after a line saying to run it in a fresh session or
 after clearing this one, the same as a prompt in a fenced block: `/merge-check <n> autoaccept`. A
-reply that changes a mark goes into the entry with the new mark, before step 7 or a new answer.
+reply that changes a mark goes into the entry with the new mark; then comes step 7 or a new answer.
 
 Below the answer, only what exists:
 
@@ -197,9 +197,10 @@ marked `Blocks` or `Fix first` that the owner did not put off:
    `run-checks.sh` on it, and a fresh agent, `B`, that gets its `review/`, the checked head, the new
    commits, the problems that they should solve and the limits of step 2. It tries to break each
    fix, and quotes, as in step 3, the words that now make the problem's example end well.
-4. A conflict, or a failed check that blocks, is one more problem for 2. What `B` reports counts
-   once its example holds and is worth a fix by step 4: correct the fix, or take it out. Do 3 again
-   for what changed. A fix that does not hold after three times is taken out: `Needs you`.
+4. A conflict, a failed check that blocks, or a version that was not raised is one more problem to
+   fix as in 2. What `B` reports counts once its example holds and is worth a fix by step 4: correct
+   the fix, or take it out. Do 3 again for what changed. A fix that does not hold after three times
+   is taken out: `Needs you`.
 5. Read the PR as at the end of step 4, and its new comments: a fix that the owner turned down is
    taken out; a new commit, or checks or a `B` that could not run → stop. Push; when that is refused
    → stop.
