@@ -17,7 +17,15 @@ RUNS="$(mktemp -d "${TMPDIR:-/tmp}/fresh-eyes-review.XXXXXX")" || exit 1
 RUNS="$(cd "$RUNS" && pwd -P)"
 trap 'rm -rf "${RUNS:?}"' EXIT
 export GIT_CEILING_DIRECTORIES="$RUNS" GIT_CONFIG_GLOBAL="$RUNS/gitconfig" GIT_CONFIG_NOSYSTEM=1
-printf '[user]\n\tname = t\n\temail = t@example.invalid\n[init]\n\tdefaultBranch = main\n' >"$GIT_CONFIG_GLOBAL"
+cat >"$GIT_CONFIG_GLOBAL" <<'CONFIG'
+[user]
+	name = t
+	email = t@example.invalid
+[init]
+	defaultBranch = main
+[apply]
+	whitespace = error
+CONFIG
 
 copy() { "$SCRIPTS/copy-repo.sh" "$@"; }
 state() { "$SCRIPTS/folder-state.sh" "$1"; }
@@ -38,7 +46,7 @@ edit_repo() {
   printf 'A\nb\nc\nd\ne\nf\ng\nH\n' >partly
   rm gone
   git mv 'old name' 'new name'
-  echo staged >added && git add added
+  echo 'staged ' >added && git add added
   mkdir -p 'a dir' && printf '#!/bin/sh\n' >'a dir/run me' && chmod +x 'a dir/run me'
   ln -s partly link
   ln -s nowhere 'broken link'
@@ -80,7 +88,8 @@ case_refs() {
 case_isolated() {
   new_repo && git remote add origin "$PWD" && printf '#!/bin/sh\ntouch "%s/ran"\n' "$PWD" >.git/hooks/pre-commit &&
     chmod +x .git/hooks/pre-commit && cp "$GIT_CONFIG_GLOBAL" ../gitconfig && export GIT_CONFIG_GLOBAL="$PWD/../gitconfig" &&
-    git config --global core.hooksPath "$PWD/.git/hooks" && edit_repo &&
+    git config --global core.hooksPath "$PWD/.git/hooks" && git config --global commit.gpgsign true &&
+    git config --global gpg.program false && edit_repo &&
     state . >../before && copy . ../copy && cp -R ../copy ../probe && cd ../probe &&
     git add -A && git commit -qm probe && ! git push -q origin HEAD:main 2>/dev/null &&
     cd ../repo && [ ! -e ran ] && state . | cmp - ../before
@@ -98,18 +107,55 @@ case_shallow() {
 
 case_repo_inside() {
   new_repo && git init -q inner && git -C inner commit -q --allow-empty -m inner && echo y >inner/y &&
-    copy . ../copy && [ ! -e ../copy/inner/y ]
+    copy . ../copy >../out && [ ! -e ../copy/inner/y ] && grep -q 'only the project shows: ?? inner/' ../out
 }
 
 case_submodule() {
   git init -q lib && git -C lib commit -q --allow-empty -m lib && new_repo &&
     git -c protocol.file.allow=always submodule --quiet add ../lib lib && git commit -qm lib && edit_repo &&
-    copy . ../copy && same_change . ../copy
+    copy . ../copy >../out && same_change . ../copy && [ "$(tail -n +2 ../out)" = "submodule, an empty folder in the copy: lib" ] &&
+    git -C lib commit -q --allow-empty -m two && copy . ../copy2 | grep -qx 'only the project shows:  M lib'
 }
 
 case_no_file_modes() {
   new_repo && git config core.fileMode false && chmod +x partly && copy . ../copy && same_change . ../copy
 }
+
+case_staged() {
+  new_repo && edit_repo && copy . ../copy --staged && [ ! -e ../copy/binary ] && [ -e ../copy/gone ] &&
+    cmp <(git diff --binary --cached) <(git -C ../copy diff --binary --cached) &&
+    [ -z "$(git -C ../copy diff HEAD --name-only -- gone; git -C ../copy diff --name-only)" ]
+}
+
+case_base_without_ref() {
+  new_repo && base="$(git commit-tree -m base "HEAD^{tree}")" && copy . ../copy HEAD "$base" && git -C ../copy diff "$base" HEAD
+}
+
+# git hides these local edits, and files outside a sparse checkout
+case_hidden() {
+  new_repo && mkdir in out && echo x >in/x && echo x >out/x && git add . && git commit -qm dirs &&
+    git update-index --skip-worktree partly && git update-index --assume-unchanged gone && echo secret | tee partly >gone &&
+    copy . ../copy && [ -z "$(git -C ../copy status --porcelain)" ] && ! grep -r secret ../copy &&
+    git update-index --no-skip-worktree partly && git update-index --no-assume-unchanged gone && git checkout -q . &&
+    git sparse-checkout set in && [ ! -e out ] && echo y >in/x && copy . ../copy2 && same_change . ../copy2 && [ -e ../copy2/out/x ]
+}
+
+case_line_ends() {
+  new_repo && git config core.autocrlf true && printf 'a\r\n' >crlf && git add crlf && git commit -qm crlf && touch crlf &&
+    echo x >>partly && copy . ../copy && same_change . ../copy
+}
+
+case_conflict() {
+  new_repo && git switch -qc other && echo x >gone && git commit -qam other && git switch -q main && echo y >gone && git commit -qam main &&
+    ! git merge -q other && echo z >gone && copy . ../copy && [ "$(cat ../copy/gone)" = z ] && [ "$(git -C ../copy status --porcelain)" = " M gone" ]
+}
+
+case_lfs() {
+  new_repo && echo '*.bin filter=lfs' >.gitattributes && git add . && git commit -qm lfs &&
+    copy . ../copy HEAD | grep -q LFS && copy . ../copy2 --staged | grep -q LFS && ! copy . ../copy3 | grep LFS
+}
+
+case_cdpath() { new_repo && edit_repo && cd .. && export CDPATH="$PWD" && copy repo copy && same_change repo copy; }
 
 case_from_hook() {
   new_repo && edit_repo && cd .. && git init -q real && cd real && echo r >r && git add r && git commit -qm real &&

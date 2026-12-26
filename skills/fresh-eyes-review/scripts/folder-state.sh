@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
 # Prints the state of a folder: its files with time and size, and in a git repo also its branch,
-# commit, refs, worktrees, config and index. Two outputs differ when something was written between.
+# commit, refs, worktrees, config and index. `diff` of two outputs shows what was written between,
+# except in the hooks and the modes of files.
 #
 # Usage: folder-state.sh <folder>
 
 set -euo pipefail
 
+unset $(git rev-parse --local-env-vars) CDPATH
 cd "$1"
-unset $(git rev-parse --local-env-vars)
 export GIT_OPTIONAL_LOCKS=0
 
 if git rev-parse --git-dir >/dev/null 2>&1; then

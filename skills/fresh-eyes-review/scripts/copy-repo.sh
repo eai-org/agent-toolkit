@@ -3,21 +3,26 @@
 # Copies a git repo into a new folder for a reviewer to read, run and test in. The copy shares
 # nothing with the repo: it has its own objects, no remote, no hooks and no signing.
 #
-# Usage: copy-repo.sh <repo> <new-folder> [<commit>]
-#   With <commit>: that commit, checked out.
-#   Without: HEAD, with everything uncommitted on top of it (staged work stays staged), except ignored
-#   files. Submodules and repos inside the repo are empty folders.
-# Prints the commit that is checked out; exit 1 when the copy could not be made.
+# Usage: copy-repo.sh <repo> <new-folder> [--staged | <commit> [<base>]]
+#   With <commit>: that commit, checked out. <base> is brought too, since no ref may reach it.
+#   With --staged: HEAD and the staged work, without anything else.
+#   With neither: HEAD, with everything uncommitted on top of it (staged work stays staged), except
+#   ignored files and local edits that git was told to hide.
+# Prints the commit that is checked out, then one line for each thing that the copy lacks or shows
+# differently, such as a submodule, which is an empty folder. Exits non-zero without a usable copy.
 
 set -euo pipefail
 
-[ $# -ge 2 ] || { echo "usage: copy-repo.sh <repo> <new-folder> [<commit>]" >&2; exit 2; }
+[ $# -ge 2 ] || { echo "usage: copy-repo.sh <repo> <new-folder> [--staged | <commit> [<base>]]" >&2; exit 2; }
 # git sets these for its hooks, and they would point every command below at the real repo
-unset $(git rev-parse --local-env-vars)
+unset $(git rev-parse --local-env-vars) CDPATH
 export GIT_LFS_SKIP_SMUDGE=1
 
+what="${3:-all}"
+case "$what" in all | --staged) rev=HEAD ;; *) rev="$what" ;; esac
 repo="$(git -C "$1" rev-parse --show-toplevel)"
-commit="$(git -C "$repo" rev-parse --verify "${3:-HEAD}^{commit}")"
+commit="$(git -C "$repo" rev-parse --verify "$rev^{commit}")"
+base="$(git -C "$repo" rev-parse --verify "${4:-$commit}^{commit}")"
 mkdir "$2"
 copy="$(cd "$2" && pwd -P)"
 
@@ -27,20 +32,30 @@ in_copy config core.hooksPath /dev/null
 in_copy config commit.gpgsign false
 in_copy config tag.gpgsign false
 in_copy config maintenance.auto false
-# false on a file system without modes, where every file would show as changed
-in_copy config core.fileMode "$(git -C "$repo" config --type=bool core.fileMode || echo true)"
 in_copy config user.name reviewer
 in_copy config user.email reviewer@example.invalid
+# without these, files that nobody touched can show as changed
+for key in core.fileMode core.autocrlf core.eol; do
+  if value="$(git -C "$repo" config --local "$key")"; then in_copy config "$key" "$value"; fi
+done
 # the commit can be one that no ref reaches, such as a fetched pull request
 in_copy fetch -q --no-write-fetch-head --update-head-ok --update-shallow \
-  "$repo" '+refs/*:refs/*' "$commit"
+  "$repo" '+refs/*:refs/*' "$commit" "$base"
 
-if [ $# -ge 3 ]; then
+if [ "$rev" != HEAD ] || [ "$what" = HEAD ]; then
   in_copy checkout -q --detach "$commit"
 else
   in_copy update-ref --no-deref HEAD "$commit"
   in_copy read-tree HEAD
-  git -C "$repo" diff-index -p --binary --cached HEAD | in_copy apply --cached --allow-empty
+  # a file in conflict has no patch, and `git apply` fails on an empty one
+  if [ -n "$(git -C "$repo" diff-index --cached --name-only --diff-filter=u HEAD)" ]; then
+    git -C "$repo" diff-index -p --binary --cached HEAD | in_copy apply --cached --whitespace=nowarn
+  fi
+fi
+if [ "$what" = --staged ]; then in_copy checkout-index -a; fi
+
+echo "$commit"
+if [ "$what" = all ]; then
   # files as they are on disk; a deleted one is not there to copy
   cd "$repo"
   git ls-files -z --cached --others --exclude-standard |
@@ -48,5 +63,18 @@ else
       if [ -f "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"
       elif [ -d "$file" ]; then mkdir -p "$copy/$file"; fi
     done | tar -cf - --null -T - | tar -xpf - -C "$copy"
+  # skip-worktree (S, sparse checkouts included) and assume-unchanged (lower case)
+  git ls-files -v -z |
+    while IFS= read -r -d '' entry; do
+      case "$entry" in "S "* | [[:lower:]]" "*) printf '%s\0' "${entry:2}" ;; esac
+    done | in_copy checkout-index -q -f -z --stdin
+  # files, since a sandbox can keep `diff` from reading a pipe
+  git --no-optional-locks status --porcelain -uall >"$copy/.git/status-project"
+  in_copy status --porcelain -uall >"$copy/.git/status-copy"
+  { diff "$copy/.git/status-project" "$copy/.git/status-copy" || [ $? = 1 ]; } |
+    sed -n -e 's/^< /only the project shows: /p' -e 's/^> /only the copy shows: /p'
 fi
-echo "$commit"
+if [ "$what" != all ] && in_copy grep -q filter=lfs -- '*.gitattributes'; then
+  echo "Git LFS files are only pointers in the copy"
+fi
+in_copy ls-files --stage | sed -n $'s/^160000 [^\t]*\t/submodule, an empty folder in the copy: /p'
