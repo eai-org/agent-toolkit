@@ -83,11 +83,13 @@ fi
 cd "$copy"
 find . -path ./.git -prune -o -type l -print0 |
   while IFS= read -r -d '' link; do
-    # each `../` at the start of the target takes one folder off the path of the link
+    # each `../` at the start of the target takes one folder off the path of the link; one further
+    # on is rare, and counts as leading out
     target="$(readlink "$link")/" path="${link#./}"
+    while [[ "$target" = *//* ]]; do target="${target/\/\///}"; done
     while [[ "$target" = ../* && "$path" = */* ]]; do target="${target#../}" path="${path#*/}"; done
     case "$target" in
-      /* | ../*) echo "link that leads out, not in the copy: ${link#./} -> $(readlink "$link")"; rm "$link" ;;
+      /* | ../* | */../*) echo "link that leads out, not in the copy: ${link#./} -> $(readlink "$link")"; rm "$link" ;;
     esac
   done
 in_copy ls-files --stage | sed -n $'s/^160000 [^\t]*\t/submodule, an empty folder in the copy: /p'

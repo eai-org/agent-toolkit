@@ -139,11 +139,11 @@ case_object_format() {
 }
 
 case_links_out() {
-  new_repo && mkdir -p ../real a/b && ln -s "$RUNS" 'a link' && ln -s ../../../real a/b/out && ln -s ../../partly a/b/in && ln -s .. a/top &&
-    git add . && git commit -qm links && ln -s "$PWD/../real" untracked && ln -s .. up &&
+  new_repo && mkdir -p ../real a/b && ln -s "$RUNS" 'a link' && ln -s ../../../real a/b/out && ln -s ../../partly a/b/in && ln -s ../ a/top &&
+    ln -s ./../real dot && git add . && git commit -qm links && ln -s "$PWD/../real" untracked && ln -s .. up &&
     for args in '' HEAD --staged; do copy . "../copy$args" $args || return 1; done >../out &&
     [ "$(cd .. && find copy* -type l | LC_ALL=C sort | tr '\n' ' ')" = "copy--staged/a/b/in copy--staged/a/top copy/a/b/in copy/a/top copyHEAD/a/b/in copyHEAD/a/top " ] &&
-    [ "$(grep -c '^link that leads out, not in the copy: ' ../out)" = 8 ] && [ -L untracked ]
+    [ "$(grep -c '^link that leads out, not in the copy: ' ../out)" = 11 ] && [ -L untracked ]
 }
 
 # git hides these local edits, and files outside a sparse checkout
