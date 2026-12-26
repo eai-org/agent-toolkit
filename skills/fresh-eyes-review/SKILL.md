@@ -25,15 +25,18 @@ artifacts.
    --symref <remote> HEAD`). One non-empty → take it; both → offer both in step 2's proposal;
    neither, or no target found → ask what to review.
    Pin the changeset as concretely as the environment allows — a diff or commit range where one
-   exists, with the change's untracked files named beside it (no diff shows them) and, for
-   uncommitted work, its checkout, that checkout's `HEAD` commit and the uncommitted work it builds
-   on; otherwise the touched files, with their prior state when reconstructable. Alongside it, a
-   short statement of what the change is supposed to achieve, when one exists (the task as stated, a
-   PR or ticket description); when this session authored the change, never include the session's own
-   reasoning, plan, or messages — leaked rationale recreates the blindness the fresh context exists
-   to remove. Strip what the change deliberately leaves for later, whatever its source: naming it
-   walls off the omissions lens below. Done when changeset and intent are pinned down and free of
-   authoring context.
+   exists, with the change's untracked files named beside it (no diff shows them), otherwise the
+   touched files, with their prior state when reconstructable. Uncommitted work in a git repo is
+   saved right away in a new scratch folder, since the user may go on editing: the checkout's `HEAD`
+   commit, the output of `git diff-index -p --binary HEAD` (`--cached` when only staged changes are
+   under review) and the untracked files, for the change and for the uncommitted work it builds on.
+   That copy is then the changeset that the prompt names. Alongside it, a short statement of what
+   the change is supposed to achieve, when one exists (the task as stated, a PR or ticket
+   description); when this session authored the change, never include the session's own reasoning,
+   plan, or messages — leaked rationale recreates the blindness the fresh context exists to remove.
+   Strip what the change deliberately leaves for later, whatever its source: naming it walls off the
+   omissions lens below. Done when changeset and intent are pinned down and free of authoring
+   context.
 2. **Confirm the prompt.** Assemble the reviewer prompt — changeset, intent, the exclusions,
    no-write rule, mandate and default return of step 3, and any further reviewer instructions the
    invocation supplies (e.g. what to report back). When the invocation supplied changeset, intent,
@@ -63,17 +66,15 @@ artifacts.
    `git rev-parse --path-format=absolute --show-toplevel --git-common-dir`
    prints that repo's folder (symlinks resolved) and the `.git` inside it: a plain folder can belong
    to a repo above it, and a copy of a linked worktree commits to the real branch. A clone starts on
-   the project's branch without its uncommitted changes: switch it to the commit under review, or
-   for uncommitted work to the pinned `HEAD` commit. Only when the change is uncommitted, bring it
-   over with the uncommitted work it builds on, from the copy that the session saved (below), since
-   the user may go on editing, and never onto or through a link, which writes to its target. The
-   setup is done when the clone's own `git diff HEAD` and untracked files, with their content and
-   modes, show exactly that work, and no ignored file came along, which a commit would lack; a part
-   that cannot come over, such as a submodule, is reported as not tested. Name the base by its
-   commit, since the clone's `origin/<branch>` is the project's local branch. Before spawning, save
-   in scratch space the files of that uncommitted work, from the index when only staged changes are
-   under review; then create a marker file there and save, for each repo or directory the reviewer
-   may run in and always for the session's own project, the file list
+   the project's branch without its uncommitted changes: switch it to the commit under review, or to
+   the saved `HEAD` commit, and bring over the work that step 1 saved, never onto or through a link,
+   which writes to its target. The setup is done when the clone's own diff against that commit and
+   its untracked files match the saved ones, with no ignored file besides, which a commit would
+   lack, except installed dependencies; a part that cannot come over, such as a submodule, is
+   reported as not tested, with the probes that need it. Name the base by its commit, since the
+   clone's `origin/<branch>` is the project's local branch. Before spawning, create a marker file in
+   scratch space and save there, for each repo or directory the reviewer may run in and always for
+   the session's own project, the file list
    (`find <dir>/ -type f -not -path '*/.git/*'`) and, in a git repo, the output of
    `git status -sb`, `git rev-parse HEAD`, `git for-each-ref`, `git worktree list` and
    `git config --local --list`; afterwards, a listed file now gone was deleted, an unlisted one
