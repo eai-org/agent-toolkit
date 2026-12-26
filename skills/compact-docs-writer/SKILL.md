@@ -4,7 +4,7 @@ description: Draft, rewrite, or refine a doc for maximum token economy without l
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.15"
+  version: "1.16"
 ---
 
 # Compact docs writer
@@ -91,6 +91,8 @@ collapses in every pass.
      or none is found. A no-op still goes. A new rule that prevents a case does not replace the one
      for when it happens anyway. The presentation gives the reason behind each rule that goes, or
      says that none was found.
+   - Compacted a whole doc, and an existing rule is too soft for the harm it prevents? The
+     presentation proposes the change.
    - Addition audit against the same rendered diff: every added sentence must pass the no-op
      test — cut any that fail — and follow **Firmness fits the rule**; a ban on what the agent
      may add on its own says it never drops what the user or agreed requirements asked for.
