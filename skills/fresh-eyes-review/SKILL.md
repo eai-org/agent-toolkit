@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Fresh-eyes review
@@ -54,18 +54,21 @@ artifacts.
    It writes nothing into the project: every run it makes (tests, probes) disables or redirects to
    scratch space its side outputs (coverage, reports, snapshots), which tooling writes in-tree by
    default. A probe that writes, git writes included, runs only in the scratch folder that the
-   session created and names in the prompt, always by its absolute path: a probe that relies on the
-   current directory runs in the project when its setup fails. Before spawning, create a marker
-   file in scratch space and save there, for each repo or directory the reviewer may run in and
-   always for the session's own project, the file list
+   session created and names in the prompt, always by its absolute path, and stops when a setup step
+   fails: a probe that relies on the current directory then runs in the project. A git probe gets a
+   repo of its own there, from `git clone` or `git init`, and first checks that
+   `git rev-parse --show-toplevel` prints that repo's folder: a plain folder can belong to a repo
+   above it, and a copy of a linked worktree commits to the real branch. Before spawning, create a
+   marker file in scratch space and save there, for each repo or directory the reviewer may run in
+   and always for the session's own project, the file list
    (`find <dir>/ -type f -not -path '*/.git/*'`) and, in a git repo, the output of
-   `git status -sb`, `git rev-parse HEAD`, `git for-each-ref refs/heads refs/tags refs/stash` and
+   `git status -sb`, `git rev-parse HEAD`, `git for-each-ref`, `git worktree list` and
    `git config --local --list`; afterwards, a listed file now gone was deleted, an unlisted one
    created, a listed one newer than the marker (`-newer <marker>`) modified, and a changed branch,
-   commit, ref or config is a git write. Its mandate, unless the invocation redirects it (e.g.
-   security only): regressions and correctness, including contradictions with surrounding code,
-   rules, or docs — though matching surrounding code is not correctness: verify any pattern the
-   change extends or mirrors is itself sound, since completing a broken rollout inherits its
+   commit, ref, worktree or config is a git write. Its mandate, unless the invocation redirects it
+   (e.g. security only): regressions and correctness, including contradictions with surrounding
+   code, rules, or docs — though matching surrounding code is not correctness: verify any pattern
+   the change extends or mirrors is itself sound, since completing a broken rollout inherits its
    breakage; ambiguities a reader without context would trip on; when an intent statement was given,
    whether the change does what it says; overreach — a restriction the change adds or tightens (a
    rule, a validation, a guard) that also blocks harmless cases: name one, and the narrower
@@ -78,8 +81,9 @@ artifacts.
    a claim to test, not scope conceded. Tough but grounded, aimed at mistakes that matter: every
    finding names its location and a concrete failure scenario; style nits, speculation, and padding
    are out of scope, and zero findings is a valid outcome. Besides what the invocation asks, it
-   returns its findings numbered and what in scope it did not read, by name (or that it read
-   everything). Out of scope bounds what is reported, never what is investigated: a pre-existing
+   returns its findings numbered, what in scope it did not read, by name (or that it read
+   everything), and each folder it wrote in, with every command that wrote outside the scratch
+   folder. Out of scope bounds what is reported, never what is investigated: a pre-existing
    anomaly in the mechanism the change touches is a reason to audit it. If the harness cannot
    isolate a context, fall back to an adversarial pass over the same inputs in the main session.
    Done when an isolated reviewer has returned its findings, or the fallback pass ran and its result
