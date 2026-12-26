@@ -102,8 +102,7 @@ Mark each problem that is real and not fixed:
 
 - `Blocks`;
 - `Needs you`: only the owner can decide it, such as whether to accept something that the
-  description itself says got worse, a choice that a fix hangs on, or a problem that he turned down
-  for a reason that is wrong;
+  description itself says got worse, or a choice that a fix hangs on;
 - `Fix first`: does not block, and is worth its fix;
 - `Fix after the merge`: is worth its fix, but the owner puts it off until then, or it does not
   block and the base branch has it too, in lines that the PR does not change;
