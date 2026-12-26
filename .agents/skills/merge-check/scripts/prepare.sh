@@ -13,6 +13,7 @@
 set -euo pipefail
 # a git hook, or an alias in a linked worktree, sets GIT_DIR, which wins over `git -C`
 unset $(git rev-parse --local-env-vars)
+unset CDPATH
 
 [ $# -ge 2 ] || { echo "usage: prepare.sh <PR number> <new-folder> [<repo>]" >&2; exit 2; }
 url=https://github.com/eai-org/agent-toolkit.git

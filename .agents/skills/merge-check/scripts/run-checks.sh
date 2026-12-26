@@ -1,22 +1,26 @@
 #!/usr/bin/env bash
 #
 # Runs the checks that a pull request needs on its merged result, those that do not depend on each
-# other at the same time, and repeats a failed one on the base, the merge base and the head.
+# other at the same time, and repeats a failed one there and on the base, the merge base and the head.
 #
 # Usage: run-checks.sh <folder made by prepare.sh>
-# Prints one line per check: `ok <check>`, or `FAIL <check>` with who is to blame, its result on each
-# commit (`missing` where the commit lacks the check) and its logs, then each skill that the PR changes
-# without raising its version. For `docs` the lines that only the PR brings follow.
+# Prints one line per check: `ok <check>`, `none <check>` when the merged result lacks it, `NOT RUN
+# <check>` when a command is missing, or `FAIL <check>` with who is to blame, its result on each commit
+# and its logs, then each skill that the PR changes without raising its version. For `docs` the lines
+# that only the PR brings follow. Exit 1 when a commit could not be checked out.
 
 set -uo pipefail
 # a git hook, or an alias in a linked worktree, sets GIT_DIR, which wins over `git -C`
 unset $(git rev-parse --local-env-vars)
+unset CDPATH
 
 dir="$(cd "${1:?usage: run-checks.sh <folder>}" && pwd -P)" && [ -s "$dir/commits" ] ||
   { echo "not a folder that prepare.sh finished: $1" >&2; exit 1; }
 value() { sed -n "s/^$1=//p" "$dir/commits"; }
 base="$(value base)" head="$(value head)" merge_base="$(value merge_base)" merged="$(value merged)"
-merged="${merged:-$head}"
+# after a conflict the checks run on the head, which can lack what the base has repaired since
+without=(base) since="$base"
+[ -n "$merged" ] || { merged="$head" since="$merge_base"; without+=(merge_base); }
 logs="$dir/logs"
 mkdir -p "$logs"
 in_checks() { git -C "$dir/checks" "$@"; }
@@ -33,12 +37,15 @@ check_docs() {
   } 2>&1 | grep -v ': version ')"
   [ -z "$found" ] || { printf '%s\n' "$found"; return 1; }
 }
-check_install() { bash test/auto-update/run.sh; }
-check_check-scripts() { bash test/compact-skill-creator/run.sh; }
-check_sweep-scripts() { bash test/sweep-scripts/run.sh; }
-check_fresh-eyes-review() { bash test/fresh-eyes-review/run.sh; }
-check_merge-check() { bash test/merge-check/run.sh; }
-check_cheap-model-test() { python3 -I test/cheap-model-test/run.py selfcheck; }
+# <script> <command>...: 66 when the commit does not have the script
+with() { [ -f "$1" ] || return 66; "${@:2}"; }
+harness() { with "test/$1/run.sh" bash "test/$1/run.sh"; }
+check_install() { harness auto-update; }
+check_check-scripts() { harness compact-skill-creator; }
+check_sweep-scripts() { harness sweep-scripts; }
+check_fresh-eyes-review() { harness fresh-eyes-review; }
+check_merge-check() { harness merge-check; }
+check_cheap-model-test() { with test/cheap-model-test/run.py python3 -I test/cheap-model-test/run.py selfcheck; }
 check_workflow-band() { claude plugin test . && claude plugin validate .; }
 
 changed="$(in_checks diff --no-renames --name-only "$merge_base" "$head")"
@@ -63,42 +70,43 @@ run_at() {
     (cd "$at" && "check_$c" >"$logs/$c.$name.log" 2>&1; echo $? >"$logs/$c.$name.exit") &
   done
 }
-# 127: the commit does not have the script yet
 result() {
-  case "$(cat "$logs/$1.$2.exit")" in 0) echo ok ;; 127) echo missing ;; *) echo FAIL ;; esac
+  case "$(cat "$logs/$1.$2.exit")" in 0) echo ok ;; 66) echo missing ;; 127) echo 'not run' ;; *) echo FAIL ;; esac
 }
 
-# <commit name>...: what `docs` reports there, without the line numbers, which move
-docs_lines() {
-  local name
-  for name in "$@"; do sed "s#$dir/at-$name/##; s/:[0-9]*:/:/" "$logs/docs.$name.log"; done | LC_ALL=C sort
-}
+# <commit name>: what `docs` reports there, without the line numbers, which move
+docs_lines() { sed "s#$dir/at-$1/##; s/:[0-9]*:/:/" "$logs/docs.$1.log" | LC_ALL=C sort; }
 
-run_at merged "$merged" "${checks[@]}"
+run_at merged "$merged" "${checks[@]}" || exit 1
 wait
 failed=()
-for c in "${checks[@]}"; do [ "$(result "$c" merged)" = ok ] && echo "ok $c" || failed+=("$c"); done
+for c in "${checks[@]}"; do
+  case "$(result "$c" merged)" in
+    ok) echo "ok $c" ;;
+    missing) echo "none $c: the merged result does not have this check" ;;
+    *) failed+=("$c") ;;
+  esac
+done
 if [ ${#failed[@]} -gt 0 ]; then
-  run_at base "$base" "${failed[@]}"
-  run_at merge_base "$merge_base" "${failed[@]}"
-  run_at head "$head" "${failed[@]}"
+  run_at again "$merged" "${failed[@]}" && run_at base "$base" "${failed[@]}" &&
+    run_at merge_base "$merge_base" "${failed[@]}" && run_at head "$head" "${failed[@]}" || exit 1
   wait
-  # after a conflict the checks ran on the head, which can lack what the base has repaired since
-  without=(base)
-  [ "$merged" != "$head" ] || without+=(merge_base)
   for c in "${failed[@]}"; do
+    case "$(result "$c" again)" in
+      ok) echo "ok $c, but only at the second try; logs $logs/$c.*.log" && continue ;;
+      'not run') echo "NOT RUN $c, a command is missing; logs $logs/$c.*.log" && continue ;;
+    esac
     blame='because of the PR' new=''
-    if [ "$(result "$c" head)" = ok ]; then
-      [ "$base" = "$merge_base" ] && blame='but not when run again' || blame='only with the PR and the newer base together'
-    fi
+    [ "$merged" != "$head" ] && [ "$(result "$c" head)" = ok ] && blame='only with the PR and the newer base together'
     if [ "$c" = docs ]; then
-      new="$(LC_ALL=C comm -13 <(docs_lines "${without[@]}") <(docs_lines merged))"
+      new="$(docs_lines merged)"
+      for name in "${without[@]}"; do
+        new="$(LC_ALL=C comm -12 <(printf '%s\n' "$new") <(LC_ALL=C comm -13 <(docs_lines "$name") <(docs_lines merged)))"
+      done
       [ -n "$new" ] || blame='without the PR too'
     else
       for name in "${without[@]}"; do
-        case "$(result "$c" "$name")" in
-          FAIL | "$(result "$c" merged)") blame='without the PR too, if the logs show the same failure' ;;
-        esac
+        [ "$(result "$c" "$name")" != FAIL ] || blame='without the PR too, if the logs show the same failure'
       done
     fi
     echo "FAIL $c, $blame: base $(result "$c" base), merge base $(result "$c" merge_base), head alone $(result "$c" head); logs $logs/$c.*.log"
@@ -107,7 +115,7 @@ if [ ${#failed[@]} -gt 0 ]; then
 fi
 
 version() { in_checks show "$1:$2/SKILL.md" 2>/dev/null | sed -n 's/^ *version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' | head -1; }
-in_checks diff --name-only "$base" "$merged" -- skills .agents/skills |
+in_checks diff --name-only "$since" "$merged" -- skills .agents/skills |
   sed -nE 's#^((\.agents/)?skills/[^/]+)/.*#\1#p' | sort -u | while read -r skill; do
   old="$(version "$base" "$skill")"
   [ -n "$old" ] && [ "$old" = "$(version "$merged" "$skill")" ] && echo "version not raised: $skill ($old)"

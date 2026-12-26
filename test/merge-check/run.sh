@@ -10,6 +10,7 @@
 # Exits non-zero if any case failed.
 
 set -u
+unset CDPATH
 
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.agents/skills/merge-check/scripts" && pwd -P)"
 # a git hook passes these on, and they would point the cases at the real repo
@@ -71,13 +72,23 @@ case_docs_same_line_twice() {
 case_tool_missing() {
   new_github && echo 'exit 127' >test/fresh-eyes-review/run.sh && save none && git update-ref refs/heads/main pr &&
     echo x >test/fresh-eyes-review/x && save pr && prepare && checks >../result; cat ../result
-  grep -q '^FAIL fresh-eyes-review, without the PR too, if the logs' ../result
+  grep -q '^NOT RUN fresh-eyes-review' ../result
+}
+
+case_check_deleted() {
+  new_github && git rm -q test/fresh-eyes-review/run.sh && save none && prepare && checks >../result; cat ../result
+  grep -q '^none fresh-eyes-review' ../result && ! grep -q FAIL ../result
+}
+
+case_no_checkout() {
+  new_github && echo BAD >new.md && save pr && prepare && touch ../out/at-merged && ! checks >../result && [ ! -s ../result ] &&
+    rm ../out/at-merged && touch ../out/at-base && ! checks >../result && [ ! -s ../result ]
 }
 
 case_fails_once() {
   new_github && printf '[ -e "%s/ran" ] || { touch "%s/ran"; exit 1; }\n' "$PWD" "$PWD" >test/fresh-eyes-review/run.sh && save pr &&
-    prepare && checks >../result; cat ../result
-  grep -q '^FAIL fresh-eyes-review, but not when run again' ../result
+    git switch -q main && echo main >main.txt && save main && prepare && checks >../result; cat ../result
+  grep -q '^ok fresh-eyes-review, but only at the second try' ../result && ! grep -q FAIL ../result
 }
 
 case_only_with_newer_main() {
@@ -113,6 +124,13 @@ case_fails_without_the_pr() {
     "$SCRIPTS/prepare.sh" 7 ../out2 && "$SCRIPTS/run-checks.sh" ../out2 >../result2
   cat ../result2
   grep -q '^FAIL fresh-eyes-review, without the PR too, if the logs.*base ok' ../result2 && grep -q '^FAIL docs, without the PR too: base ok' ../result2
+}
+
+# a conflict: the PR repeats a line that main has always had, and main changed a skill without raising it
+case_docs_and_versions_after_conflict() {
+  new_github && echo BAD >old.md && save bad && git update-ref refs/heads/main pr && echo BAD >>old.md && echo pr >README.md && save pr &&
+    git switch -q main && echo main >README.md && skill a 1.0 changed && save main && prepare && checks >../result; cat ../result
+  grep -q '^FAIL docs, because of the PR' ../result && [ "$(grep -c '^old.md:BAD' ../result)" = 1 ] && ! grep -q '^version' ../result
 }
 
 case_no_folder() { ! "$SCRIPTS/run-checks.sh" ./none && mkdir empty && ! "$SCRIPTS/run-checks.sh" ./empty && [ -z "$(ls -A empty)" ]; }
