@@ -155,7 +155,8 @@ when that is empty too, review the whole PR again.
 
 **A changed description.** When the earlier entry that lets this run skip reviewers or lines holds
 another hash of the title and description, or none, R1 alone gets `<merge base>..<head>` as its
-range to review: a new promise can be about old lines.
+range to review: a new promise can be about old lines. Everywhere else, "the range to review" is
+that of the others.
 
 What the range to review changes in a file of the PR, and no reviewer with the task of R2 read, also
 because one failed, goes to one more reviewer, `R5`, with that task for this part only. When it
@@ -360,8 +361,9 @@ it covers is marked `Blocks` or `Fix first`, and the owner did not say "not now"
    it. When the fix of a `Fix first` one turns out to cost more than the problem, mark it `Leave`
    with the reason. When a fix would reshape the PR, hangs on a choice of the owner, or is taken out
    because it does not hold in 3 or 4 and a better one is still worth its cost, mark it `Needs you`.
-   Write the new marks into the entry. Nothing left to push, here or after 3 or 4 (no fix is left in
-   the result) → steps 4 to 6 for what came since, then the threads and step 7 as in 5 below.
+   Write the new marks, and the answer that now follows, into the entry. Nothing left to push, here
+   or after 3 or 4 (no fix is left in the result) → steps 4 to 6 for what came since, then the
+   threads and step 7 as in 5 below.
 3. Stage the fixes by path and commit them, and each later correction too. A fresh agent gets a copy
    of this clone, the checked head, the new commits, the problems that they should solve and, for
    that copy, the limits of step 3. It tries to break each fix, since one often misses a case or
