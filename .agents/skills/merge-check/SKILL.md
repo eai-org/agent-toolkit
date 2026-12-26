@@ -60,7 +60,7 @@ skill's no-write rule and default return, and:
   checkout. A probe goes to `<dir>/probe/<name>/`. Do not run `test/auto-update/run.sh`: the checks
   do;
 - write the report to `<dir>/reports/<name>.md`, each finding under its own heading, numbered like
-  `### R2.4`, and return only the path.
+  `### R2.4`, and return only the path. A second agent of a name gets a new one: `B2` after `B`.
 
 When the range is too large for one agent to go through every changed line with care, several get
 the task of R2 (`R2a`, `R2b`), each for its own share of the files. What none of them read goes to
@@ -192,10 +192,11 @@ marked `Blocks` or `Fix first` that the owner did not put off:
 2. Fix each one with the smallest change that solves it, there and wherever the PR repeats it,
    rather by changing or deleting text than by adding some. A fix that costs more than the problem →
    `Leave`. One that would reshape the PR, or hangs on a choice of the owner → `Needs you`.
-3. Stage by path and commit. Then, at the same time, `prepare.sh <n> <new folder> <the clone>` with
-   `run-checks.sh` on it, and a fresh agent, `B`, that gets its `review/`, the checked head, the new
-   commits, the problems that they should solve and the limits of step 2. It tries to break each
-   fix, and quotes, as in step 3, the words that now make the problem's example end well.
+3. Stage by path and commit. Then `prepare.sh <n> <new folder> <the clone>`, and after it, at the
+   same time, `run-checks.sh` on it and a fresh agent, `B`, that gets its `review/`, the checked
+   head, the new commits, the problems that they should solve and the limits of step 2. It tries to
+   break each fix, writes its report like `D`, and quotes, as in step 3, the words that now make the
+   problem's example end well.
 4. A conflict, a failed check that blocks, or a version that was not raised is one more problem to
    fix as in 2. What `B` reports counts once its example holds and is worth a fix by step 4: correct
    the fix, or take it out. Do 3 again for what changed. A fix that does not hold after three times

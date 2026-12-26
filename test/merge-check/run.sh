@@ -156,9 +156,10 @@ case_missing_findings() {
   "$SCRIPTS/missing-findings.sh" ./none results.md && return 1
   mkdir reports && echo '# none' >reports/R1.md && "$SCRIPTS/missing-findings.sh" . results.md || return 1
   printf '### Finding **R1.1** on Python3.11\n### R1.10 b\n' >reports/R1.md && printf '## R2a.1\ntext R9.9\n' >reports/R2a.md &&
-    printf '## #1 old\nR1.1 R2a.1\n## #2 old\nR1.1\n## #2 new\nFound by R1.10.\n## #20 other\nR1.1\n' >results.md || return 1
-  [ "$("$SCRIPTS/missing-findings.sh" . results.md)" = "$(printf 'R1.1\nR2a.1')" ] &&
-    printf '## #2 newer\nR1.10. Disproved: R1.1, R2a.1\n## #1 other\n' >>results.md && "$SCRIPTS/missing-findings.sh" . results.md
+    printf '### B.1\n' >reports/B.md && printf '### B2.1\n' >reports/B2.md &&
+    printf '## #1 old\nR1.1 R2a.1\n## #2 old\nR1.1\n## #2 new\nFound by R1.10, B.1.\n## #20 other\nR1.1\n' >results.md || return 1
+  [ "$("$SCRIPTS/missing-findings.sh" . results.md)" = "$(printf 'B2.1\nR1.1\nR2a.1')" ] &&
+    printf '## #2 newer\nR1.10, B.1, B2.1. Disproved: R1.1, R2a.1\n## #1 other\n' >>results.md && "$SCRIPTS/missing-findings.sh" . results.md
 }
 
 case_versions_raised() { new_github && skill a 1.1 changed && save pr && prepare && [ "$(checks)" = 'ok docs' ]; }
