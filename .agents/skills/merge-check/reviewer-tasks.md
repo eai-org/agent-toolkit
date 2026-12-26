@@ -84,9 +84,10 @@ broken one is also a finding.
 ## Common part
 
 Report small problems too, each with who would meet it and how often: whether it matters is decided
-later, by someone else. Every finding names its location (file:line) and a concrete failure scenario
-that the text, the code or its callers allow. Style nits and padding are out of scope. Matching the
-surrounding code is not correctness: check that a pattern the change extends is itself sound. Out of
-scope bounds what you report, never what you investigate: whatever else you find that is wrong with
-the change, report it too. Something that the description leaves for later is a claim to test as
-well. Zero findings is a valid outcome.
+later, by someone else. Leave out only a case that practically nobody meets and that loses no data.
+Every finding names its location (file:line) and a concrete failure scenario that the text, the code
+or its callers allow. Style nits and padding are out of scope. Matching the surrounding code is not
+correctness: check that a pattern the change extends is itself sound. Out of scope bounds what you
+report, never what you investigate: whatever else you find that is wrong with the change, report it
+too. Something that the description leaves for later is a claim to test as well. Zero findings is a
+valid outcome.

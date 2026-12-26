@@ -15,6 +15,7 @@ owner types them, never both at once. Planning documents go in `.agents/plans/` 
 `/merge-check <PR numbers>`, repo-internal too, tells whether the owner's own PR can be merged;
 after a yes, or with `autoaccept`, it also fixes what it recommends to fix, pushes, and resolves
 review bots' threads. It runs only when asked, never on its own after a PR is opened or pushed to.
+`bash test/merge-check/run.sh` tests its scripts.
 
 `workflow-band/` is a Claude Code mod with its tests inside it: run them with `claude plugin test .`
 from the repo root, validate with `claude plugin validate .`.

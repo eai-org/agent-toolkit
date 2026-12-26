@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+#
+# Harness for prepare.sh, run-checks.sh and missing-findings.sh of .agents/skills/merge-check/scripts/.
+# Every case builds its own throwaway GitHub: a repo with stub check scripts that report each line
+# with BAD in it, and a stub gh. No case reaches the network; a case passes when its last command does.
+#
+# Usage:
+#   bash test/merge-check/run.sh [case ...]
+#
+# Exits non-zero if any case failed.
+
+set -u
+
+SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.agents/skills/merge-check/scripts" && pwd -P)"
+# a git hook passes these on, and they would point the cases at the real repo
+unset $(git rev-parse --local-env-vars)
+RUNS="$(mktemp -d "${TMPDIR:-/tmp}/merge-check.XXXXXX")" || exit 1
+RUNS="$(cd "$RUNS" && pwd -P)"
+trap 'rm -rf "${RUNS:?}"' EXIT
+export GIT_CEILING_DIRECTORIES="$RUNS" GIT_CONFIG_NOSYSTEM=1
+
+skill() { mkdir -p "skills/$1" && printf -- '---\nmetadata:\n  version: "%s"\n---\n%s\n' "$2" "$3" >"skills/$1/SKILL.md"; }
+save() { git add -A && git commit -qm "$1"; }
+
+# a repo with `main`, in the current folder; the case then commits on `main` and on `pr`
+new_github() {
+  export GIT_CONFIG_GLOBAL="$PWD/gitconfig" PATH="$PWD/bin:$PATH"
+  git config --global user.name t && git config --global user.email t@example.invalid
+  git config --global init.defaultBranch main
+  git config --global "url.$PWD/github.insteadOf" https://github.com/eai-org/agent-toolkit.git
+  mkdir bin && printf '#!/bin/sh\nsed "s/HEAD_SHA/$(git -C "%s/github" rev-parse pr)/" "%s/pr.json"\n' "$PWD" "$PWD" >bin/gh
+  printf '{"baseRefName": "main", "headRefName": "pr", "headRefOid": "HEAD_SHA"}\n' >pr.json
+  chmod +x bin/gh
+  git init -q github && cd github || exit 1
+  skill a 1.0 text && mkdir -p skills/compact-skill-creator/scripts skills/compact-docs-writer/scripts test/fresh-eyes-review
+  printf '! grep -Hn BAD "$1/SKILL.md"\n' >skills/compact-skill-creator/scripts/check-skill.sh
+  printf '! grep -Hn BAD "$1"\n' >skills/compact-docs-writer/scripts/check-doc.sh
+  echo 'exit 0' >test/fresh-eyes-review/run.sh
+  echo text >README.md && save one && git switch -qc pr || exit 1
+}
+prepare() { git update-ref refs/pull/7/head pr && "$SCRIPTS/prepare.sh" 7 ../out; }
+checks() { "$SCRIPTS/run-checks.sh" ../out; }
+
+case_merged_with_newer_main() {
+  new_github && mkdir ../out && echo pr >pr.txt && save pr && git switch -q main && echo main >main.txt && save main && prepare &&
+    [ -f ../out/checks/pr.txt ] && [ -f ../out/checks/main.txt ] && [ ! -e ../out/review/main.txt ] &&
+    [ "$(git -C ../out/review rev-parse HEAD)" = "$(git rev-parse pr)" ] && ! git -C ../out/review push -q origin HEAD:x && [ "$(checks)" = 'ok docs' ]
+}
+
+case_conflict() {
+  new_github && echo pr >README.md && save pr && git switch -q main && echo main >README.md && save main &&
+    prepare | grep -qx 'conflict=README.md ' && grep -qx pr ../out/checks/README.md && [ "$(checks)" = 'ok docs' ]
+}
+
+# the base's own bad line is not blamed on the PR
+case_docs() {
+  new_github && git switch -q main && echo 'BAD on main' >>README.md && save main && git switch -q pr &&
+    echo 'BAD in the PR' >new.md && skill a 1.1 'BAD skill' && save pr && prepare && checks >../result; cat ../result
+  grep -q '^FAIL docs: base FAIL, merge base ok, head alone FAIL' ../result &&
+    grep -q '^new.md:BAD in the PR' ../result && grep -q '^skills/a/SKILL.md:BAD skill' ../result &&
+    ! grep -q 'BAD on main' ../result
+}
+
+case_only_with_newer_main() {
+  new_github && echo x >test/fresh-eyes-review/x && save pr && git switch -q main &&
+    echo '[ ! -e test/fresh-eyes-review/x ]' >test/fresh-eyes-review/run.sh && save main && prepare && checks >../result
+  cat ../result
+  grep -q '^FAIL fresh-eyes-review: base ok, merge base ok, head alone ok' ../result
+}
+
+case_new_check_fails() {
+  new_github && git rm -q test/fresh-eyes-review/run.sh && save none && git update-ref refs/heads/main pr &&
+    mkdir -p test/fresh-eyes-review && echo 'exit 1' >test/fresh-eyes-review/run.sh && save pr && prepare && checks >../result
+  cat ../result
+  grep -q '^FAIL fresh-eyes-review: base missing, merge base missing, head alone FAIL' ../result
+}
+
+case_versions() {
+  new_github && skill a 1.0 changed && skill new 0.1 text && save pr && git switch -q main && prepare &&
+    [ "$(checks | tail -n +2)" = 'version not raised: skills/a (1.0)' ]
+}
+
+case_fix_not_pushed() {
+  new_github && echo pr >pr.txt && save pr && git clone -q -b pr . ../fix && (cd ../fix && echo fixed >pr.txt && save fix) &&
+    git switch -q main && git update-ref refs/pull/7/head pr && "$SCRIPTS/prepare.sh" 7 ../out ../fix &&
+    grep -qx fixed ../out/checks/pr.txt && grep -qx fixed ../out/review/pr.txt && [ "$(checks)" = 'ok docs' ]
+}
+
+case_missing_findings() {
+  echo '{"number":2}' >pr.json && echo '## #2 new' >results.md && "$SCRIPTS/missing-findings.sh" . results.md || return 1
+  mkdir reports && printf '### R1.1 a\n### R1.10 b\n' >reports/R1.md && printf '## R2a.1\ntext R9.9\n' >reports/R2a.md &&
+    printf '## #1 old\nR1.1 R2a.1\n## #2 old\nR1.1\n## #2 new\nFound by R1.10.\n## #20 other\nR1.1\n' >results.md || return 1
+  [ "$("$SCRIPTS/missing-findings.sh" . results.md)" = "$(printf 'R1.1\nR2a.1')" ] &&
+    printf '## #2 newer\nR1.10. Disproved: R1.1, R2a.1\n## #1 other\n' >>results.md && "$SCRIPTS/missing-findings.sh" . results.md
+}
+
+case_versions_raised() { new_github && skill a 1.1 changed && save pr && prepare && [ "$(checks)" = 'ok docs' ]; }
+
+fail=0
+for c in ${@:-$(declare -F | sed -n 's/^declare -f case_//p')}; do
+  mkdir "$RUNS/$c"
+  if (cd "$RUNS/$c" && "case_$c") >"$RUNS/$c.log" 2>&1; then
+    echo "PASS $c"
+  else
+    echo "FAIL $c"
+    sed 's/^/  /' "$RUNS/$c.log"
+    fail=1
+  fi
+done
+exit "$fail"
