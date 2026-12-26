@@ -15,6 +15,8 @@ For each run ask:
 
 - does it end where the description says, and is everything the description claims true?
 - is something that was written earlier lost, missed, or taken for something else?
+- where the change is text to follow: does each step say all that somebody needs who does only what
+  the words say, and can no sentence be read in two ways?
 
 Then compare the old text with the new one, line by line: what did a removed or reworded line cover
 that the new one does not, and what does the new one now allow, forbid or skip?
