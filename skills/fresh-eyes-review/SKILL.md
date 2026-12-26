@@ -57,19 +57,20 @@ artifacts.
    session created and names in the prompt, always by its absolute path, and stops when a setup step
    fails: a probe that relies on the current directory then runs in the project. A git probe gets a
    repo of its own there: from `git init` in a new folder, or from
-   `git clone --no-hardlinks -o origin -c remote.origin.pushurl=no-push`, since a push, or damage to
-   a shared object file, would reach the project. Before it writes, it checks that
+   `git clone --shared -o origin -c remote.origin.pushurl=no-push`, since a push, or damage to a
+   hard-linked object file, would reach the project. Before it writes, it checks that
    `git rev-parse --path-format=absolute --show-toplevel --git-common-dir`
    prints that repo's folder (symlinks resolved) and the `.git` inside it: a plain folder can belong
    to a repo above it, and a copy of a linked worktree commits to the real branch. A clone starts on
-   the project's branch without its uncommitted changes: switch it to the commit under review. Only
-   when the change has an uncommitted part, bring that over: the project's
-   `git diff-index -p --binary <that commit>`, limited to the change's paths (both names of a
-   renamed file), with `git apply --whitespace=nowarn` unless it is empty, and its untracked files.
-   Name the base by its commit there, since the clone's `origin/<branch>` is the project's local
-   branch. Before spawning,
-   create a marker file in scratch space and save there, for each repo or directory the reviewer may
-   run in and always for the session's own project, the file list
+   the project's branch without its uncommitted changes: switch it to the commit under review, or
+   for uncommitted work to the `HEAD` of the checkout that holds it. Only when the change, or what
+   it builds on, is uncommitted, bring that over: delete in the clone every path it touches, old
+   names and untracked files included, then copy those that exist in that checkout (`cp -pP`, or
+   `git checkout-index --prefix=<clone>/` when only staged changes are under review). Unless each
+   path is then the same as there, or as in its index for staged changes, the setup failed. Name the
+   base by its commit, since the clone's `origin/<branch>` is the project's local branch. Before
+   spawning, create a marker file in scratch space and save there, for each repo or directory the
+   reviewer may run in and always for the session's own project, the file list
    (`find <dir>/ -type f -not -path '*/.git/*'`) and, in a git repo, the output of
    `git status -sb`, `git rev-parse HEAD`, `git for-each-ref`, `git worktree list` and
    `git config --local --list`; afterwards, a listed file now gone was deleted, an unlisted one
