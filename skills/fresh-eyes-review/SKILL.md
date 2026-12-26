@@ -25,12 +25,13 @@ artifacts.
    --symref <remote> HEAD`). One non-empty → take it; both → offer both in step 2's proposal;
    neither, or no target found → ask what to review.
    Pin the changeset as concretely as the environment allows — a diff or commit range where one
-   exists, with the change's untracked files named beside it (no diff shows them), otherwise the
-   touched files, with their prior state when reconstructable. Alongside it, a short statement of
-   what the change is supposed to achieve, when one exists (the task as stated, a PR or ticket
-   description); when this session authored the change, never include the session's own reasoning,
-   plan, or messages — leaked rationale recreates the blindness the fresh context exists to
-   remove. Strip what the change deliberately leaves for later, whatever its source: naming it
+   exists, with the change's untracked files named beside it (no diff shows them) and, for
+   uncommitted work, its checkout, that checkout's `HEAD` commit and the uncommitted work it builds
+   on; otherwise the touched files, with their prior state when reconstructable. Alongside it, a
+   short statement of what the change is supposed to achieve, when one exists (the task as stated, a
+   PR or ticket description); when this session authored the change, never include the session's own
+   reasoning, plan, or messages — leaked rationale recreates the blindness the fresh context exists
+   to remove. Strip what the change deliberately leaves for later, whatever its source: naming it
    walls off the omissions lens below. Done when changeset and intent are pinned down and free of
    authoring context.
 2. **Confirm the prompt.** Assemble the reviewer prompt — changeset, intent, the exclusions,
@@ -57,20 +58,22 @@ artifacts.
    session created and names in the prompt, always by its absolute path, and stops when a setup step
    fails: a probe that relies on the current directory then runs in the project. A git probe gets a
    repo of its own there: from `git init` in a new folder, or from
-   `git clone --shared -o origin -c remote.origin.pushurl=no-push`, since a push, or damage to a
-   hard-linked object file, would reach the project. Before it writes, it checks that
+   `git clone --no-hardlinks -o origin -c remote.origin.pushurl=no-push`, since a push, or damage to
+   a shared object file, would reach the project. Before it writes, it checks that
    `git rev-parse --path-format=absolute --show-toplevel --git-common-dir`
    prints that repo's folder (symlinks resolved) and the `.git` inside it: a plain folder can belong
    to a repo above it, and a copy of a linked worktree commits to the real branch. A clone starts on
    the project's branch without its uncommitted changes: switch it to the commit under review, or
-   for uncommitted work to the `HEAD` of the checkout that holds it. Only when the change, or what
-   it builds on, is uncommitted, bring that over: delete in the clone every path it touches, old
-   names and untracked files included, then copy those that exist in that checkout (`cp -pP`, or
-   `git checkout-index --prefix=<clone>/` when only staged changes are under review). Unless each
-   path is then the same as there, or as in its index for staged changes, the setup failed. Name the
-   base by its commit, since the clone's `origin/<branch>` is the project's local branch. Before
-   spawning, create a marker file in scratch space and save there, for each repo or directory the
-   reviewer may run in and always for the session's own project, the file list
+   for uncommitted work to the pinned `HEAD` commit. Only when the change is uncommitted, bring it
+   over with the uncommitted work it builds on, from the copy that the session saved (below), since
+   the user may go on editing, and never onto or through a link, which writes to its target. The
+   setup is done when the clone's own `git diff HEAD` and untracked files, with their content and
+   modes, show exactly that work, and no ignored file came along, which a commit would lack; a part
+   that cannot come over, such as a submodule, is reported as not tested. Name the base by its
+   commit, since the clone's `origin/<branch>` is the project's local branch. Before spawning, save
+   in scratch space the files of that uncommitted work, from the index when only staged changes are
+   under review; then create a marker file there and save, for each repo or directory the reviewer
+   may run in and always for the session's own project, the file list
    (`find <dir>/ -type f -not -path '*/.git/*'`) and, in a git repo, the output of
    `git status -sb`, `git rev-parse HEAD`, `git for-each-ref`, `git worktree list` and
    `git config --local --list`; afterwards, a listed file now gone was deleted, an unlisted one
@@ -94,9 +97,10 @@ artifacts.
    finding names its location and a concrete failure scenario; style nits, speculation, and padding
    are out of scope, and zero findings is a valid outcome. Besides what the invocation asks, it
    returns its findings numbered, what in scope it did not read, by name (or that it read
-   everything), each folder it wrote in, and each file or git write it made outside the scratch
-   folder, with the command that made it. Out of scope bounds what is reported, never what is
-   investigated: a pre-existing anomaly in the mechanism the change touches is a reason to audit it.
+   everything), each probe that could not be set up or run, each folder it wrote in, and each file
+   or git write it made outside the scratch folder, with the command that made it. Out of scope
+   bounds what is reported, never what is investigated: a pre-existing anomaly in the mechanism the
+   change touches is a reason to audit it.
    If the harness cannot isolate a context, fall back to an adversarial pass over the same inputs in
    the main session.
    Done when an isolated reviewer has returned its findings, or the fallback pass ran and its result
@@ -110,4 +114,4 @@ artifacts.
    whatever else the reviewer was instructed to return; add the session's own assessment when
    useful, but never silently drop or soften a finding. What to do with the findings is the
    caller's decision, not this skill's. Done when the report holds every reviewer finding, what
-   the reviewer left unread, and what step 3 flags or reports.
+   the reviewer left unread or could not test, and what step 3 flags or reports.
