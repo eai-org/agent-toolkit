@@ -67,8 +67,8 @@ git -C <dir>/review switch --quiet --detach <headRefOid>
 
 Keep the commit of `origin/<baseRefName>`: the answer holds only for that base.
 
-With `autoaccept`, when the head already has an entry (step 6) that is fully checked and holds a
-problem marked `Blocks` or `Fix first`, go straight to step 8.
+With `autoaccept`, when the newest entry (step 6) of this head is fully checked on this base commit
+and holds a problem marked `Blocks` or `Fix first`, go straight to step 8.
 
 ## 2. Run the checks
 
@@ -152,9 +152,9 @@ List every problem that the reviewers, the reviews, the comments and the earlier
 bot or a person, also one whose thread was resolved without a reply or with a reason for not fixing
 it, and one that its thread says was fixed: that is a claim to test like any other. Leave out only
 an earlier failed check that now passes, and an earlier `Leave` that nobody raised again, in lines
-that the range to review does not change: it stays as it is. Merge duplicates and keep who found
-each one: `R1` to `R4`, `disprover` (the agent below), a short bot name, a person's login, with the
-commit it was found on (`originalCommit` of an inline comment) when that is not the head.
+that the range to review does not change. Merge duplicates and keep who found each one: `R1` to
+`R4`, `disprover` (the agent below), a short bot name, a person's login, with the commit it was
+found on (`originalCommit` of an inline comment) when that is not the head.
 
 Unless the list is empty, one fresh agent gets it without the finders but with those commits, with
 the PR's title and description, the path of `review/`, the merge base, the head, the ranges and the
@@ -191,10 +191,10 @@ Mark each problem that is real and not fixed, those of steps 1 and 2 included:
   reason alone against a small fix;
 - `Fix after the merge`: worth its fix, but the base branch has it too, in lines that the PR does
   not change; or a choice of the owner that can wait until then;
-- `Leave`, with the reason: the owner wants it so, said here or in a thread; or it does not block,
-  and its fix costs more than the problem, another open PR has the fix, or it is rare, shows itself
-  and costs only a retry. When only a sentence or number of the description is wrong, and the change
-  does what it should, it is always this.
+- `Leave`, with the reason: the owner wants it so, said here, or in a thread unless step 4 disproved
+  the reason given there; or it does not block, and its fix costs more than the problem, another
+  open PR has the fix, or it is rare, shows itself and costs only a retry. When only a sentence or
+  number of the description is wrong, and the change does what it should, it is always this.
 
 An earlier reason for `Leave` holds until a new fact speaks against it. One that a run gave, not the
 owner, is also weighed again when somebody raises the problem again.
@@ -207,9 +207,10 @@ new commit or base branch: the run is incomplete. After either, ask and fix noth
 `.agents/plans/merge-check/merge-check.RESULTS.md` in the main checkout (the parent of
 `git rev-parse --path-format=absolute --git-common-dir` in the user's repo), created when missing.
 One entry per PR and commit, newest last, its title naming the base commit that the reviewers read.
-A rerun on the same commit replaces its entry, keeping who reviewed it and the owner's replies; an
-incomplete rerun is added below a complete entry instead. It holds each problem of step 5 with its
-mark, and as found by `check` conflicts, failed checks and missing version bumps:
+A rerun on the same commit replaces its entry, keeping who reviewed it, the owner's replies and what
+step 4 left out, except a check that now passes; an incomplete rerun is added below a complete entry
+instead. It holds each problem of step 5 with its mark, and as found by `check` conflicts, failed
+checks and missing version bumps:
 
 ```markdown
 ## #190 `fe62f59` on `main` `d8bdb18`: Do not merge (2026-12-24)
@@ -242,22 +243,22 @@ names the PR, its commit, the base commit and one of:
 
 - **Fix first**: a problem is marked `Fix first`, and none `Blocks` or `Needs you`. Each one with
   its place and example, then the question below.
-- **Do not merge**: each blocking problem with its place and example, then the question below. An
-  incomplete run is always this answer, its first line adding "not fully checked" and what is
-  missing. With nothing marked `Blocks` or `Fix first`, or when the PR got a new commit or another
-  base branch, it ends with the prompt `/merge-check <n>` instead.
+- **Do not merge**: each problem marked `Blocks`, then each marked `Fix first`, with its place and
+  example, then the question below. An incomplete run is always this answer, its first line adding
+  "not fully checked" and what is missing. With nothing marked `Blocks` or `Fix first`, or when the
+  PR got a new commit or another base branch, it ends with the prompt `/merge-check <n>` instead.
 - **Needs you**: no problem is marked `Blocks`, but a choice only the owner can make is open:
   whether the PR can be merged as it is, or how to fix a problem. One short question per choice,
-  each with one concrete case and a recommended answer.
+  each with one concrete case, whether the problem blocks, and a recommended answer.
 
 When the owner answers a choice or turns down a fix, write that and the problem's new mark into the
 entry, so that no later run asks again, and answer again.
 
-After **Fix first** and **Do not merge**, `autoaccept` goes on with step 8. Without it, they end
-with one question that names the PR: whether to fix these problems now, push to its branch, resolve
-the review bots' threads and check again (step 8). Below it, after a line saying to run it in a
-fresh session or after clearing this one, the same as a prompt in a fenced block:
-`/merge-check <n> autoaccept`.
+While a problem is marked `Blocks` or `Fix first`, `autoaccept` goes on with step 8. Without it,
+**Fix first** and **Do not merge** end with one question that names the PR: whether to fix these
+problems now, push to its branch, resolve the review bots' threads and check again (step 8). Below
+it, after a line saying to run it in a fresh session or after clearing this one, the same as a
+prompt in a fenced block: `/merge-check <n> autoaccept`.
 
 Below it, only what exists:
 
@@ -289,8 +290,11 @@ it covers is marked `Blocks` or `Fix first`:
 2. Fix each such problem with the smallest change that solves it, there and wherever the PR repeats
    it. When the fix of a `Fix first` one turns out to cost more than the problem, mark it `Leave`
    with the reason. When a fix would reshape the PR, or hangs on a choice of the owner, mark it
-   `Needs you`. Write the new marks into the entry. Nothing left to push → step 7.
-3. When the checks of step 2 pass on the result, commit and push. A refused push → stop.
+   `Needs you`. Write the new marks into the entry. Nothing left to push → steps 4 to 6 for what
+   came since, then the threads and step 7 as in 4 below.
+3. A fresh agent, with the probe folder, the baseline and the limits of step 3, tries to break the
+   fixes, since a fix often brings its own problem. Handle what a fix brought by the rules of 2.
+   When the checks of step 2 pass on the result, commit and push. A refused push → stop.
 4. Once the PR shows the pushed commit, run steps 1 to 6 on it, resolve each open thread of a review
    bot whose problem is fixed, disproved or marked `Leave` (a person's stays open), then step 7.
 
