@@ -58,8 +58,8 @@ are a new question to the user, a different default, or another output file name
 writes these ideas to one file, `test/quality-sweep/runs/ideas.md`, with the most useful ones
 first. Git ignores that file, and nothing waits for you to read it.
 
-A problem that people rarely meet is left alone, unless its fix is a few words or a line of code,
-or the problem can lose data or leak a secret.
+A problem that people rarely meet is left alone, unless its fix adds at most a few words or a line
+of code, or the problem can lose data or leak a secret.
 
 ## Good to know
 
