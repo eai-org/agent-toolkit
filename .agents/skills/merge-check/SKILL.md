@@ -4,7 +4,7 @@ description: Tell whether the owner's own pull request in this repo can be merge
 argument-hint: "[PR numbers] [autoaccept]"
 license: MIT
 metadata:
-  version: "0.2"
+  version: "0.3"
   internal: true
 ---
 
@@ -214,7 +214,8 @@ A problem blocks only when it is one of these:
   the description itself says that this got worse, whether to accept it is a choice for the owner
   (**Needs you**);
 - the change fails at something it is meant to do, in a situation users realistically meet;
-- it can lose data or leak a secret where the base branch does not, even if rarely;
+- it can lose data or leak a secret where the base branch does not, even if rarely, in a setup that
+  people really have;
 - a conflict with the base branch, or a check that fails because of the PR.
 
 Mark each problem that is real and not fixed, those of steps 1 and 2 included:
@@ -235,10 +236,9 @@ Mark each problem that is real and not fixed, those of steps 1 and 2 included:
   its fix. When only a sentence or number of the description is wrong or missing, and the change
   does what it should, it is always this.
 
-A fix of about one sentence, or line of code, that makes no run longer is always worth it, however
-rarely somebody meets the problem in normal use, and also when the description leaves it for later.
-For any other, weigh who meets it, and how often, against the size and the risk of the fix; a loss
-of data is never left because it is rare.
+A problem that people rarely meet in normal use is usually not worth a fix, however short: every run
+reads the added text, which brings rare cases of its own. Weigh who meets it, and how often, against
+the size and the risk of the fix; a loss of data is never left because it is rare.
 
 An earlier reason from that list for `Leave` holds until a new fact speaks against it. One that a
 run gave, not the owner, is also weighed again when somebody raises the problem again.
@@ -370,9 +370,9 @@ it covers is marked `Blocks` or `Fix first`, and the owner did not say "not now"
    brings its own problem, and quotes, as in step 4, the words that now make the problem's own
    example end well. It reports like the reviewers, with what it wrote. Compare the user's repo with
    a baseline taken just before, as in step 3. The agent could not run → stop. What the agent
-   reports counts once its example holds in the code: correct the fix, or take it out. Anything else
-   it finds, once its example holds too, goes into the entry like those of step 4, with its mark and
-   its place on the checked head, found by `breaker`.
+   reports counts once its example holds in the code and is worth a fix by step 5: correct the fix,
+   or take it out. Anything else it finds, once its example holds too, goes into the entry like
+   those of step 4, with its mark and its place on the checked head, found by `breaker`.
 4. Merge the result with the base branch as in step 1, in a copy, and run the checks of step 2 on
    it. When one fails, or the merge conflicts, because of a fix, correct that fix, or take it out,
    and check again. A check that fails the same way without the fixes, or on the base branch when
