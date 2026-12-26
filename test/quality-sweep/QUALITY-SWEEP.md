@@ -286,13 +286,13 @@ the next call starts again at step 1 with their verdicts.
    idea, or undoes the edit it concerns. A real problem that self-review finds is fixed within
    "What a sweep may change", also one that `main` already has. A rare one that is not worth its
    fix by that section is dismissed; if an edit of this sweep causes it, that edit is undone
-   instead. A small fix in a part the branch already changes goes to no judge: recorded in
-   `edits/<unit>.md` only, it is proven as in step 2, and self-review runs again, as often as
-   Bounds allows. Any other fix in the unit's files is an edit like any other, recorded in both
-   `edits/` files and returned with `judge`. Deferred is only what needs the owner's decision (an
-   idea), or a file outside the unit or lines an open PR changes, or what turns up once Bounds
-   allows no further run (all three waiting list). A self-review that cannot run at all is proof
-   that could not run, for every edit.
+   instead, unless it is worth its text even with the repair. A small fix in a part the branch
+   already changes goes to no judge: recorded in `edits/<unit>.md` only, it is proven as in step
+   2, and self-review runs again, as often as Bounds allows. Any other fix in the unit's files is
+   an edit like any other, recorded in both `edits/` files and returned with `judge`. Deferred is
+   only what needs the owner's decision (an idea), or a file outside the unit or lines an open PR
+   changes, or what turns up once Bounds allows no further run (all three waiting list). A
+   self-review that cannot run at all is proof that could not run, for every edit.
 4. One `items/<item>.json` per item of the unit (Run log), its word counts from
    `collect.py words` on the copy in the base worktree and on the one in the unit's; and with a
    change `self-review/<unit>.md`, a copy of the latest report.
