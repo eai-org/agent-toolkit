@@ -72,8 +72,9 @@ artifacts.
    fails), it reads the project, for a committed change with `git show <commit>:<path>`, and probes
    only files that it copies to scratch space itself, never `.git`. When `GIT_DIR`, `GIT_WORK_TREE`,
    `GIT_INDEX_FILE`, `GIT_COMMON_DIR` or `GIT_OBJECT_DIRECTORY` is set, as in a git hook, each of
-   the reviewer's shell calls starts with `unset $(git rev-parse --local-env-vars)`: they point git
-   in any folder at the project.
+   the reviewer's shell calls starts with
+   `unset $(git rev-parse --local-env-vars | grep -v CONFIG_)`: they point git in any folder at the
+   project.
 
    Before spawning, save the output of [scripts/folder-state.sh](scripts/folder-state.sh) `<folder>`
    in scratch space, for the session's own project, each repo that was copied, and each other folder
