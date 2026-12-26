@@ -29,14 +29,15 @@ run, or makes no more progress, is tried once more; if it fails again, the run i
 
 [scripts/prepare.sh](scripts/prepare.sh) `<n> <dir>`, `<dir>` being a new scratch folder. It prints
 the commits and any conflict, and makes `checks/`, the PR merged with the newest base branch, and
-`review/`, its head.
+`review/`, its head. In every run, first save the state of the user's repo as fresh-eyes-review
+says.
 
 The range to review is `<merge_base>..<head>`, or only what is new when R1 to R4 already reviewed an
-earlier commit of this PR, by its newest entry in the results file (step 5) that is not incomplete:
-`<that commit>..<head>`, if that commit is an ancestor of the head and no merge commit came since.
-If it is the head itself, the range is the whole PR again; `autoaccept` instead starts no reviewers,
-or only R3 when the base branch has moved since that entry, and step 3 tests only what R3 found and
-what somebody wrote or edited on the PR since.
+earlier commit of this PR, by its newest entry in the results file (step 5) that is not incomplete
+and names the same base branch: `<that commit>..<head>`, if that commit is an ancestor of the head
+and no merge commit came since. If it is the head itself, the range is the whole PR again;
+`autoaccept` instead starts no reviewers, or only R3 when the base branch has moved since that
+entry, and step 3 tests only what R3 found and what somebody wrote or edited on the PR since.
 
 ## 2. Checks and reviewers
 
@@ -115,16 +116,19 @@ and it brings rare cases of its own. Weigh who meets it, and how often, against 
 risk of the fix. When the PR brings the problem and replacing or deleting words, or a few lines in a
 script, solve it, rare is no reason to leave it; nor is it for a loss of data or a leaked secret.
 
-Last, read the PR's state, head and base branch again. Merged → its open problems become
-`Fix after the merge`; closed → say so; a new commit → the run is incomplete; a newer base branch →
-the answer says so. After any of these but the last, ask and fix nothing.
+Last, read the PR's state, head and base branch again. Merged or closed → the first line says so
+instead, and the open problems of a merged one become `Fix after the merge`, with the prompt of
+**Merge**; a new commit or another base branch → the run is incomplete, and the answer ends with the
+prompt `/merge-check <n>`; newer commits on the base branch → the answer says so. After any of these
+but the last, ask and fix nothing.
 
 ## 5. Results file
 
 `.agents/plans/merge-check/merge-check.RESULTS.md` in the main checkout (the parent of
 `git rev-parse --path-format=absolute --git-common-dir` in the user's repo), created when missing;
 when it cannot be written, in `<dir>`, and the answer says so. One entry per PR and commit, newest
-last; a rerun on the same commit replaces it, keeping who reviewed it and the owner's replies:
+last. A rerun on the same commit replaces it, keeping who reviewed it, the owner's replies, and each
+problem and thread that it did not test again; an incomplete one goes below a complete one instead:
 
 ```markdown
 ## #190 `fe62f59` on `main` `d8bdb18`: Do not merge (comments read 2026-12-24T14:05Z)
@@ -133,14 +137,14 @@ Reviewed: R1, R2, R3, R4 (since `6baa7dd`), copilot
 
 - `path/file.ts:75`: what goes wrong, with the example. Found by R1.2, copilot (at `6baa7dd`). Blocks.
 
-Fixed or disproved: R1.1, R3.2, D.1
+Fixed or disproved: R1.1, R3.2, D.1, thread `PRRT_kwDOSnPvtc7JKb8h`
 ```
 
-It holds each problem with its mark, and the number of every other finding. The title of an
-incomplete run says "Do not merge, not fully checked", and the entry what is missing. Then
-[scripts/missing-findings.sh](scripts/missing-findings.sh) `<dir> <results file>` prints the
-findings that the entry does not name: each goes through steps 3 to 5 too. Last, compare the user's
-repo with its state before the reviewers, as fresh-eyes-review says.
+It holds each problem with its mark, and the number of every other finding or the id of its thread.
+The title of an incomplete run says "Do not merge, not fully checked", and the entry what is
+missing. Then [scripts/missing-findings.sh](scripts/missing-findings.sh) `<dir> <results file>`
+prints the findings that the entry does not name: each goes through steps 3 to 5 too. Last, compare
+the user's repo with its state in step 1, as fresh-eyes-review says.
 
 ## 6. Answer
 
@@ -192,20 +196,20 @@ marked `Blocks` or `Fix first` that the owner did not put off:
    checked head → stop. When a problem shows only with the newer base branch, merge that first.
 2. Fix each one with the smallest change that solves it, there and wherever the PR repeats it,
    rather by changing or deleting text than by adding some. A fix that costs more than the problem →
-   `Leave`, or `Needs you` when it blocks. One that would reshape the PR, or hangs on a choice of the
-   owner → `Needs you`.
+   `Leave`, or `Needs you` when it blocks. One that would reshape the PR, or hangs on a choice of
+   the owner → `Needs you`.
 3. Stage by path and commit. Then `prepare.sh <n> <new folder> <the clone>`, and after it, at the
    same time, `run-checks.sh` on it and a fresh agent, `B`, that gets its `review/`, the checked
    head, the new commits, the problems that they should solve and the limits of step 2. It tries to
    break each fix, writes its report like `D`, and quotes, as in step 3, the words that now make the
    problem's example end well.
 4. A conflict, a failed check that blocks, or a version that was not raised is one more problem to
-   mark as in step 4 and fix as in 2. What `B` reports counts once its example holds and is worth a fix by step 4: correct
-   the fix, or take it out. Do 3 again for what changed. A fix that does not hold after three times
-   is taken out: `Needs you`.
+   mark as in step 4 and fix as in 2. What `B` reports counts once its example holds and is worth a
+   fix by step 4: correct the fix, or take it out. Do 3 again for what changed. A fix that does not
+   hold after three times is taken out: `Needs you`.
 5. Read the PR as at the end of step 4, and its description and comments when new or edited: a fix
-   that the owner turned down or put off, a new commit, or checks or a `B` that could not run → stop.
-   Push; when that is refused → stop.
+   that the owner turned down or put off, a new commit, or checks or a `B` that could not run →
+   stop. Push; when that is refused → stop.
 6. Write an entry for the pushed commit as in step 5: "Reviewed: B", then who reviewed which commit
    before, the problems that are left, and the numbers of all others. Resolve each open thread of a
    review bot whose problem is fixed, disproved or marked `Leave`; a person's stays open. Then step
