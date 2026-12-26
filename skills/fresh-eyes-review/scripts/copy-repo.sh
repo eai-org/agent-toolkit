@@ -87,9 +87,15 @@ find . -path ./.git -prune -o -type l -print0 |
     # on is rare, and counts as leading out
     target="$(readlink "$link")/" path="${link#./}"
     while [[ "$target" = *//* ]]; do target="${target/\/\///}"; done
-    while [[ "$target" = ../* && "$path" = */* ]]; do target="${target#../}" path="${path#*/}"; done
+    while [[ "$target" = ./* || ( "$target" = ../* && "$path" = */* ) ]]; do
+      [[ "$target" = ./* ]] || path="${path#*/}"
+      target="${target#*/}"
+    done
     case "$target" in
-      /* | ../* | */../*) echo "link that leads out, not in the copy: ${link#./} -> $(readlink "$link")"; rm "$link" ;;
+      /* | ../* | */../*) echo "link that leads out, not in the copy (if tracked, git shows it as deleted, and a checkout can bring it back): ${link#./} -> $(readlink "$link")"; rm "$link" ;;
     esac
   done
+if [ -n "$(git -C "$repo" ls-files --others --ignored --exclude-standard --directory)" ]; then
+  echo "files that git ignores, such as build output or local config, are not in the copy"
+fi
 in_copy ls-files --stage | sed -n $'s/^160000 [^\t]*\t/submodule, an empty folder in the copy: /p'

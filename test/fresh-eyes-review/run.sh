@@ -66,12 +66,17 @@ case_uncommitted() {
     cmp binary ../copy/binary && [ ! -e ../copy/x.log ]
 }
 
+case_ignored() {
+  new_repo && copy . ../copy >../out && [ "$(cat ../out)" = "$(git rev-parse HEAD)" ] && echo x >x.log &&
+    copy . ../copy2 | grep -q '^files that git ignores' && copy . ../copy3 HEAD | grep -q '^files that git ignores'
+}
+
 case_clean() { new_repo && copy . ../copy && same_change . ../copy && [ -z "$(git -C ../copy status --porcelain)" ]; }
 
 case_commit() {
   new_repo && git switch -qc other && echo two >two && git add two && git commit -qm two &&
     sha="$(git rev-parse HEAD)" && git switch -q main && git branch -qD other && edit_repo &&
-    [ "$(copy . ../copy "$sha")" = "$sha" ] && [ -f ../copy/two ] && [ -z "$(git -C ../copy status --porcelain)" ]
+    [ "$(copy . ../copy "$sha" | head -1)" = "$sha" ] && [ -f ../copy/two ] && [ -z "$(git -C ../copy status --porcelain)" ]
 }
 
 case_worktree_subfolder() {
@@ -113,7 +118,7 @@ case_repo_inside() {
 case_submodule() {
   git init -q lib && git -C lib commit -q --allow-empty -m lib && new_repo &&
     git -c protocol.file.allow=always submodule --quiet add ../lib lib && git commit -qm lib && edit_repo &&
-    copy . ../copy >../out && same_change . ../copy && [ "$(tail -n +2 ../out)" = "submodule, an empty folder in the copy: lib" ] &&
+    copy . ../copy >../out && same_change . ../copy && [ "$(tail -1 ../out)" = "submodule, an empty folder in the copy: lib" ] && ! grep 'only the' ../out &&
     git -C lib commit -q --allow-empty -m two && copy . ../copy2 | grep -qx 'only the project shows:  M lib'
 }
 
@@ -143,11 +148,11 @@ case_object_format() {
 }
 
 case_links_out() {
-  new_repo && mkdir -p ../real a/b && ln -s "$RUNS" 'a link' && ln -s ../../../real a/b/out && ln -s ../../partly a/b/in && ln -s ../ a/top &&
+  new_repo && mkdir -p ../real a/b && ln -s "$RUNS" 'a link' && ln -s ../../../real a/b/out && ln -s ../../partly a/b/in && ln -s ../ a/top && ln -s ./../partly a/dot &&
     ln -s ./../real dot && git add . && git commit -qm links && ln -s "$PWD/../real" untracked && ln -s .. up &&
     for args in '' HEAD --staged; do copy . "../copy$args" $args || return 1; done >../out &&
-    [ "$(cd .. && find copy* -type l | LC_ALL=C sort | tr '\n' ' ')" = "copy--staged/a/b/in copy--staged/a/top copy/a/b/in copy/a/top copyHEAD/a/b/in copyHEAD/a/top " ] &&
-    [ "$(grep -c '^link that leads out, not in the copy: ' ../out)" = 11 ] && [ -L untracked ]
+    [ "$(cd .. && find copy* -type l | LC_ALL=C sort | tr '\n' ' ')" = "copy--staged/a/b/in copy--staged/a/dot copy--staged/a/top copy/a/b/in copy/a/dot copy/a/top copyHEAD/a/b/in copyHEAD/a/dot copyHEAD/a/top " ] &&
+    [ "$(grep -c '^link that leads out, not in the copy ' ../out)" = 11 ] && [ -L untracked ] || { cat ../out && return 1; }
 }
 
 # git hides these local edits, and files outside a sparse checkout
