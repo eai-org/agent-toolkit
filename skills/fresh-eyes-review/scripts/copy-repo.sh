@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Copies a git repo into a new folder for a reviewer to read, run and test in. The copy shares
-# nothing with the repo: it has its own objects, no remote, no hooks and no signing.
+# nothing with the repo: it has its own objects, no remote, no hooks, no signing and no absolute
+# links.
 #
 # Usage: copy-repo.sh <repo> <new-folder> [--staged | <commit> [<base>]]
 #   With <commit>: that commit, checked out. <base> is brought too, since no ref may reach it.
@@ -26,7 +27,8 @@ base="$(git -C "$repo" rev-parse --verify "${4:-$commit}^{commit}")"
 mkdir "$2"
 copy="$(cd "$2" && pwd -P)"
 
-git init -q "$copy"
+# a repo of the other format cannot be fetched
+git init -q --object-format="$(git -C "$repo" rev-parse --show-object-format)" "$copy"
 in_copy() { git -C "$copy" "$@"; }
 in_copy config core.hooksPath /dev/null
 in_copy config commit.gpgsign false
@@ -74,7 +76,14 @@ if [ "$what" = all ]; then
   { diff "$copy/.git/status-project" "$copy/.git/status-copy" || [ $? = 1 ]; } |
     sed -n -e 's/^< /only the project shows: /p' -e 's/^> /only the copy shows: /p'
 fi
-if [ "$what" != all ] && in_copy grep -q filter=lfs -- '*.gitattributes'; then
-  echo "Git LFS files are only pointers in the copy"
+if [ "$what" != all ] && in_copy grep -q filter= -- '*.gitattributes'; then
+  echo "files with a git filter, such as Git LFS or git-crypt, can be in the form that git stores"
 fi
+# writing through one would change the real files
+cd "$copy"
+find . -path ./.git -prune -o -type l -lname '/*' -print0 |
+  while IFS= read -r -d '' link; do
+    echo "absolute link, left out of the copy: ${link#./} -> $(readlink "$link")"
+    rm "$link"
+  done
 in_copy ls-files --stage | sed -n $'s/^160000 [^\t]*\t/submodule, an empty folder in the copy: /p'

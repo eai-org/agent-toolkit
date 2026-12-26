@@ -50,7 +50,7 @@ edit_repo() {
   mkdir -p 'a dir' && printf '#!/bin/sh\n' >'a dir/run me' && chmod +x 'a dir/run me'
   ln -s partly link
   ln -s nowhere 'broken link'
-  printf 'bin\0ary\n' >binary
+  printf 'bin\0ary\n' | tee 'staged binary' >binary && git add 'staged binary'
   echo ignored >x.log
 }
 
@@ -127,8 +127,21 @@ case_staged() {
     [ -z "$(git -C ../copy diff HEAD --name-only -- gone; git -C ../copy diff --name-only)" ]
 }
 
-case_base_without_ref() {
-  new_repo && base="$(git commit-tree -m base "HEAD^{tree}")" && copy . ../copy HEAD "$base" && git -C ../copy diff "$base" HEAD
+case_commits_without_ref() {
+  new_repo && base="$(git commit-tree -m base "HEAD^{tree}")" && commit="$(git commit-tree -m commit "HEAD^{tree}")" &&
+    copy . ../copy "$commit" "$base" && git -C ../copy diff "$base" "$commit"
+}
+
+case_object_format() {
+  new_repo && GIT_DEFAULT_HASH=sha256 copy . ../copy && same_change . ../copy &&
+    git init -q --object-format=sha256 ../other && cd ../other && echo x >x && git add x && git commit -qm x &&
+    copy . ../copy2 && same_change . ../copy2
+}
+
+case_absolute_links() {
+  new_repo && mkdir ../real && ln -s "$RUNS" 'a link' && git add 'a link' && git commit -qm link && ln -s "$PWD/../real" untracked &&
+    for args in '' HEAD --staged; do copy . "../copy$args" $args || return 1; done >../out &&
+    [ -z "$(find ../copy* -type l)" ] && [ "$(grep -c '^absolute link, left out of the copy: ' ../out)" = 4 ] && [ -L untracked ]
 }
 
 # git hides these local edits, and files outside a sparse checkout
@@ -150,9 +163,9 @@ case_conflict() {
     ! git merge -q other && echo z >gone && copy . ../copy && [ "$(cat ../copy/gone)" = z ] && [ "$(git -C ../copy status --porcelain)" = " M gone" ]
 }
 
-case_lfs() {
-  new_repo && echo '*.bin filter=lfs' >.gitattributes && git add . && git commit -qm lfs &&
-    copy . ../copy HEAD | grep -q LFS && copy . ../copy2 --staged | grep -q LFS && ! copy . ../copy3 | grep LFS
+case_filter() {
+  new_repo && echo '*.bin filter=git-crypt diff=git-crypt' >.gitattributes && git add . && git commit -qm filter &&
+    copy . ../copy HEAD | grep -q 'git filter' && copy . ../copy2 --staged | grep -q 'git filter' && ! copy . ../copy3 | grep 'git filter'
 }
 
 case_cdpath() { new_repo && edit_repo && cd .. && export CDPATH="$PWD" && copy repo copy && same_change repo copy; }
@@ -184,6 +197,12 @@ git config some.key value
 git worktree add -q ../extra
 git commit -qm commit
 CHANGES
+}
+
+# git reads a repo of another user only with `safe.directory`, which can come from the environment
+case_state_safe_directory() {
+  new_repo && export GIT_TEST_ASSUME_DIFFERENT_OWNER=1 && ! git status 2>/dev/null &&
+    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*' && state . | grep -q '^HEAD .'
 }
 
 case_state_no_repo() { mkdir plain && echo x >plain/x && state plain | grep -q '^./x '; }
