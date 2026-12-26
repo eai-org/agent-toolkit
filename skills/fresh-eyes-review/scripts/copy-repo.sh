@@ -19,8 +19,8 @@ set -euo pipefail
 unset $(git rev-parse --local-env-vars) CDPATH
 export GIT_LFS_SKIP_SMUDGE=1
 
-what="${3:-all}"
-case "$what" in all | --staged) rev=HEAD ;; *) rev="$what" ;; esac
+what="${3:-}"
+case "$what" in '' | --staged) rev=HEAD ;; *) rev="$what" ;; esac
 repo="$(git -C "$1" rev-parse --show-toplevel)"
 commit="$(git -C "$repo" rev-parse --verify "$rev^{commit}")"
 base="$(git -C "$repo" rev-parse --verify "${4:-$commit}^{commit}")"
@@ -44,7 +44,7 @@ done
 in_copy fetch -q --no-write-fetch-head --update-head-ok --update-shallow \
   "$repo" '+refs/*:refs/*' "$commit" "$base"
 
-if [ "$rev" != HEAD ] || [ "$what" = HEAD ]; then
+if [ -n "$what" ] && [ "$what" != --staged ]; then
   in_copy checkout -q --detach "$commit"
 else
   in_copy update-ref --no-deref HEAD "$commit"
@@ -57,7 +57,7 @@ fi
 if [ "$what" = --staged ]; then in_copy checkout-index -a; fi
 
 echo "$commit"
-if [ "$what" = all ]; then
+if [ -z "$what" ]; then
   # files as they are on disk; a deleted one is not there to copy
   cd "$repo"
   git ls-files -z --cached --others --exclude-standard |
@@ -76,7 +76,7 @@ if [ "$what" = all ]; then
   { diff "$copy/.git/status-project" "$copy/.git/status-copy" || [ $? = 1 ]; } |
     sed -n -e 's/^< /only the project shows: /p' -e 's/^> /only the copy shows: /p'
 fi
-if [ "$what" != all ] && in_copy grep -q filter= -- '*.gitattributes'; then
+if [ -n "$what" ] && in_copy grep -q filter= -- '*.gitattributes'; then
   echo "files with a git filter can be as git stores them: a Git LFS file is only a pointer, a git-crypt file is encrypted"
 fi
 # writing through a link that leads out could change the real files

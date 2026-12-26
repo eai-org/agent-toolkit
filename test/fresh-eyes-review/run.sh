@@ -127,6 +127,10 @@ case_staged() {
     [ -z "$(git -C ../copy diff HEAD --name-only -- gone; git -C ../copy diff --name-only)" ]
 }
 
+case_branch_named_all() {
+  new_repo && git branch all && edit_repo && copy . ../copy all && [ -z "$(git -C ../copy status --porcelain)" ]
+}
+
 case_commits_without_ref() {
   new_repo && base="$(git commit-tree -m base "HEAD^{tree}")" && commit="$(git commit-tree -m commit "HEAD^{tree}")" &&
     copy . ../copy "$commit" "$base" && git -C ../copy diff "$base" "$commit"

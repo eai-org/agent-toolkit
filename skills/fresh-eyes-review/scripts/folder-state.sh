@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Prints the state of a folder: its files with time and size, and in a git repo also its branch,
-# commit, refs, worktrees, config and index. `diff` of two outputs shows what was written between,
-# except in the hooks and the modes of files.
+# commit, refs, worktrees, config and index. `diff` of two outputs shows what changed in these; hooks
+# and the modes of files, for example, are not among them.
 #
 # Usage: folder-state.sh <folder>
 
