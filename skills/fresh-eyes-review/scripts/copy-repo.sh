@@ -38,7 +38,7 @@ in_copy config user.name reviewer
 in_copy config user.email reviewer@example.invalid
 # without these, files that nobody touched can show as changed
 for key in core.fileMode core.autocrlf core.eol; do
-  if value="$(git -C "$repo" config --local "$key")"; then in_copy config "$key" "$value"; fi
+  if value="$(git -C "$repo" config "$key")"; then in_copy config "$key" "$value"; fi
 done
 # the commit can be one that no ref reaches, such as a fetched pull request
 in_copy fetch -q --no-write-fetch-head --update-head-ok --update-shallow \

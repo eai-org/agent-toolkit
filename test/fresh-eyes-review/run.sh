@@ -164,6 +164,14 @@ case_line_ends() {
     echo x >>partly && copy . ../copy && same_change . ../copy
 }
 
+# the setting comes from an include that holds only for the folder of the real repo
+case_line_ends_include_if() {
+  new_repo && printf '[core]\n\tautocrlf = true\n' >../crlf.config && cp "$GIT_CONFIG_GLOBAL" ../global &&
+    export GIT_CONFIG_GLOBAL="$(cd .. && pwd -P)/global" && git config --global "includeIf.gitdir:$PWD/.path" "$(cd .. && pwd -P)/crlf.config" &&
+    [ "$(git config core.autocrlf)" = true ] && printf 'a\r\n' >crlf && git add crlf && git commit -qm crlf && touch crlf &&
+    copy . ../copy && same_change . ../copy && copy . ../copy2 --staged && grep -q $'\r' ../copy2/crlf
+}
+
 case_conflict() {
   new_repo && git switch -qc other && echo x >gone && git commit -qam other && git switch -q main && echo y >gone && git commit -qam main &&
     ! git merge -q other && echo z >gone && copy . ../copy && [ "$(cat ../copy/gone)" = z ] && [ "$(git -C ../copy status --porcelain)" = " M gone" ]
