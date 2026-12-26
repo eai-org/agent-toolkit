@@ -43,10 +43,12 @@ RUNS="${HARNESS_DIR}/runs/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$RUNS"
 
 # a GIT_DIR left by a git hook would send the throwaway repos' commits to this checkout
-unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY
-unset GIT_ALTERNATE_OBJECT_DIRECTORIES
-# the developer's own hooks and signing stay out of the cases
-export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+git_vars="$(git rev-parse --local-env-vars)" || exit 2
+unset $git_vars
+# the developer's own git settings stay out of the cases, and git works on a mount that shows
+# another owner
+printf '[safe]\n\tdirectory = *\n' >"${RUNS}/gitconfig"
+export GIT_CONFIG_GLOBAL="${RUNS}/gitconfig" GIT_CONFIG_NOSYSTEM=1
 
 # case|expected exit|expected output lines, `;`-separated, each matched as a substring
 CASES='
