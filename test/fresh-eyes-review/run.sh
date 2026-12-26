@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+#
+# Harness for skills/fresh-eyes-review/scripts/. Every case builds its own throwaway repo outside
+# this one and runs in a subshell; it passes when its last command does.
+#
+# Usage:
+#   bash test/fresh-eyes-review/run.sh [case ...]
+#
+# Exits non-zero if any case failed.
+
+set -u
+
+SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../skills/fresh-eyes-review/scripts" && pwd -P)"
+# a git hook passes these on, and they would point the cases at the real repo
+unset $(git rev-parse --local-env-vars)
+RUNS="$(mktemp -d "${TMPDIR:-/tmp}/fresh-eyes-review.XXXXXX")" || exit 1
+RUNS="$(cd "$RUNS" && pwd -P)"
+trap 'rm -rf "${RUNS:?}"' EXIT
+export GIT_CEILING_DIRECTORIES="$RUNS" GIT_CONFIG_GLOBAL="$RUNS/gitconfig" GIT_CONFIG_NOSYSTEM=1
+printf '[user]\n\tname = t\n\temail = t@example.invalid\n[init]\n\tdefaultBranch = main\n' >"$GIT_CONFIG_GLOBAL"
+
+copy() { "$SCRIPTS/copy-repo.sh" "$@"; }
+state() { "$SCRIPTS/folder-state.sh" "$1"; }
+
+# a repo with one commit, in the current folder
+new_repo() {
+  git init -q repo && cd repo || exit 1
+  printf 'a\nb\nc\nd\ne\nf\ng\nh\n' >partly
+  echo old >gone
+  echo same >'old name'
+  echo '*.log' >.gitignore
+  git add . && git commit -qm one || exit 1
+}
+
+# every kind of uncommitted work
+edit_repo() {
+  printf 'A\nb\nc\nd\ne\nf\ng\nh\n' >partly && git add partly
+  printf 'A\nb\nc\nd\ne\nf\ng\nH\n' >partly
+  rm gone
+  git mv 'old name' 'new name'
+  echo staged >added && git add added
+  mkdir -p 'a dir' && printf '#!/bin/sh\n' >'a dir/run me' && chmod +x 'a dir/run me'
+  ln -s partly link
+  ln -s nowhere 'broken link'
+  printf 'bin\0ary\n' >binary
+  echo ignored >x.log
+}
+
+same_change() {
+  cmp <(git -C "$1" status --porcelain -uall) <(git -C "$2" status --porcelain -uall) &&
+    cmp <(git -C "$1" diff --binary HEAD) <(git -C "$2" diff --binary HEAD) &&
+    cmp <(git -C "$1" diff --binary --cached) <(git -C "$2" diff --binary --cached)
+}
+
+case_uncommitted() {
+  new_repo && edit_repo && copy . ../copy && same_change . ../copy &&
+    [ -x '../copy/a dir/run me' ] && [ "$(readlink ../copy/link)" = partly ] &&
+    cmp binary ../copy/binary && [ ! -e ../copy/x.log ]
+}
+
+case_clean() { new_repo && copy . ../copy && same_change . ../copy && [ -z "$(git -C ../copy status --porcelain)" ]; }
+
+case_commit() {
+  new_repo && git switch -qc other && echo two >two && git add two && git commit -qm two &&
+    sha="$(git rev-parse HEAD)" && git switch -q main && git branch -qD other && edit_repo &&
+    [ "$(copy . ../copy "$sha")" = "$sha" ] && [ -f ../copy/two ] && [ -z "$(git -C ../copy status --porcelain)" ]
+}
+
+case_worktree_subfolder() {
+  new_repo && mkdir sub && echo x >sub/x && git add sub && git commit -qm sub &&
+    git worktree add -q ../tree -b tree && cd ../tree && edit_repo &&
+    copy sub ../copy && same_change . ../copy && [ -d ../copy/.git ]
+}
+
+case_refs() {
+  new_repo && git update-ref refs/remotes/origin/main HEAD && git tag v1 && copy . ../copy &&
+    [ "$(git -C ../copy rev-parse origin/main v1)" = "$(git rev-parse origin/main v1)" ]
+}
+
+case_isolated() {
+  new_repo && git remote add origin "$PWD" && printf '#!/bin/sh\ntouch "%s/ran"\n' "$PWD" >.git/hooks/pre-commit &&
+    chmod +x .git/hooks/pre-commit && cp "$GIT_CONFIG_GLOBAL" ../gitconfig && export GIT_CONFIG_GLOBAL="$PWD/../gitconfig" &&
+    git config --global core.hooksPath "$PWD/.git/hooks" && edit_repo &&
+    state . >../before && copy . ../copy && cp -R ../copy ../probe && cd ../probe &&
+    git add -A && git commit -qm probe && ! git push -q origin HEAD:main 2>/dev/null &&
+    cd ../repo && [ ! -e ran ] && state . | cmp - ../before
+}
+
+case_borrowed_objects() {
+  new_repo && cd .. && git clone -q --shared repo borrower && copy borrower copy &&
+    [ ! -e copy/.git/objects/info/alternates ] && rm -rf repo && git -C copy fsck --no-dangling
+}
+
+case_shallow() {
+  new_repo && git commit -q --allow-empty -m two && cd .. && git clone -q --depth 1 "file://$PWD/repo" shallow &&
+    copy shallow copy && git -C copy log --oneline | wc -l | grep -qw 1
+}
+
+case_repo_inside() {
+  new_repo && git init -q inner && git -C inner commit -q --allow-empty -m inner && echo y >inner/y &&
+    copy . ../copy && [ ! -e ../copy/inner/y ]
+}
+
+case_submodule() {
+  git init -q lib && git -C lib commit -q --allow-empty -m lib && new_repo &&
+    git -c protocol.file.allow=always submodule --quiet add ../lib lib && git commit -qm lib && edit_repo &&
+    copy . ../copy && same_change . ../copy
+}
+
+case_no_file_modes() {
+  new_repo && git config core.fileMode false && chmod +x partly && copy . ../copy && same_change . ../copy
+}
+
+case_from_hook() {
+  new_repo && edit_repo && cd .. && git init -q real && cd real && echo r >r && git add r && git commit -qm real &&
+    state . >../before && export GIT_DIR="$PWD/.git" GIT_INDEX_FILE="$PWD/.git/index" GIT_WORK_TREE="$PWD" &&
+    copy ../repo ../copy && state ../copy >../copy.state && unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE &&
+    same_change ../repo ../copy && grep -q ' added$' ../copy.state && state . | cmp - ../before
+}
+
+case_no_overwrite() { new_repo && mkdir ../copy && ! copy . ../copy 2>/dev/null && [ -z "$(ls -A ../copy)" ]; }
+
+# one line per change that the state must show
+case_state() {
+  new_repo && edit_repo && state . >../before && state . | cmp - ../before || return 1
+  local change
+  while IFS= read -r change; do
+    eval "$change" || return 1
+    if state . | cmp -s - ../before; then echo "not shown: $change"; return 1; fi
+    state . >../before
+  done <<'CHANGES'
+echo new >new.log
+echo longer >x.log
+rm new.log
+git update-index --cacheinfo "100644,$(echo other | git hash-object -w --stdin),partly"
+git tag t
+git config some.key value
+git worktree add -q ../extra
+git commit -qm commit
+CHANGES
+}
+
+case_state_no_repo() { mkdir plain && echo x >plain/x && state plain | grep -q '^./x '; }
+
+fail=0
+for c in ${@:-$(declare -F | sed -n 's/^declare -f case_//p')}; do
+  mkdir "$RUNS/$c"
+  if (cd "$RUNS/$c" && "case_$c") >"$RUNS/$c.log" 2>&1; then
+    echo "PASS $c"
+  else
+    echo "FAIL $c"
+    sed 's/^/  /' "$RUNS/$c.log"
+    fail=1
+  fi
+done
+exit "$fail"
