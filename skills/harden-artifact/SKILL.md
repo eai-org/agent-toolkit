@@ -21,7 +21,7 @@ before continuing.
 
 ## Resolve the sources
 
-Every lookup of a planning document below includes hidden and git-ignored files.
+Every lookup of a ticket or planning document below includes hidden and git-ignored files.
 
 - **Artifact** — the file the invocation names; ambiguous or neither kind → ask. A plan — the
   artifact or one of the same base — with a ticked task is already being built, past where
@@ -45,8 +45,9 @@ Every lookup of a planning document below includes hidden and git-ignored files.
   upstream alone; with neither, the review runs without the Deviations lens.
 - **Upstream** (a plan only) — its name with `.PLAN` replaced by `.REQUIREMENTS`, when that
   exists.
-- **Related tickets** — those on disk: the ticket's `## Ticket set`, its parent, its siblings,
-  later ones that build on this work included.
+- **Related tickets** — those on disk, searched for in the artifact's whole planning directory,
+  never only its own folder: the ticket's `## Ticket set`, its parent, its siblings, later ones that
+  build on this work included.
 - **Repos** — every repo the feature spans, as named by the ticket, the artifact and the project's
   governing docs: where it is built, the other side of each integration it relies on, and whatever
   will consume what it delivers (a backend ticket's frontend, a library's apps, an API's other
@@ -102,9 +103,10 @@ dropped, kept for the summary with why. Each survivor is:
   changes what gets built beyond what the ticket states (most Future fit findings). A deviation
   with no written reason is suspected too — it may be a decision nobody recorded — unless the
   artifact contradicts itself on it (a requirement its acceptance criteria miss, a plan missing
-  what its upstream requires) or the code proves its text wrong. Always suspected, unless the commit
-  the artifact or its upstream pins holds the same code: a finding resting on code in a checkout on
-  another task's branch, or in one whose history lacks that commit; the ask names that state.
+  what its upstream requires) or the code proves its text wrong. Always suspected: a finding resting
+  on code in a checkout on another task's branch, or in one whose history lacks the commit the
+  artifact or its upstream pins, in both cases unless that commit holds the same code; the ask names
+  that state.
 
 Done when every finding is dropped, proven or suspected.
 
