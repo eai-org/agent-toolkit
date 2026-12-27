@@ -24,6 +24,8 @@ from the repo root, validate with `claude plugin validate .`.
 
 - [docs/authoring-conventions.md](docs/authoring-conventions.md) — read before editing any skill,
   rule, doc, manifest or install script.
+- [docs/importance.md](docs/importance.md) — how much each skill matters; read before reviewing,
+  testing or editing a skill or rule.
 - [docs/core-philosophy.md](docs/core-philosophy.md) — the five pillars and their litmus test;
   read before creating or redesigning a skill or rule (or reviewing a PR that does), or when
   brainstorming toolkit direction.

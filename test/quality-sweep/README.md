@@ -72,6 +72,8 @@ of code, or the problem can lose data or leak a secret.
 - It keeps copies of the articles of our publication in `test/quality-sweep/runs/articles/` and
   adds new ones from the publication's feed. Git ignores them, because they are copies of
   published articles.
+- How much a skill matters guides how careful the sweep is with it and how much testing it gets:
+  see [docs/importance.md](../../docs/importance.md).
 - A skill with an open pull request is still read. The sweep leaves alone what that pull request
   changes.
 - When a fix needs two skills to change together, both go into one pull request.
