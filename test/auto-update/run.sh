@@ -333,7 +333,7 @@ write_shim() {
 
 # The sleep sits below git's own child, like a real ssh under a sh that stays around.
 stalled_ssh() {
-  write_shim ssh "$(printf '#!/bin/sh\nsleep 30 &\necho $! > %s\nwait' "${CASE_ROOT}/ssh.pid")"
+  write_shim ssh "$(printf '#!/bin/sh\nsleep 30 &\necho $! > "%s"\nwait' "${CASE_ROOT}/ssh.pid")"
 }
 
 # A shim that always fails, for staging a missing or broken tool.
@@ -704,7 +704,7 @@ case_ssh_guard() {
   detect_claude
   install_skills
   local log="${CASE_ROOT}/ssh-argv"
-  write_shim ssh "$(printf '#!/bin/sh\necho "$@" >> %s\nenv | grep GIT_SSH_COMMAND >> %s.env\nexit 255' \
+  write_shim ssh "$(printf '#!/bin/sh\necho "$@" >> "%s"\nenv | grep GIT_SSH_COMMAND >> "%s.env"\nexit 255' \
     "$log" "$log")"
   cp "${CASE_ROOT}/bin/ssh" "${CASE_ROOT}/bin/plink"
   git -C "$CLONE" remote set-url origin ssh://localhost/nope.git
