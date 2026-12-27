@@ -100,7 +100,8 @@ or extends a fixture there in the same change. So does one to a script of `fresh
 case in `test/fresh-eyes-review/run.sh`.
 
 A new harness also gets a step, or a "Not run" notice, in each job of
-`.github/workflows/harnesses.yml`.
+`.github/workflows/harnesses.yml`. CI lints every `*.sh` with `shellcheck -S warning`; a deliberate
+finding gets a `# shellcheck disable=<code>` line above it.
 
 `/cheap-model-test <name>` tests a skill or rule on a cheaper model and reports where it fails
 ([CHEAP-MODEL-TEST.md](../test/cheap-model-test/CHEAP-MODEL-TEST.md)); running it after an edit is
@@ -112,7 +113,8 @@ An option whose value is stored in a file rejects it before storing when it is e
 `-`, or the file's line format cannot hold it (a newline, a leading `#`).
 
 A behaviour change to `install.sh`, `install-opinionated-rules.sh` or `lib/*.sh` adds or extends a
-case in `test/auto-update/run.sh` in the same change.
+case in `test/auto-update/run.sh` in the same change; one to what they link or copy on Windows, in
+`test/install-windows/run.sh`, which runs only in Git Bash.
 
 ## Keeping the docs in sync
 

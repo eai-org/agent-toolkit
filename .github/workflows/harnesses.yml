@@ -1,22 +1,52 @@
 name: harnesses
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # nothing here is pinned, so a new runner image or Claude Code release can break main on its own
+    - cron: "17 6 * * 1"
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # Git Bash on Windows runners
+    shell: bash
+
 jobs:
-  linux:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  unix:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-latest
+          - name: macos
+            os: macos-latest
     steps:
       - name: Tools on PATH
         run: |
-          for t in python3 python jq node cygpath uuidgen openssl; do
-            printf '%-8s %s\n' "$t" "$(command -v "$t" || echo missing)"
+          echo "bash $BASH_VERSION"
+          for t in python3 python jq node cygpath uuidgen openssl shellcheck; do
+            printf '%-10s %s\n' "$t" "$(command -v "$t" || echo missing)"
           done
 
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # a PR's merge commit with both its parents, for the version step
+          fetch-depth: 2
 
       # first: the harness runs leave copies of the tests behind, too many for plugin test
       - name: workflow-band tests
@@ -25,6 +55,58 @@ jobs:
           npm install -g @anthropic-ai/claude-code
           claude plugin test .
           claude plugin validate .
+
+      - name: Skills and docs
+        if: ${{ !cancelled() }}
+        run: |
+          # every file, since a change can break a link in a file it does not touch; the fixtures
+          # fail on purpose, and a version line is not a finding
+          found="$({
+            git ls-files 'skills/*/SKILL.md' '.agents/skills/*/SKILL.md' | sed 's#/SKILL.md$##' | tr '\n' '\0' |
+              xargs -0 -n 1 -P 6 bash skills/compact-skill-creator/scripts/check-skill.sh
+            git ls-files -z '*.md' | grep -zvE '^(skills|\.agents/skills)/|^test/compact-skill-creator/fixtures/' |
+              xargs -0 -n 1 -P 6 bash skills/compact-docs-writer/scripts/check-doc.sh
+          } 2>&1 | grep -v ': version ' || true)"
+          if [ -n "$found" ]; then
+            printf '%s\n' "$found"
+            exit 1
+          fi
+
+      - name: Changed skills raise their version
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && matrix.name == 'linux' }}
+        run: |
+          # HEAD is the PR merged into its base branch, HEAD^1 that branch
+          git rev-parse -q --verify 'HEAD^2' >/dev/null || { echo "::error::HEAD is not a PR merged into its base branch"; exit 1; }
+          version() {
+            git show "$1:$2/SKILL.md" 2>/dev/null |
+              sed -n 's/^ *version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' | head -1 || true
+          }
+          rc=0
+          while read -r skill; do
+            old="$(version 'HEAD^1' "$skill")"
+            if [ -n "$old" ] && [ "$old" = "$(version HEAD "$skill")" ]; then
+              echo "::error file=$skill/SKILL.md::$skill changed, but its version is still $old"
+              rc=1
+            fi
+          done < <(git diff --name-only 'HEAD^1' HEAD -- skills .agents/skills |
+            sed -nE 's#^((\.agents/)?skills/[^/]+)/.*#\1#p' | sort -u)
+          exit "$rc"
+
+      - name: Shell lint
+        if: ${{ !cancelled() && matrix.name == 'linux' }}
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+
+      - name: Every harness is named in this file
+        if: ${{ !cancelled() && matrix.name == 'linux' }}
+        run: |
+          rc=0
+          for h in test/*/run.sh test/*/run.py; do
+            if ! grep -qF "$h" .github/workflows/harnesses.yml; then
+              echo "::error::$h has no step and no \"Not run\" notice in .github/workflows/harnesses.yml"
+              rc=1
+            fi
+          done
+          exit "$rc"
 
       - name: auto-update harness
         if: ${{ !cancelled() }}
@@ -63,23 +145,23 @@ jobs:
       - name: Not run on this job
         if: ${{ !cancelled() }}
         run: |
-          echo "::notice title=Not run on Linux::test/use-conversational-language/: needs a model judge, which CI does not have"
+          echo "::notice title=Not run on ${{ matrix.name }}::test/use-conversational-language/: needs a model judge, which CI does not have"
+          echo "::notice title=Not run on ${{ matrix.name }}::test/install-windows/run.sh: covers the links the installers make on Windows"
 
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        # Git Bash on Windows runners
-        shell: bash
+    timeout-minutes: 15
     steps:
       - name: Tools on PATH
         run: |
-          for t in python3 python jq node cygpath uuidgen openssl; do
-            printf '%-8s %s\n' "$t" "$(command -v "$t" || echo missing)"
+          echo "bash $BASH_VERSION"
+          for t in python3 python jq node cygpath uuidgen openssl pwsh; do
+            printf '%-10s %s\n' "$t" "$(command -v "$t" || echo missing)"
           done
 
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: compact-skill-creator harness
         if: ${{ !cancelled() }}
@@ -95,245 +177,37 @@ jobs:
             cat "$f"
           done
 
-      - name: Installer check helpers
+      - name: fresh-eyes-review harness
         if: ${{ !cancelled() }}
-        run: |
-          cat >"$RUNNER_TEMP/installer-checks.sh" <<'EOF'
-          REPO="$(cygpath -u "$GITHUB_WORKSPACE")"
-          FAILS=0
-          OUT=""
-
-          fail() {
-            echo "FAIL: $*"
-            FAILS=$((FAILS + 1))
-          }
-
-          finish() {
-            if [ "$FAILS" -gt 0 ]; then
-              echo "$FAILS check(s) failed"
-              exit 1
-            fi
-            echo "All checks passed"
-          }
-
-          # drive path like a real user's home, so link targets take the form users get
-          fresh_home() {
-            HOME="$(mktemp -d "$(cygpath -u "$RUNNER_TEMP")/home.XXXXXX")"
-            export HOME
-            echo "HOME=$HOME"
-          }
-
-          skill_names() {
-            local d
-            for d in "$REPO"/skills/*/; do
-              d="${d%/}"
-              echo "${d##*/}"
-            done
-          }
-
-          rule_names() {
-            local f
-            for f in "$REPO"/rules/*.md; do
-              echo "${f##*/}"
-            done
-          }
-
-          # steps run with bash -e, so a failing installer gets recorded instead of ending the step
-          run_installer() {
-            local rc=0
-            echo "\$ ./$*"
-            OUT="$(cd "$REPO" && "./$@" 2>&1)" || rc=$?
-            printf '%s\n' "$OUT" | sed 's/^/    /'
-            if [ "$rc" -ne 0 ]; then fail "./$* exited with $rc"; fi
-          }
-
-          out_has() {
-            if [[ "$OUT" != *"$1"* ]]; then fail "output lacks: $1"; fi
-          }
-
-          out_lacks() {
-            if [[ "$OUT" == *"$1"* ]]; then fail "output has: $1"; fi
-          }
-
-          # MSYS reads a junction as a symlink too
-          expect_links() {
-            local dir="$1" name
-            shift
-            for name in "$@"; do
-              if [ ! -L "$dir/$name" ]; then fail "$dir/$name is not a link"; fi
-            done
-          }
-
-          expect_copies() {
-            local dir="$1" name
-            shift
-            for name in "$@"; do
-              if [ -L "$dir/$name" ] || [ ! -e "$dir/$name" ]; then fail "$dir/$name is not a copy"; fi
-            done
-          }
-
-          expect_absent() {
-            if [ -e "$1/$2" ] || [ -L "$1/$2" ]; then fail "$1/$2 still exists"; fi
-          }
-
-          # one "<LinkType or none> <name>" line per entry; pwsh ends lines with CRLF
-          kinds() {
-            KINDS_DIR="$(cygpath -w "$1")" pwsh -NoProfile -Command \
-              'Get-ChildItem -Force -LiteralPath $env:KINDS_DIR | ForEach-Object { "{0} {1}" -f ($_.LinkType ?? "none"), $_.Name }' \
-              | tr -d '\r'
-          }
-
-          print_kinds() {
-            local lines
-            if ! lines="$(kinds "$2")"; then
-              fail "could not list $2"
-              return 0
-            fi
-            echo "$1 ($2):"
-            awk 'NF { n[$1]++ } $1 == "none" { print "  not a link: " $2 } END { for (k in n) print "  " k ": " n[k] }' <<<"$lines"
-          }
-
-          # copies: a re-run over rule copies skips each one and warns, by design
-          expect_no_changes() {
-            local verbs='link|relink|prune|remove|skip' hits
-            if [ "${2:-}" = copies ]; then verbs='link|relink|prune|remove'; fi
-            hits="$(grep -E "^  ($verbs) " <<<"$OUT" || true)"
-            if [ -n "$hits" ]; then fail "$1 changed entries:"$'\n'"$hits"; fi
-            if [ "${2:-}" != copies ] && [[ "$OUT" == *"held by entries this script does not own"* ]]; then
-              fail "$1 found entries it does not own"
-            fi
-          }
-          EOF
+        run: bash test/fresh-eyes-review/run.sh
 
       - name: Installers link, and a re-run changes nothing
         if: ${{ !cancelled() }}
-        run: |
-          . "$RUNNER_TEMP/installer-checks.sh"
-          fresh_home
-          skills=($(skill_names))
-          rules=($(rule_names))
-
-          run_installer install.sh
-          expect_links "$HOME/.agents/skills" "${skills[@]}"
-          expect_links "$HOME/.claude/skills" "${skills[@]}"
-          out_lacks "copies instead of linking"
-          print_kinds "skills, agents layer" "$HOME/.agents/skills"
-          print_kinds "skills, Claude layer" "$HOME/.claude/skills"
-
-          run_installer install-opinionated-rules.sh
-          expect_links "$HOME/.agents/rules" "${rules[@]}"
-          expect_links "$HOME/.claude/rules" "${rules[@]}"
-          out_lacks "copies instead of linking"
-          print_kinds "rules, agents layer" "$HOME/.agents/rules"
-          print_kinds "rules, Claude layer" "$HOME/.claude/rules"
-
-          run_installer install.sh
-          expect_no_changes "skills re-run"
-          expect_links "$HOME/.agents/skills" "${skills[@]}"
-          expect_links "$HOME/.claude/skills" "${skills[@]}"
-          run_installer install-opinionated-rules.sh
-          expect_no_changes "rules re-run"
-          finish
+        run: bash test/install-windows/run.sh links
 
       - name: install.sh --force turns copied skills into links
         if: ${{ !cancelled() }}
-        run: |
-          . "$RUNNER_TEMP/installer-checks.sh"
-          fresh_home
-          skills=($(skill_names))
-          mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills"
-          for name in "${skills[@]}"; do
-            cp -R "$REPO/skills/$name" "$HOME/.agents/skills/$name"
-            cp -R "$REPO/skills/$name" "$HOME/.claude/skills/$name"
-          done
-          expect_copies "$HOME/.agents/skills" "${skills[@]}"
-          expect_copies "$HOME/.claude/skills" "${skills[@]}"
-
-          run_installer install.sh --force
-          expect_links "$HOME/.agents/skills" "${skills[@]}"
-          expect_links "$HOME/.claude/skills" "${skills[@]}"
-          out_lacks "copies instead of linking"
-          print_kinds "skills, agents layer" "$HOME/.agents/skills"
-          print_kinds "skills, Claude layer" "$HOME/.claude/skills"
-          finish
+        run: bash test/install-windows/run.sh force
 
       - name: Without native symlinks, skills use junctions and rules copy
         if: ${{ !cancelled() }}
-        run: |
-          . "$RUNNER_TEMP/installer-checks.sh"
-          fresh_home
-          skills=($(skill_names))
-          rules=($(rule_names))
-          echo "MSYS=${MSYS-<unset>}"
-          # a global nativestrict would make the shim refuse the installer's last ln -s too
-          unset MSYS
-
-          # fails the nativestrict attempt like a machine without Developer Mode, turns every
-          # other ln -s into a copy
-          shim="$(cygpath -u "$RUNNER_TEMP")/no-native-ln"; log="$shim.log"; real_ln="$(command -v ln)"
-          mkdir -p "$shim"
-          cat >"$shim/ln" <<EOF
-          #!/usr/bin/env bash
-          case "\${MSYS:-}" in *nativestrict*) echo "refused \$*" >>"$log"; exit 1 ;; esac
-          echo "passed \$*" >>"$log"
-          MSYS=winsymlinks:deepcopy exec "$real_ln" "\$@"
-          EOF
-          chmod +x "$shim/ln"
-          export PATH="$shim:$PATH"
-
-          run_installer install.sh
-          grep -q '^refused ' "$log" || fail "the ln shim never refused a nativestrict call"
-          expect_links "$HOME/.agents/skills" "${skills[@]}"
-          expect_links "$HOME/.claude/skills" "${skills[@]}"
-          for dir in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
-            lines="$(kinds "$dir")" || fail "could not list $dir"
-            others="$(grep -v '^Junction ' <<<"$lines" || true)"
-            if [ -n "$others" ]; then fail "not junctions in $dir:"$'\n'"$others"; fi
-          done
-          out_lacks "copies instead of linking"
-
-          run_installer install-opinionated-rules.sh
-          expect_copies "$HOME/.agents/rules" "${rules[@]}"
-          expect_copies "$HOME/.claude/rules" "${rules[@]}"
-          out_has "Warning: this environment copies instead of linking"
-          out_has "links to single files like these need Developer Mode"
-          print_kinds "skills, agents layer" "$HOME/.agents/skills"
-          print_kinds "skills, Claude layer" "$HOME/.claude/skills"
-          print_kinds "rules, agents layer" "$HOME/.agents/rules"
-          print_kinds "rules, Claude layer" "$HOME/.claude/rules"
-
-          run_installer install.sh
-          expect_no_changes "skills re-run, no native symlinks"
-          run_installer install-opinionated-rules.sh
-          expect_no_changes "rules re-run, no native symlinks" copies
-
-          echo "ln calls:"
-          cat "$log" 2>/dev/null || echo "(none)"
-          finish
+        run: bash test/install-windows/run.sh no_native_symlinks
 
       - name: install.sh --exclude holds on a re-run
         if: ${{ !cancelled() }}
+        run: bash test/install-windows/run.sh exclude
+
+      # last: with claude on PATH the installers also set up auto-update, which nothing covers here
+      - name: workflow-band tests
+        if: ${{ !cancelled() }}
         run: |
-          . "$RUNNER_TEMP/installer-checks.sh"
-          fresh_home
-          skills=($(skill_names))
-          name="${skills[0]}"
-
-          run_installer install.sh
-          run_installer install.sh --exclude "$name"
-          expect_absent "$HOME/.agents/skills" "$name"
-          expect_absent "$HOME/.claude/skills" "$name"
-          grep -qx "$name" "$HOME/.agents/excluded-skills" || fail "$name is missing from excluded-skills"
-
-          run_installer install.sh
-          expect_absent "$HOME/.agents/skills" "$name"
-          expect_absent "$HOME/.claude/skills" "$name"
-          if grep -Eq "^  (link|relink) +$name\$" <<<"$OUT"; then fail "the plain re-run linked $name again"; fi
-          finish
+          npm install -g @anthropic-ai/claude-code
+          claude plugin test .
+          claude plugin validate .
 
       - name: Not run on this job
         if: ${{ !cancelled() }}
         run: |
-          echo "::notice title=Not run on Windows::test/use-conversational-language/: needs a model judge, which CI does not have"
-          echo "::notice title=Not run on Windows::test/auto-update/run.sh: stops before its first case, since its PATH has no git on Git Bash, and git prints D:/ paths where it expects /d/ ones"
-          echo "::notice title=Not run on Windows::test/fresh-eyes-review/, test/merge-check/, test/sweep-scripts/, test/cheap-model-test/ and the workflow-band tests: they run on Linux only and were never tried on Windows"
+          echo "::notice title=Not run on windows::test/use-conversational-language/: needs a model judge, which CI does not have"
+          echo "::notice title=Not run on windows::test/auto-update/run.sh: stops before its first case, since its PATH has no git on Git Bash, and git prints D:/ paths where it expects /d/ ones"
+          echo "::notice title=Not run on windows::test/merge-check/run.sh, test/sweep-scripts/run.sh and test/cheap-model-test/run.py: they cover this repo's own commands and were never tried on Windows"

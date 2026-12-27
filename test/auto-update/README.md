@@ -26,4 +26,5 @@ empty comparisons — unlike `node` and `jq` above, which are optional and only 
 It needs write access to the `.git` directories it creates under `runs/` — a sandbox that blocks
 those will fail at the first case.
 
-Windows behaviour is not covered.
+Windows behaviour is not covered here; [`test/install-windows/run.sh`](../install-windows/run.sh)
+covers what the installers link or copy there.
