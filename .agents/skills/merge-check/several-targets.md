@@ -32,5 +32,5 @@ target alone, reports each unexpected change once, and ends with the line that t
 compared, if it is due now.
 
 After a yes for several targets, write changed marks into the entries, then start step 7 for all of
-them at the same time, one subagent each: the one that checked the target if it can be continued,
-otherwise a new one that also gets the entry. The rest is as above.
+them at the same time, one subagent each, with the owner's words, quoted, and the entry: the one
+that checked the target if it can be continued, otherwise a new one. The rest is as above.

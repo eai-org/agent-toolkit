@@ -123,13 +123,13 @@ it is worth fixing: every run reads that text, and it brings rare cases of its o
 fixed only when that is extremely cheap, such as another word or a line in a script, or when it
 loses data or leaks a secret.
 
-Last, run `prepare.sh <target>` again into another new folder, and compare its `commits` and the
-state in its `pr.json` with the first ones. Merged, also a branch skipped as merged, or closed → the
-first line says so instead, and the open problems of a merged one become `Fix after the merge`, with
-the prompt of **Merge**; another `head` or `base_name`, or any other skip → the run is incomplete,
-and the answer ends with the prompt `/merge-check <target>`; newer commits on the base branch → the
-answer says so. After any of these but the last, ask and fix nothing. A PR opened meanwhile on the
-same head changes nothing.
+Last, run `prepare.sh` again, for a PR with its number, into another new folder, and compare its
+`commits` and the state in its `pr.json` with the first ones. Merged, also a branch skipped as
+merged, or closed → the first line says so instead, and the open problems of a merged one become
+`Fix after the merge`, with the prompt of **Merge**; another `head` or `base_name`, or any other
+skip → the run is incomplete, and the answer ends with the prompt `/merge-check <target>`; newer
+commits on the base branch → the answer says so. After any of these but the last, ask and fix
+nothing. A PR opened meanwhile on the same head changes nothing.
 
 ## 5. Results file
 
@@ -212,8 +212,9 @@ forward and resolving threads of review bots, nothing else. For the problems mar
 1. Clone `<headRefName>` into a new folder in `<dir>`, never the user's checkout. For a branch with
    `unpushed` commits, clone the default branch instead, and run in the clone
    `git fetch <user's repo> <headRefName>` and `git switch -C <headRefName> FETCH_HEAD`. Its tip is
-   not the checked head → stop. When a problem shows only with the newer base branch, merge that
-   first.
+   not the checked head → stop. The push publishes every `unpushed` commit of a branch, so read
+   each diff: a secret or private file in one, also when a later one removes it → stop. When a
+   problem shows only with the newer base branch, merge that first.
 2. Fix each one with the smallest change that solves it, there and wherever the PR repeats it,
    rather by changing or deleting text than by adding some. A fix that costs more than the problem →
    `Leave`, or `Needs you` when it blocks. One that would reshape the PR, or hangs on a choice of
@@ -230,10 +231,10 @@ forward and resolving threads of review bots, nothing else. For the problems mar
 5. Compare as at the end of step 4, and read the PR's description and comments when new or edited:
    a fix that the owner turned down or put off, another `head`, or checks or a `B` that could not
    run → stop. `git push origin HEAD:refs/heads/<headRefName>`; when that is refused → stop. Then
-   move the local branch, if there is one: `git pull --ff-only --no-rebase origin <headRefName>` in
-   the folder where it is checked out, or `git fetch origin <headRefName>:<headRefName>` in the
-   user's repo when it is checked out nowhere. When git refuses, leave it: never force, stash or
-   merge.
+   move the local branch, if there is one:
+   `git pull --ff-only --no-rebase --no-autostash origin <headRefName>` in the folder where it is
+   checked out, or `git fetch origin <headRefName>:<headRefName>` in the user's repo when it is
+   checked out nowhere. When git refuses, leave it: never force, stash or merge.
 6. Write an entry for the pushed commit as in step 5: "Reviewed: B", then who reviewed which commit
    before, the problems that are left, and the numbers of all others. Resolve each open thread of a
    review bot whose problem is fixed, disproved or marked `Leave`; a person's stays open. Then step
