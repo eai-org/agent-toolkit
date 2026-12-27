@@ -25,8 +25,7 @@ A reordered or extended call chain — a call tree:
      persistPrompt
 +    validateAttachments
      launchJob
--  navigateToSession
-+  navigateToSession
+   navigateToSession
 +    subscribeToEvents
 ```
 

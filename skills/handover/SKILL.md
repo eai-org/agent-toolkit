@@ -3,7 +3,7 @@ name: handover
 description: Use when handing finished work over to code review — writing a PR description or packaging a change for review by a human, an agent, or both.
 license: MIT
 metadata:
-  version: "0.12"
+  version: "0.13"
 ---
 
 # Handover
@@ -18,9 +18,9 @@ The input is any partial reference — ticket id, slug, a planning artifact's pa
 meaning the session's task; in a fresh session, infer it from branch name and recent commits.
 Resolve it to the task's **planning home**: its `<id>-<slug>/` directory (no ticket → no id) in
 the project's planning directory, or its flat `<id>-<slug>.*` files in a shared family directory.
-One clear match → proceed, stating the home and artifacts found. Inferred, or several candidates
-(`-vN`, …) → confirm first. An explicit reference matching nothing local → stop and ask; never
-guess.
+Every search of the planning directory includes hidden and git-ignored files. One clear match →
+proceed, stating the home and artifacts found. Inferred, or several candidates (`-vN`, …) →
+confirm first. An explicit reference matching nothing local → stop and ask; never guess.
 
 ## Gather
 
