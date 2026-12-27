@@ -27,13 +27,14 @@ by running it → resume with the supplied files once it reports) or refine with
 fetched file is then the local ticket file. No subagents, or fetch-ticket not available → read
 the ticket from its tracker and refine with no local ticket file.
 
+Every lookup in the planning directory, here and below, includes its hidden and git-ignored files.
+
 A local `<base>.TICKET.md` or `<base>.REQUIREMENTS.md` as input: the ticket may have been fetched
 again since, beside its file or in a sibling `<base>-vN/` directory. So first search the whole
-planning directory, hidden and git-ignored files included, never only the file's own, for
-`**/<base>*.TICKET.md` (`<base>` without any `-vN`; one with no `.TICKET.md` under the shorter
-name, bare or with another `-vN`, is the slug's own and stays), keeping only `<base>.TICKET.md` and
-`<base>-vN.TICKET.md`: the highest `-vN` is the ticket file, and replaces an older one given as
-input — say so.
+planning directory, never only the file's own, for `**/<base>*.TICKET.md` (`<base>` without any
+`-vN`; one with no `.TICKET.md` under the shorter name, bare or with another `-vN`, is the slug's
+own and stays), keeping only `<base>.TICKET.md` and `<base>-vN.TICKET.md`: the highest `-vN` is the
+ticket file, and replaces an older one given as input — say so.
 
 An existing `.REQUIREMENTS.md` (a re-run, e.g. once a blocking answer is in): read it and that
 ticket file first — none for a tracker ticket → re-read it there, asking for its URL or id when the
@@ -49,7 +50,7 @@ the code here is for *validating* requirements, not for designing the solution.
 The actual code is the base the work starts from, per repo: a branch named by the user, the
 project's docs or the ticket, or one holding unmerged work the ticket depends on (in doubt, ask
 first), else the default branch (of the `upstream` remote when one exists, else `origin`). Fetch
-it and read at that ref (`git show <ref>:<path>`, `git grep --full-name <pattern> <ref> -- :/`)
+it and read at that ref (`git show <ref>:<path>`, `git grep -n --full-name <pattern> <ref> -- :/`)
 wherever the working tree differs from it; no remote, or a failed fetch → the ref as it stands
 locally. Local-only work the ticket depends on (unpushed, uncommitted) is read as it stands.
 
@@ -110,14 +111,13 @@ or reachable → nothing more to check.
 ## A prior ticket review is leads, never facts
 
 Unless one was passed in, look for a `.TICKET-REVIEW.md` next to the ticket or an earlier fetch of
-it, or in its set directory, preferring the one whose base matches the ticket file's `-vN` base —
-an earlier session's triage; say which one you use, or that none exists. Challenge and re-verify
-everything in it before relying on it (its citations make that cheap). Its shipped questions are
-blocking items: grill first whether the owner answered. The defaults it assumed for dropped cheap
-details are decisions to close here — grilled or recorded as Open questions, never adopted
-silently. Handoffs are out-of-scope dependencies; verdict and walkthrough are context only. The
-ticket file and the code always win; a review older than the ticket file has likely been
-overtaken — say so.
+it, or in its set directory, preferring the highest `-vN` of the ticket's `<base>` — an earlier
+session's triage; say which one you use, or that none exists. Challenge and re-verify everything
+in it before relying on it (its citations make that cheap). Its shipped questions are blocking
+items: grill first whether the owner answered. The defaults it assumed for dropped cheap details
+are decisions to close here — grilled or recorded as Open questions, never adopted silently.
+Handoffs are out-of-scope dependencies; verdict and walkthrough are context only. The ticket file
+and the code always win; a review older than the ticket file has likely been overtaken — say so.
 
 ## Existing requirements
 
@@ -222,13 +222,13 @@ Six parts (Verified codebase facts, Overrides, and Open questions may be empty �
    the planner builds on them instead of rediscovering: where the relevant code lives, data
    shapes, existing analogues, integration points. Byproduct only — never explore beyond what
    refinement itself needs — and only facts a fresh session would need a search to rediscover.
-   Anchor to paths and identifiers; line numbers are hints — they drift. *What is true today*,
-   never *how to change it*. When non-empty, open with one line pinning, per repo, the ref and
-   commit read (short hash, noting any uncommitted changes read, or a failed fetch) and absolute
+   Anchor to repo-root paths and identifiers; line numbers are hints — they drift. *What is true
+   today*, never *how to change it*. When non-empty, open with one line pinning, per repo, the ref
+   and commit read (short hash, noting any uncommitted changes read, or a failed fetch) and absolute
    date, warning that the code may have changed since and specifics need re-verifying, and that a
    checkout lacking that commit is behind these facts and needs updating first, unless the ref was
    merged or rewritten since. A re-run re-checks the facts it keeps before moving their pin
-   (`git diff <old>..<new> -- <cited paths>`).
+   (`git diff <old>..<new> -- :/<cited path> …`).
 3. **Requirements** — deduplicated functional + technical list. Tag each item with its source in
    the input: a ticket field (`(Description)`, `(AC)`, `(Comment)`), the user's idea statement
    (`(Idea)`), a grilling answer (`(Grilling)`), a review comment by its opening words and
