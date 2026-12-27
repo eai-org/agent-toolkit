@@ -4,10 +4,11 @@
 
 Identify every attachment **and** every inline image referenced in the description, fields or
 comments, numbered `attachment-<N>.<ext>` in order of first appearance, keeping the original
-extension. `<N>` runs across both combined. In a directory shared with other tickets, prefix each
-ticket's files with its id (`<id>-attachment-<N>.<ext>`, linked-doc saves included) so siblings
-never overwrite each other; a flat re-fetch there carries its suffix in the prefix
-(`<id>-v2-attachment-<N>.<ext>`, design previews likewise). Never overwrite an existing file.
+extension. `<N>` runs across both combined, an asset found in both counted once. In a directory
+shared with other tickets, prefix each ticket's files with its id (`<id>-attachment-<N>.<ext>`,
+linked-doc saves included) so siblings never overwrite each other; a flat re-fetch there carries its
+suffix in the prefix (`<id>-v2-attachment-<N>.<ext>`, design previews likewise). Never overwrite an
+existing file.
 
 **Always try to fetch — across every connected MCP.** Beyond tracker-hosted attachments, the ticket
 may link external assets (e.g. a Confluence/ADO resource — for design-tool links such as Figma or
@@ -33,11 +34,11 @@ curl -fSL --connect-timeout 5 --speed-limit 1024 --speed-time 30 -w '%{num_redir
 ```
 
 (Content URLs often share the MCP's auth; when one of the tracker's own hosts answers 401, 403, 404
-or a sign-in page, or redirects to a login host's sign-in page, retry with the tracker's own
-credentials if obtainable. Never send them to any other host or over plain HTTP; a command carrying
-them takes `--proto '=https' --proto-redir '=https'`. At another host `-L` drops `Authorization:`
-and `-u` but keeps a custom credential header (GitLab's `PRIVATE-TOKEN`): with one, omit `-L` and
-follow each redirect in a new command.)
+or a sign-in page, or redirects to a login host, retry with the tracker's own credentials if
+obtainable. Never send them to any other host or over plain HTTP; a command carrying them takes
+`--proto '=https' --proto-redir '=https'`. At another host `-L` drops `Authorization:` and `-u` but
+keeps a custom credential header (GitLab's `PRIVATE-TOKEN`) or a `-b` cookie: with one, omit `-L`
+and follow each redirect in a new command.)
 
 Delete a failed download's partial file. When curl cannot connect (exit 7, or 28 without
 "Operation too slow", the stall limit, in its error), the remaining attachments on the host it
@@ -45,18 +46,20 @@ printed, the hop that failed after any redirect, skip curl: fetch them through a
 list them as **not downloaded**. A curl before 8.1 prints no host: after 0 redirects it is the
 URL's own host; after a redirect, skip nothing.
 
-**Verify integrity, not just transfer** — non-empty; matches `Content-Length` if sent; type trailer
-present where the detected type has one (PNG `IEND`, JPEG `FFD9`, PDF `%%EOF`), else the detected
-type matches the extension (e.g. `file '<path>'`). On failure, re-download to disk; if still bad,
-treat as **not downloaded** and warn — never keep a file that is not the whole asset. Then, per
-file:
+**Verify integrity, not just transfer** — first rename an image with another image type's extension,
+or none, to its detected type's (e.g. `file '<path>'`). Then check: non-empty; matches
+`Content-Length` if sent; type trailer present (bytes may follow it) where the format has one (PNG
+`IEND`, JPEG `FFD9`, PDF `%%EOF`), else the detected type matches the extension. On failure,
+re-download to disk; if still bad, treat as **not downloaded** and warn, deleting the file only if
+it is empty, cut off or a web page. Then, per file:
 
 - **Downloaded** → reference the local file.
 - **Not downloaded** (no fitting MCP/attachment tool, auth that couldn't be completed, etc.) →
   still reference the local file and the source URL, and add it to the list to warn about. Don't
   block — the ticket is usable either way.
 
-Image → embed; non-image (PDF, .docx, …) → link instead:
+Image → embed; non-image (PDF, .docx, …) → link instead; one found in a comment adds
+`(comment by <author>, <date>)` after its filename:
 
 ```markdown
 ### Attachment 1
