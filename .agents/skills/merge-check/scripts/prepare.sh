@@ -8,11 +8,12 @@
 #   commits    the values below, one `name=value` per line
 # Prints `commits`: target (`#<number>`, or the branch when it has no open PR), base branch, base, head,
 # merge_base, merged (empty on a conflict), conflict (files), unpushed (commits of the local branch that
-# no branch on GitHub has), uncommitted (the folder with uncommitted changes of a branch without a PR).
+# no branch on GitHub has, without a PR those that neither its own one there nor the base has),
+# uncommitted (the folder with uncommitted changes of a branch without a PR).
 #
 # Usage, in the user's repo: prepare.sh <PR number or branch> <new-folder> [<repo>]
 #   With <repo>: the commit checked out there, not pushed yet, in place of the head.
-# Exit 3 after `skip <branch>: <reason>`, when there is nothing to check on a branch or no way to push to it.
+# Exit 3 after `skip <branch>: <reason>`, for a branch that is not to be checked.
 
 set -euo pipefail
 # a git hook, or an alias in a linked worktree, sets GIT_DIR, which wins over `git -C`
@@ -25,19 +26,30 @@ url=https://github.com/eai-org/agent-toolkit.git
 [ $# -ge 3 ] || user_repo="$(git rev-parse --path-format=absolute --git-common-dir)"
 mkdir -p "$2"
 dir="$(cd "$2" && pwd -P)"
+skip() { echo "skip $name: $1${uncommitted:+; uncommitted changes in $uncommitted}"; exit 3; }
 
 name="$1" number='' merged_prs=''
-if [[ "$1" =~ ^[0-9]+$ ]]; then
-  number="$1"
+if [[ "$1" =~ ^#?([0-9]+)$ ]]; then
+  number="${BASH_REMATCH[1]}"
 else
-  gh pr list --repo eai-org/agent-toolkit --head "$name" --state all \
-    --json number,state,isCrossRepository >"$dir/prs.json"
+  look_up() { gh pr list --repo eai-org/agent-toolkit --head "$1" --state all \
+    --json number,state,isCrossRepository >"$dir/prs.json"; }
   # a fork can have a branch with the same name
   prs() { python3 -Ic 'import json, sys; print(*[pr["number"] for pr in json.load(open(sys.argv[1]))
     if pr["state"] == sys.argv[2] and not pr["isCrossRepository"]])' "$dir/prs.json" "$1"; }
+  look_up "$name"
   number="$(prs OPEN)"
   number="${number%% *}"
   merged_prs="$(prs MERGED)"
+  # a PR is found only by the name that its branch was pushed under
+  other="$(git config "branch.$name.merge" || true)"
+  other="${other#refs/heads/}"
+  if [ -z "$number" ] && [ "${other:-$name}" != "$name" ]; then
+    look_up "$other"
+    open="$(prs OPEN)"
+    [ -z "$open" ] || skip "it tracks origin/$other, which has PR #${open%% *}, so run /merge-check ${open%% *}"
+    merged_prs="${merged_prs:+$merged_prs }$(prs MERGED)"
+  fi
 fi
 if [ -n "$number" ]; then
   gh pr view "$number" --repo eai-org/agent-toolkit \
@@ -72,19 +84,21 @@ elif git show-ref -q --verify "refs/heads/$name"; then
   in_checks fetch -q "$user_repo" "+refs/heads/$name:refs/local/head"
   unpushed="$(in_checks rev-list refs/local/head --not --remotes=origin | tr '\n' ' ')"
   if [ -z "$number" ]; then
+    # a commit that only another branch on GitHub has is not on this one
+    unpushed="$(in_checks rev-list refs/local/head --not ${on_github:+"$on_github"} "origin/$base_name" | tr '\n' ' ')"
     [ -n "$on_github" ] && [ -z "$unpushed" ] || head="$(in_checks rev-parse refs/local/head)"
     folder="$(git worktree list --porcelain | awk -v branch="branch refs/heads/$name" '
       sub(/^worktree /, "") { folder = $0 }
       $0 == branch { found = folder }
       END { print found }')"
     # without the variable `git status` can rewrite the index
-    [ -z "$folder" ] || [ -z "$(GIT_OPTIONAL_LOCKS=0 git -C "$folder" status --porcelain)" ] || uncommitted="$folder"
+    [ -z "$folder" ] || [ -z "$(GIT_OPTIONAL_LOCKS=0 git -C "$folder" status --porcelain -unormal)" ] || uncommitted="$folder"
   fi
 fi
 
-skip() { echo "skip $name: $1"; exit 3; }
 if [ -z "$number" ]; then
   [ "$name" != "$base_name" ] || skip 'it is the default branch'
+  [ -n "$head" ] || [ -z "$merged_prs" ] || skip "merged as PR #${merged_prs%% *}"
   [ -n "$head" ] || skip 'no such branch, neither local nor on GitHub'
 fi
 base="$(in_checks rev-parse "origin/$base_name")"
@@ -96,8 +110,16 @@ if [ -z "$number" ]; then
     in_checks fetch -q origin "refs/pull/$pr/head"
     ! in_checks merge-base --is-ancestor "$head" FETCH_HEAD || skip "merged as PR #$pr"
   done
+  ! in_checks diff --quiet "$merge_base" "$head" || skip "it changes nothing that $base_name lacks"
   [ -z "$on_github" ] || in_checks merge-base --is-ancestor "$on_github" "$head" ||
     skip 'the local branch and the one on GitHub each have a commit that the other lacks'
+  # a PR has an author, a branch only its commits. With <repo> the new commits are the run's own
+  if [ $# -lt 3 ]; then
+    me="$(git config user.email || true)"
+    others="$(in_checks log --no-merges --format=%ae "$merge_base..$head" |
+      { grep -vixF -- "${me:-none}" || true; } | sort -u | paste -sd ' ' -)"
+    [ -z "$others" ] || skip "it has commits by others: $others"
+  fi
   in_checks log --reverse --no-merges --format=%B "$merge_base..$head" | python3 -Ic 'import json, sys
 json.dump({"number": None, "headRefName": sys.argv[1], "baseRefName": sys.argv[2], "headRefOid": sys.argv[3],
   "body": sys.stdin.buffer.read().decode(errors="replace")}, sys.stdout)' "$name" "$base_name" "$head" >"$dir/pr.json"

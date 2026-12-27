@@ -196,11 +196,12 @@ case_branch_with_unpushed_commit() {
 case_branch_never_pushed() {
   new_clone && git switch -qc docs/new && echo new >new.txt && save new && git switch -q main && prepare_branch docs/new &&
     has target=docs/new && has "head=$(git rev-parse docs/new)" && has "unpushed=$(git rev-parse docs/new) " && [ -f ../out/review/new.txt ] &&
-    cd .. && ! "$SCRIPTS/prepare.sh" docs/new out2
+    cd .. && ! "$SCRIPTS/prepare.sh" b out2
 }
 
 case_branch_in_worktree() {
-  new_clone && git worktree add -q ../tree b && echo new >../tree/new.txt && prepare_branch b && has "uncommitted=$(cd ../tree && pwd -P)" &&
+  new_clone && git config status.showUntrackedFiles no && git worktree add -q ../tree b && echo new >../tree/new.txt &&
+    prepare_branch b && has "uncommitted=$(cd ../tree && pwd -P)" &&
     has "head=$(git rev-parse origin/b)" && has unpushed= && [ ! -e ../out/review/new.txt ]
 }
 
@@ -208,8 +209,8 @@ case_branch_with_pr() {
   new_clone && git -C ../github update-ref refs/heads/pr b && git -C ../github update-ref refs/pull/7/head b &&
     sed -i.bak 's/"headRefName": "pr"/"headRefName": "b"/' ../pr.json && git switch -q b && echo new >new.txt && save new &&
     echo '[{"number": 8, "state": "OPEN", "isCrossRepository": true}, {"number": 7, "state": "OPEN", "isCrossRepository": false}]' >../prs.json &&
-    prepare_branch b && has 'target=#7' && has "head=$(git rev-parse origin/b)" && has "unpushed=$(git rev-parse b) " && [ ! -e ../out/review/new.txt ] ||
-    return 1
+    prepare_branch b && has 'target=#7' && has "head=$(git rev-parse origin/b)" && has "unpushed=$(git rev-parse b) " && [ ! -e ../out/review/new.txt ] &&
+    rm -rf ../out && prepare_branch '#7' && has 'target=#7' || return 1
   for pr in '"OPEN", "isCrossRepository": true' '"CLOSED", "isCrossRepository": false'; do
     rm -rf ../out && echo "[{\"number\": 7, \"state\": $pr}]" >../prs.json && prepare_branch b && has target=b && has "head=$(git rev-parse b)" || return 1
   done
@@ -223,13 +224,41 @@ skips() {
 case_branch_skipped() {
   new_clone && echo x >x.txt && save x && skips main 'it is the default branch' && skips none 'no such branch, neither local nor on GitHub' &&
     git branch -q same origin/main && skips same 'it has no commit that main lacks' &&
+    git worktree add -q ../same same && echo y >../same/y && skips same "it has no commit that main lacks; uncommitted changes in $(cd ../same && pwd -P)" &&
+    git switch -qc empty origin/main && echo z >z && save z && git rm -q z && save gone && skips empty 'it changes nothing that main lacks' &&
     git switch -q b && git commit -q --amend -m other && skips b 'the local branch and the one on GitHub each have a commit that the other lacks'
 }
 
 case_branch_merged() {
   new_clone && git switch -q b && git -C ../github update-ref refs/pull/7/head b && git -C ../github branch -qD b &&
     echo '[{"number": 7, "state": "MERGED", "isCrossRepository": false}]' >../prs.json && skips b 'merged as PR #7' &&
-    echo new >new.txt && save new && rm -rf ../out && prepare_branch b && has target=b && has "head=$(git rev-parse b)"
+    echo new >new.txt && save new && rm -rf ../out && prepare_branch b && has target=b && has "head=$(git rev-parse b)" &&
+    git switch -q main && git branch -qD b && skips b 'merged as PR #7'
+}
+
+case_branch_of_someone_else() {
+  new_clone && git switch -qc theirs && echo x >x.txt && git add x.txt && git -c user.email=them@example.invalid commit -qm x &&
+    git switch -q main && skips theirs 'it has commits by others: them@example.invalid'
+}
+
+case_branch_commit_pushed_elsewhere() {
+  new_clone && git switch -q b && echo new >new.txt && save new && git push -q origin b:c && git switch -q main && prepare_branch b &&
+    has "head=$(git rev-parse b)" && has "unpushed=$(git rev-parse b) " && git branch -q copy origin/c && rm -rf ../out &&
+    prepare_branch copy && has "head=$(git rev-parse b)" && has "unpushed=$(git rev-parse b) $(git rev-parse origin/b) "
+}
+
+case_branch_pushed_under_another_name() {
+  new_clone && git switch -q b && git branch -m renamed && git -C ../github update-ref refs/pull/7/head b &&
+    printf '#!/bin/sh\n[ "$6" != b ] && echo "[]" || cat "%s"\n' "$PWD/../prs.json" >../bin/gh &&
+    echo '[{"number": 7, "state": "OPEN", "isCrossRepository": false}]' >../prs.json &&
+    skips renamed 'it tracks origin/b, which has PR #7, so run /merge-check 7' &&
+    sed -i.bak 's/OPEN/MERGED/' ../prs.json && skips renamed 'merged as PR #7'
+}
+
+case_branch_body_without_merges() {
+  new_clone && git switch -qc new && echo new >new.txt && save 'why new' && git -C ../github commit -q --allow-empty -m later &&
+    git fetch -q && git merge -q --no-edit origin/main && prepare_branch new &&
+    [ "$(python3 -Ic 'import json; print(json.load(open("../out/pr.json"))["body"].strip())')" = 'why new' ]
 }
 
 case_branch_fix_not_pushed() {
