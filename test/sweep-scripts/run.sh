@@ -371,7 +371,8 @@ report_repo() {
 
 # Writes $2 as the only item file of the sweep $1 and expects report to refuse it with $3.
 refused_item() {
-  local file="${REPO}/$(sweep_logs "$1")/$1/items/one.json"
+  local file
+  file="${REPO}/$(sweep_logs "$1")/$1/items/one.json"
   mkdir -p "$(dirname "$file")" || die "cannot create the items folder"
   printf '%s\n' "$2" >"$file"
   report "$1"
@@ -1189,7 +1190,10 @@ case_records_wait() {
   records wait delta "one more line"
   assert_exit 0
   assert_eq "the file that held the list before the write" "$before" "$(cat "${CASE_ROOT}/waiting-before")"
-  [ -z "$(ls "$LISTS" | grep -v -e '^waiting\.md$')" ] || fail "a write left more than the list: $(ls "$LISTS")"
+  case "$(ls "$LISTS")" in
+    '' | waiting.md) ;;
+    *) fail "a write left more than the list: $(ls "$LISTS")" ;;
+  esac
 
   # a list that is a link stays one, and the file it points to gets the line
   mv "${LISTS}/waiting.md" "${CASE_ROOT}/elsewhere.md" \

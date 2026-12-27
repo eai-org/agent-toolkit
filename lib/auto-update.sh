@@ -110,6 +110,7 @@ descendants() {
 
 # git may put a shell between itself and ssh or a credential helper
 stop_tree() {
+  # shellcheck disable=SC2046
   kill $(descendants "$1") "$1" 2>/dev/null
 }
 
@@ -184,13 +185,13 @@ stderr_detail() {
 # recreate the whole tree in a place they cleared out.
 prune_invocations() {
   local tmp="${STATE}/invocations.$$" changed=0 line
-  local script agents_dir flag target rec_head copies
+  local script agents_dir flag target rec_head
 
   [ -f "$INV" ] || return 0
   : >"$tmp" 2>/dev/null || return 0
   while IFS= read -r line || [ -n "$line" ]; do
     [ -n "$line" ] || continue
-    IFS=$'\t' read -r script agents_dir flag target rec_head copies <<<"$line"
+    IFS=$'\t' read -r script agents_dir flag target rec_head _ <<<"$line"
     if [ ! -d "$target" ] || [ ! -d "$agents_dir" ]; then
       changed=1
       continue
@@ -389,7 +390,7 @@ main() {
 
   local -a lines=()
   local -a replayed=()
-  local line script agents_dir flag target rec_head copies cmd
+  local line script agents_dir flag target rec_head cmd
   if [ -f "$INV" ]; then
     while IFS= read -r line || [ -n "$line" ]; do
       [ -n "$line" ] && lines+=("$line")
@@ -401,7 +402,7 @@ main() {
   # The list is a snapshot: each installer we run rewrites this file to stamp
   # its own line.
   for line in ${lines[@]+"${lines[@]}"}; do
-    IFS=$'\t' read -r script agents_dir flag target rec_head copies <<<"$line"
+    IFS=$'\t' read -r script agents_dir flag target rec_head _ <<<"$line"
     [ -n "$script" ] || continue
     [ "$rec_head" = "$head_now" ] && continue
     case "${CLONE}${agents_dir}${target}" in
@@ -420,7 +421,7 @@ main() {
   done
 
   for line in ${replayed[@]+"${replayed[@]}"}; do
-    IFS=$'\t' read -r script agents_dir flag target rec_head copies <<<"$line"
+    IFS=$'\t' read -r script agents_dir flag target rec_head _ <<<"$line"
     [ "$(copies_flag "$script" "$target")" = "1" ] || continue
     case "${CLONE}${agents_dir}${target}" in
       *\'*) cmd="${script} for ${target} with --force; its path has an apostrophe, so the command cannot be safely quoted here" ;;

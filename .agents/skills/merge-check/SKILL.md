@@ -4,7 +4,7 @@ description: Tell whether the owner's own pull request or branch in this repo ca
 argument-hint: "[PR number or branch ...] [autoaccept]"
 license: MIT
 metadata:
-  version: "0.6"
+  version: "0.7"
   internal: true
 ---
 

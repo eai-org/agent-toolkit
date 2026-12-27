@@ -14,6 +14,7 @@ unset CDPATH
 
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.agents/skills/merge-check/scripts" && pwd -P)"
 # a git hook passes these on, and they would point the cases at the real repo
+# shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)
 RUNS="$(mktemp -d "${TMPDIR:-/tmp}/merge-check.XXXXXX")" || exit 1
 RUNS="$(cd "$RUNS" && pwd -P)"
@@ -278,6 +279,7 @@ case_missing_findings_of_branch() {
 }
 
 fail=0
+# shellcheck disable=SC2068
 for c in ${@:-$(declare -F | sed -n 's/^declare -f case_//p')}; do
   mkdir "$RUNS/$c"
   if (cd "$RUNS/$c" && "case_$c") >"$RUNS/$c.log" 2>&1; then
