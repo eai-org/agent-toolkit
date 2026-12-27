@@ -222,13 +222,13 @@ Six parts (Verified codebase facts, Overrides, and Open questions may be empty �
    the planner builds on them instead of rediscovering: where the relevant code lives, data
    shapes, existing analogues, integration points. Byproduct only — never explore beyond what
    refinement itself needs — and only facts a fresh session would need a search to rediscover.
-   Anchor to repo-root paths and identifiers; line numbers are hints — they drift. *What is true
-   today*, never *how to change it*. When non-empty, open with one line pinning, per repo, the ref
-   and commit read (short hash, noting any uncommitted changes read, or a failed fetch) and absolute
+   Anchor to paths and identifiers; line numbers are hints — they drift. *What is true today*,
+   never *how to change it*. When non-empty, open with one line pinning, per repo, the ref and
+   commit read (short hash, noting any uncommitted changes read, or a failed fetch) and absolute
    date, warning that the code may have changed since and specifics need re-verifying, and that a
    checkout lacking that commit is behind these facts and needs updating first, unless the ref was
    merged or rewritten since. A re-run re-checks the facts it keeps before moving their pin
-   (`git diff <old>..<new> -- :/<cited path> …`).
+   (`git diff <old>..<new> -- <cited paths>`, run from the folder they are relative to).
 3. **Requirements** — deduplicated functional + technical list. Tag each item with its source in
    the input: a ticket field (`(Description)`, `(AC)`, `(Comment)`), the user's idea statement
    (`(Idea)`), a grilling answer (`(Grilling)`), a review comment by its opening words and
