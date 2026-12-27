@@ -3,7 +3,7 @@ name: refine-ticket
 description: Refine a development ticket — or brainstorm a raw idea — into a validated, self-contained REQUIREMENTS document — the "what", verified against the codebase. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.31"
+  version: "1.32"
 ---
 
 # Refine ticket
@@ -29,10 +29,11 @@ the ticket from its tracker and refine with no local ticket file.
 
 A local `<base>.TICKET.md` or `<base>.REQUIREMENTS.md` as input: the ticket may have been fetched
 again since, beside its file or in a sibling `<base>-vN/` directory. So first search the whole
-planning directory, never only the file's own, for `**/<base>*.TICKET.md` (`<base>` without any
-`-vN`; one with no `.TICKET.md` under the shorter name, bare or with another `-vN`, is the slug's
-own and stays), keeping only `<base>.TICKET.md` and `<base>-vN.TICKET.md`: the highest `-vN` is the
-ticket file, and replaces an older one given as input — say so.
+planning directory, hidden and git-ignored files included, never only the file's own, for
+`**/<base>*.TICKET.md` (`<base>` without any `-vN`; one with no `.TICKET.md` under the shorter
+name, bare or with another `-vN`, is the slug's own and stays), keeping only `<base>.TICKET.md` and
+`<base>-vN.TICKET.md`: the highest `-vN` is the ticket file, and replaces an older one given as
+input — say so.
 
 An existing `.REQUIREMENTS.md` (a re-run, e.g. once a blocking answer is in): read it and that
 ticket file first — none for a tracker ticket → re-read it there, asking for its URL or id when the
@@ -48,9 +49,9 @@ the code here is for *validating* requirements, not for designing the solution.
 The actual code is the base the work starts from, per repo: a branch named by the user, the
 project's docs or the ticket, or one holding unmerged work the ticket depends on (in doubt, ask
 first), else the default branch (of the `upstream` remote when one exists, else `origin`). Fetch
-it and read at that ref (`git show <ref>:<path>`, `git grep <pattern> <ref>`) wherever the working
-tree differs from it; no remote, or a failed fetch → the ref as it stands locally. Local-only work
-the ticket depends on (unpushed, uncommitted) is read as it stands.
+it and read at that ref (`git show <ref>:<path>`, `git grep --full-name <pattern> <ref> -- :/`)
+wherever the working tree differs from it; no remote, or a failed fetch → the ref as it stands
+locally. Local-only work the ticket depends on (unpushed, uncommitted) is read as it stands.
 
 ## Golden rule: never guess — ask
 
@@ -108,14 +109,15 @@ or reachable → nothing more to check.
 
 ## A prior ticket review is leads, never facts
 
-Unless one was passed in, look for a `.TICKET-REVIEW.md` next to the ticket or in its set
-directory, preferring the one whose base matches the ticket file's `-vN` base — an earlier
-session's triage; say which one you use, or that none exists. Challenge and re-verify everything
-in it before relying on it (its citations make that cheap). Its shipped questions are blocking
-items: grill first whether the owner answered. The defaults it assumed for dropped cheap details
-are decisions to close here — grilled or recorded as Open questions, never adopted silently.
-Handoffs are out-of-scope dependencies; verdict and walkthrough are context only. The ticket file
-and the code always win; a review older than the ticket file has likely been overtaken — say so.
+Unless one was passed in, look for a `.TICKET-REVIEW.md` next to the ticket or an earlier fetch of
+it, or in its set directory, preferring the one whose base matches the ticket file's `-vN` base —
+an earlier session's triage; say which one you use, or that none exists. Challenge and re-verify
+everything in it before relying on it (its citations make that cheap). Its shipped questions are
+blocking items: grill first whether the owner answered. The defaults it assumed for dropped cheap
+details are decisions to close here — grilled or recorded as Open questions, never adopted
+silently. Handoffs are out-of-scope dependencies; verdict and walkthrough are context only. The
+ticket file and the code always win; a review older than the ticket file has likely been
+overtaken — say so.
 
 ## Existing requirements
 
