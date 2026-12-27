@@ -17,10 +17,11 @@ either exists.
 The input is any partial reference — ticket id, slug, a planning artifact's path — or nothing,
 meaning the session's task; in a fresh session, infer it from branch name and recent commits.
 Resolve it to the task's **planning home**: its `<id>-<slug>/` directory (no ticket → no id) in
-the project's planning directory, or its flat `<id>-<slug>.*` files in a shared family directory.
-Every search of the planning directory includes hidden and git-ignored files. One clear match →
-proceed, stating the home and artifacts found. Inferred, or several candidates (`-vN`, …) →
-confirm first. An explicit reference matching nothing local → stop and ask; never guess.
+the project's planning directory (even if hidden or git-ignored), or its flat `<id>-<slug>.*` files
+in a shared family directory. Every search of the planning directory includes hidden and
+git-ignored files. One clear match → proceed, stating the home and artifacts found. Inferred, or
+several candidates (`-vN`, …) → confirm first. An explicit reference matching nothing local → stop
+and ask; never guess.
 
 ## Gather
 
