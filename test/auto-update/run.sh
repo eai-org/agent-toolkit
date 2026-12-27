@@ -134,6 +134,20 @@ assert_entry_missing() {
   if [ -e "$1" ] || [ -L "$1" ]; then fail "expected no entry at $1"; fi
 }
 
+# kill -0 succeeds on an unreaped zombie too, so give it a moment
+assert_stopped() {
+  [ -n "$1" ] || { fail "the ssh shim never recorded a pid"; return 0; }
+  local tries=0
+  while kill -0 "$1" 2>/dev/null && [ "$tries" -lt 20 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  if kill -0 "$1" 2>/dev/null; then
+    fail "the stalled transport survived $2: $(ps -o stat=,ppid=,comm= -p "$1" 2>/dev/null)"
+    kill -9 "$1" 2>/dev/null
+  fi
+}
+
 # A hook that dies on line 1 satisfies any assertion about what is absent. The
 # stamp is the cheapest proof a run got past the throttle.
 assert_ran() {
@@ -315,6 +329,11 @@ write_shim() {
   rm -f "$path"
   printf '%s\n' "$2" >"$path"
   chmod +x "$path"
+}
+
+# The sleep sits below git's own child, like a real ssh under a sh that stays around.
+stalled_ssh() {
+  write_shim ssh "$(printf '#!/bin/sh\nsleep 30 &\necho $! > %s\nwait' "${CASE_ROOT}/ssh.pid")"
 }
 
 # A shim that always fails, for staging a missing or broken tool.
@@ -666,7 +685,7 @@ case_offline_url_redacted() {
 case_fetch_hang() {
   detect_claude
   install_skills
-  write_shim ssh $'#!/bin/sh\nsleep 30'
+  stalled_ssh
   git -C "$CLONE" remote set-url origin ssh://localhost/nope.git
   make_due
   local started ended out
@@ -678,6 +697,7 @@ case_fetch_hang() {
     fail "fetch watchdog: took $((ended - started))s"
   fi
   [ -f "${STATE}/offline-since" ] || fail "a hung fetch should count as offline"
+  assert_stopped "$(cat "${CASE_ROOT}/ssh.pid" 2>/dev/null)" "the timeout"
 }
 
 case_ssh_guard() {
@@ -1919,10 +1939,10 @@ case_term_releases_the_lock() {
 case_term_ends_the_fetch() {
   detect_claude
   install_skills
-  write_shim ssh "$(printf '#!/bin/sh\necho $$ > %s\nexec sleep 30' "${CASE_ROOT}/ssh.pid")"
+  stalled_ssh
   git -C "$CLONE" remote set-url origin ssh://localhost/nope.git
   make_due
-  local pid child rc tries=0
+  local pid child rc
   bash "${CLONE}/lib/auto-update.sh" --json >/dev/null &
   pid=$!
   sleep 2
@@ -1932,20 +1952,7 @@ case_term_ends_the_fetch() {
   rc=$?
   assert_eq "exit status after TERM" "0" "$rc"
   [ -d "${STATE}/lock" ] && fail "the lock should be released on TERM"
-  if [ -z "$child" ]; then
-    fail "the ssh shim never recorded a pid"
-    return 0
-  fi
-  # kill -0 succeeds on an unreaped zombie too, so give it a moment
-  while kill -0 "$child" 2>/dev/null && [ "$tries" -lt 20 ]; do
-    sleep 0.1
-    tries=$((tries + 1))
-  done
-  if kill -0 "$child" 2>/dev/null; then
-    fail "the stalled transport survived the TERM: $(ps -o stat=,ppid=,comm= -p "$child" 2>/dev/null)"
-    kill -9 "$child" 2>/dev/null
-  fi
-  return 0
+  assert_stopped "$child" "the TERM"
 }
 
 case_plain_output_mode() {

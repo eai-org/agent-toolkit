@@ -98,6 +98,21 @@ report_and_exit() {
   finish_silent
 }
 
+# pids under $1. All are listed before any kill, since pgrep -P loses the
+# children of a dead parent.
+descendants() {
+  local pid
+  for pid in $(pgrep -P "$1" 2>/dev/null); do
+    descendants "$pid"
+    printf '%s ' "$pid"
+  done
+}
+
+# git may put a shell between itself and ssh or a credential helper
+stop_tree() {
+  kill $(descendants "$1") "$1" 2>/dev/null
+}
+
 # Bounded run: no timeout(1) to lean on, and a fetch that hangs would burn the
 # whole hook budget. stdout to the log, stderr kept apart so we can quote it.
 # Polled in tenths: a whole second per poll would cost more than the fetch
@@ -111,10 +126,7 @@ watchdog() {
   CHILD="$pid"
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$ticks" -ge "$((secs * 10))" ]; then
-      # git leaves its transport (ssh, a credential helper) as a direct
-      # child; killing git alone orphans it instead of ending the hang.
-      pkill -P "$pid" 2>/dev/null
-      kill "$pid" 2>/dev/null
+      stop_tree "$pid"
       wait "$pid" 2>/dev/null
       CHILD=""
       return 124
@@ -219,8 +231,7 @@ release_lock() {
 # credential-helper children keep running after this shell exits.
 kill_child() {
   [ -n "$CHILD" ] || return 0
-  pkill -P "$CHILD" 2>/dev/null
-  kill "$CHILD" 2>/dev/null
+  stop_tree "$CHILD"
   wait "$CHILD" 2>/dev/null
   CHILD=""
 }
