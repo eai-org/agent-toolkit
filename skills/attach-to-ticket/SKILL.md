@@ -3,7 +3,7 @@ name: attach-to-ticket
 description: Attach pasted images, files or URLs to a fetched ticket, saved beside its ticket file and referenced from it, or fill an attachment the fetch could not download. Local only — never queries or edits the tracker.
 license: MIT
 metadata:
-  version: "0.7"
+  version: "0.8"
 ---
 
 # Attach to ticket
@@ -24,8 +24,8 @@ documents beyond the entries below and the REQUIREMENTS line of step 6.
    discussed) → proceed. Otherwise guess (branch name, latest planning directory) and confirm
    before writing; nothing to guess from → ask. No `<id>-*` directory, ticket file or REQUIREMENTS
    file under the project's planning directory (the one its governing docs name or already in use,
-   default `.agents/plans/`) → stop and say the ticket must be fetched first (fetch-ticket when
-   available); don't create one.
+   default `.agents/plans/`), hidden and git-ignored files included → stop and say the ticket must
+   be fetched first (fetch-ticket when available); don't create one.
 3. **Pick the document** — unless the user names one: the ticket file, latest `-vN` (file or
    directory) when re-fetched, the `<id>-` one in a shared directory; the REQUIREMENTS file when no
    ticket file exists. Several candidates left → ask.
