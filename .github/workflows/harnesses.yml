@@ -36,6 +36,29 @@ jobs:
             cat "$f"
           done
 
+      - name: fresh-eyes-review harness
+        if: ${{ !cancelled() }}
+        run: bash test/fresh-eyes-review/run.sh
+
+      - name: merge-check harness
+        if: ${{ !cancelled() }}
+        run: bash test/merge-check/run.sh
+
+      - name: sweep-scripts harness
+        if: ${{ !cancelled() }}
+        run: bash test/sweep-scripts/run.sh
+
+      - name: cheap-model-test self-check
+        if: ${{ !cancelled() }}
+        run: python3 -I test/cheap-model-test/run.py selfcheck
+
+      - name: workflow-band tests
+        if: ${{ !cancelled() }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin test .
+          claude plugin validate .
+
       - name: Not run on this job
         if: ${{ !cancelled() }}
         run: |
@@ -197,26 +220,18 @@ jobs:
           print_kinds "skills, Claude layer" "$HOME/.claude/skills"
 
           run_installer install-opinionated-rules.sh
+          expect_links "$HOME/.agents/rules" "${rules[@]}"
+          expect_links "$HOME/.claude/rules" "${rules[@]}"
+          out_lacks "copies instead of linking"
           print_kinds "rules, agents layer" "$HOME/.agents/rules"
           print_kinds "rules, Claude layer" "$HOME/.claude/rules"
-          rule_copies=""
-          for name in "${rules[@]}"; do
-            if [ ! -L "$HOME/.agents/rules/$name" ] || [ ! -L "$HOME/.claude/rules/$name" ]; then
-              rule_copies=copies
-            fi
-          done
-          if [ -z "$rule_copies" ]; then
-            out_lacks "copies instead of linking"
-          else
-            out_has "Warning: this environment copies instead of linking"
-          fi
 
           run_installer install.sh
           expect_no_changes "skills re-run"
           expect_links "$HOME/.agents/skills" "${skills[@]}"
           expect_links "$HOME/.claude/skills" "${skills[@]}"
           run_installer install-opinionated-rules.sh
-          expect_no_changes "rules re-run" $rule_copies
+          expect_no_changes "rules re-run"
           finish
 
       - name: install.sh --force turns copied skills into links
@@ -319,4 +334,5 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           echo "::notice title=Not run on Windows::test/use-conversational-language/: needs a model judge, which CI does not have"
-          echo "::notice title=Not run on Windows::test/auto-update/run.sh: stops before its first case, since git prints D:/ paths where it expects /d/ ones"
+          echo "::notice title=Not run on Windows::test/auto-update/run.sh: stops before its first case, since its PATH has no git on Git Bash, and git prints D:/ paths where it expects /d/ ones"
+          echo "::notice title=Not run on Windows::test/fresh-eyes-review/, test/merge-check/, test/sweep-scripts/, test/cheap-model-test/ and the workflow-band tests: they run on Linux only and were never tried on Windows"
