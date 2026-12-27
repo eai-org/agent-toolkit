@@ -38,7 +38,7 @@ jobs:
       - name: Tools on PATH
         run: |
           echo "bash $BASH_VERSION"
-          for t in python3 python jq node cygpath uuidgen openssl shellcheck; do
+          for t in python3 jq node shellcheck; do
             printf '%-10s %s\n' "$t" "$(command -v "$t" || echo missing)"
           done
 
@@ -81,11 +81,16 @@ jobs:
             git show "$1:$2/SKILL.md" 2>/dev/null |
               sed -n 's/^ *version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' | head -1 || true
           }
+          raised() {
+            [[ "$2" =~ ^[0-9]+(\.[0-9]+)*$ ]] && [ "$1" != "$2" ] &&
+              [ "$(printf '%s\n' "$1" "$2" | sort -V | tail -1)" = "$2" ]
+          }
           rc=0
           while read -r skill; do
             old="$(version 'HEAD^1' "$skill")"
-            if [ -n "$old" ] && [ "$old" = "$(version HEAD "$skill")" ]; then
-              echo "::error file=$skill/SKILL.md::$skill changed, but its version is still $old"
+            new="$(version HEAD "$skill")"
+            if [ -n "$old" ] && [ -f "$skill/SKILL.md" ] && ! raised "$old" "$new"; then
+              echo "::error file=$skill/SKILL.md::$skill changed without a higher version: was $old, now ${new:-none}"
               rc=1
             fi
           done < <(git diff --name-only 'HEAD^1' HEAD -- skills .agents/skills |
@@ -156,7 +161,7 @@ jobs:
       - name: Tools on PATH
         run: |
           echo "bash $BASH_VERSION"
-          for t in python3 python jq node cygpath uuidgen openssl pwsh; do
+          for t in python3 jq node cygpath pwsh; do
             printf '%-10s %s\n' "$t" "$(command -v "$t" || echo missing)"
           done
 
