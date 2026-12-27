@@ -8,8 +8,8 @@
 #   commits    the values below, one `name=value` per line
 # Prints `commits`: target (`#<number>`, or the branch when it has no open PR), base branch, base, head,
 # merge_base, merged (empty on a conflict), conflict (files), unpushed (commits of the local branch that
-# no branch on GitHub has, without a PR those that neither its own one there nor the base has),
-# uncommitted (the folder with uncommitted changes of a branch without a PR).
+# are not in its head on GitHub, its base or the default branch), uncommitted (the folder with
+# uncommitted changes of a branch without a PR).
 #
 # Usage, in the user's repo: prepare.sh <PR number or branch> <new-folder> [<repo>]
 #   With <repo>: the commit checked out there, not pushed yet, in place of the head.
@@ -47,7 +47,10 @@ else
   if [ -z "$number" ] && [ "${other:-$name}" != "$name" ]; then
     look_up "$other"
     open="$(prs OPEN)"
-    [ -z "$open" ] || skip "it tracks origin/$other, which has PR #${open%% *}, so run /merge-check ${open%% *}"
+    open="${open%% *}"
+    # git cannot tell a branch pushed under that name from one stacked on it
+    [ -z "$open" ] ||
+      skip "it tracks origin/$other, which has PR #$open. To check that PR, push there and run /merge-check $open. A follow-up of its own is checked after git branch --unset-upstream $name"
     merged_prs="${merged_prs:+$merged_prs }$(prs MERGED)"
   fi
 fi
@@ -82,10 +85,9 @@ if [ $# -ge 3 ]; then
   in_checks fetch -q "$(cd "$3" && pwd -P)" HEAD
 elif git show-ref -q --verify "refs/heads/$name"; then
   in_checks fetch -q "$user_repo" "+refs/heads/$name:refs/local/head"
-  unpushed="$(in_checks rev-list refs/local/head --not --remotes=origin | tr '\n' ' ')"
+  # not --remotes, since a commit that another branch on GitHub has is still not in the head
+  unpushed="$(in_checks rev-list refs/local/head --not ${head:+"$head"} "origin/$base_name" origin/HEAD | tr '\n' ' ')"
   if [ -z "$number" ]; then
-    # a commit that only another branch on GitHub has is not on this one
-    unpushed="$(in_checks rev-list refs/local/head --not ${on_github:+"$on_github"} "origin/$base_name" | tr '\n' ' ')"
     [ -n "$on_github" ] && [ -z "$unpushed" ] || head="$(in_checks rev-parse refs/local/head)"
     folder="$(git worktree list --porcelain | awk -v branch="branch refs/heads/$name" '
       sub(/^worktree /, "") { folder = $0 }
@@ -110,15 +112,15 @@ if [ -z "$number" ]; then
     in_checks fetch -q origin "refs/pull/$pr/head"
     ! in_checks merge-base --is-ancestor "$head" FETCH_HEAD || skip "merged as PR #$pr"
   done
-  ! in_checks diff --quiet "$merge_base" "$head" || skip "it changes nothing that $base_name lacks"
   [ -z "$on_github" ] || in_checks merge-base --is-ancestor "$on_github" "$head" ||
     skip 'the local branch and the one on GitHub each have a commit that the other lacks'
+  ! in_checks diff --quiet "$merge_base" "$head" || skip "it changes nothing that $base_name lacks"
   # a PR has an author, a branch only its commits. With <repo> the new commits are the run's own
   if [ $# -lt 3 ]; then
     me="$(git config user.email || true)"
     others="$(in_checks log --no-merges --format=%ae "$merge_base..$head" |
       { grep -vixF -- "${me:-none}" || true; } | sort -u | paste -sd ' ' -)"
-    [ -z "$others" ] || skip "it has commits by others: $others"
+    [ -z "$others" ] || skip "it has commits by others: $others. If they are yours, open a PR and check that"
   fi
   in_checks log --reverse --no-merges --format=%B "$merge_base..$head" | python3 -Ic 'import json, sys
 json.dump({"number": None, "headRefName": sys.argv[1], "baseRefName": sys.argv[2], "headRefOid": sys.argv[3],

@@ -210,7 +210,8 @@ case_branch_with_pr() {
     sed -i.bak 's/"headRefName": "pr"/"headRefName": "b"/' ../pr.json && git switch -q b && echo new >new.txt && save new &&
     echo '[{"number": 8, "state": "OPEN", "isCrossRepository": true}, {"number": 7, "state": "OPEN", "isCrossRepository": false}]' >../prs.json &&
     prepare_branch b && has 'target=#7' && has "head=$(git rev-parse origin/b)" && has "unpushed=$(git rev-parse b) " && [ ! -e ../out/review/new.txt ] &&
-    rm -rf ../out && prepare_branch '#7' && has 'target=#7' || return 1
+    git push -q origin b:elsewhere && rm -rf ../out && prepare_branch b && has "unpushed=$(git rev-parse b) " &&
+    rm -rf ../out && echo '[]' >../prs.json && prepare_branch '#7' && has 'target=#7' || return 1
   for pr in '"OPEN", "isCrossRepository": true' '"CLOSED", "isCrossRepository": false'; do
     rm -rf ../out && echo "[{\"number\": 7, \"state\": $pr}]" >../prs.json && prepare_branch b && has target=b && has "head=$(git rev-parse b)" || return 1
   done
@@ -238,7 +239,7 @@ case_branch_merged() {
 
 case_branch_of_someone_else() {
   new_clone && git switch -qc theirs && echo x >x.txt && git add x.txt && git -c user.email=them@example.invalid commit -qm x &&
-    git switch -q main && skips theirs 'it has commits by others: them@example.invalid'
+    git switch -q main && skips theirs 'it has commits by others: them@example.invalid. If they are yours, open a PR and check that'
 }
 
 case_branch_commit_pushed_elsewhere() {
@@ -251,8 +252,9 @@ case_branch_pushed_under_another_name() {
   new_clone && git switch -q b && git branch -m renamed && git -C ../github update-ref refs/pull/7/head b &&
     printf '#!/bin/sh\n[ "$6" != b ] && echo "[]" || cat "%s"\n' "$PWD/../prs.json" >../bin/gh &&
     echo '[{"number": 7, "state": "OPEN", "isCrossRepository": false}]' >../prs.json &&
-    skips renamed 'it tracks origin/b, which has PR #7, so run /merge-check 7' &&
-    sed -i.bak 's/OPEN/MERGED/' ../prs.json && skips renamed 'merged as PR #7'
+    skips renamed 'it tracks origin/b, which has PR #7. To check that PR, push there and run /merge-check 7. A follow-up of its own is checked after git branch --unset-upstream renamed' &&
+    git branch -q --unset-upstream renamed && rm -rf ../out && prepare_branch renamed && has target=renamed &&
+    git branch -q --set-upstream-to=origin/b renamed && sed -i.bak 's/OPEN/MERGED/' ../prs.json && skips renamed 'merged as PR #7'
 }
 
 case_branch_body_without_merges() {

@@ -213,7 +213,7 @@ forward and resolving threads of review bots, nothing else. For the problems mar
    `unpushed` commits, clone the default branch instead, and run in the clone
    `git fetch <user's repo> <headRefName>` and `git switch -C <headRefName> FETCH_HEAD`. Its tip is
    not the checked head → stop. The push publishes every `unpushed` commit of a branch, so read
-   each diff: a secret or private file in one, also when a later one removes it → stop. When a
+   each commit: a secret or private file in one, also when a later one removes it → stop. When a
    problem shows only with the newer base branch, merge that first.
 2. Fix each one with the smallest change that solves it, there and wherever the PR repeats it,
    rather by changing or deleting text than by adding some. A fix that costs more than the problem →
