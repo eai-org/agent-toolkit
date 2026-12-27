@@ -18,6 +18,14 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      # first: the harness runs leave copies of the tests behind, too many for plugin test
+      - name: workflow-band tests
+        if: ${{ !cancelled() }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin test .
+          claude plugin validate .
+
       - name: auto-update harness
         if: ${{ !cancelled() }}
         run: bash test/auto-update/run.sh
@@ -51,13 +59,6 @@ jobs:
       - name: cheap-model-test self-check
         if: ${{ !cancelled() }}
         run: python3 -I test/cheap-model-test/run.py selfcheck
-
-      - name: workflow-band tests
-        if: ${{ !cancelled() }}
-        run: |
-          npm install -g @anthropic-ai/claude-code
-          claude plugin test .
-          claude plugin validate .
 
       - name: Not run on this job
         if: ${{ !cancelled() }}
