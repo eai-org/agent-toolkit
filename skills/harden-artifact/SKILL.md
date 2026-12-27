@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.9"
+  version: "0.10"
 ---
 
 # Harden artifact
@@ -20,6 +20,8 @@ A session that wrote the artifact cannot judge findings on it: say so and propos
 before continuing.
 
 ## Resolve the sources
+
+Every lookup of a planning document below includes hidden and git-ignored files.
 
 - **Artifact** — the file the invocation names; ambiguous or neither kind → ask. A plan — the
   artifact or one of the same base — with a ticked task is already being built, past where
@@ -100,9 +102,9 @@ dropped, kept for the summary with why. Each survivor is:
   changes what gets built beyond what the ticket states (most Future fit findings). A deviation
   with no written reason is suspected too — it may be a decision nobody recorded — unless the
   artifact contradicts itself on it (a requirement its acceptance criteria miss, a plan missing
-  what its upstream requires) or the code proves its text wrong. Always suspected: a finding resting
-  on code in a checkout on another task's branch, or in one whose history lacks the commit the
-  artifact or its upstream pins, unless that commit holds the same code; the ask names that state.
+  what its upstream requires) or the code proves its text wrong. Always suspected, unless the commit
+  the artifact or its upstream pins holds the same code: a finding resting on code in a checkout on
+  another task's branch, or in one whose history lacks that commit; the ask names that state.
 
 Done when every finding is dropped, proven or suspected.
 
