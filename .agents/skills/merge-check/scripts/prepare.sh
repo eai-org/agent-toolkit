@@ -1,30 +1,52 @@
 #!/usr/bin/env bash
 #
-# Puts a pull request of this repo into a new folder, ready to check and to review:
-#   pr.json    title, body, author, state, draft, branches and head of the PR
-#   checks/    the PR merged with the newest base branch, or its head when they conflict
-#   review/    the head of the PR
-#   commits    the commits below, one `name=value` per line
-# Prints `commits`: base branch, base, head, merge_base, merged (empty on a conflict), conflict (files).
+# Puts a pull request or a branch of this repo into a new folder, ready to check and to review:
+#   pr.json    title, body, author, state, draft, branches and head of the PR; for a branch without an
+#              open PR `number` is null and `body` has the messages of its commits
+#   checks/    the PR or branch merged with the newest base branch, or its head when they conflict
+#   review/    the head of the PR or branch
+#   commits    the values below, one `name=value` per line
+# Prints `commits`: target (`#<number>`, or the branch when it has no open PR), base branch, base, head,
+# merge_base, merged (empty on a conflict), conflict (files), unpushed (commits of the local branch that
+# no branch on GitHub has), uncommitted (the folder with uncommitted changes of a branch without a PR).
 #
-# Usage: prepare.sh <PR number> <new-folder> [<repo>]
-#   With <repo>: the commit checked out there, not pushed yet, in place of the head of the PR.
+# Usage, in the user's repo: prepare.sh <PR number or branch> <new-folder> [<repo>]
+#   With <repo>: the commit checked out there, not pushed yet, in place of the head.
+# Exit 3 after `skip <branch>: <reason>`, when there is nothing to check on a branch or no way to push to it.
 
 set -euo pipefail
 # a git hook, or an alias in a linked worktree, sets GIT_DIR, which wins over `git -C`
 unset $(git rev-parse --local-env-vars)
 unset CDPATH
 
-[ $# -ge 2 ] || { echo "usage: prepare.sh <PR number> <new-folder> [<repo>]" >&2; exit 2; }
+[ $# -ge 2 ] || { echo "usage: prepare.sh <PR number or branch> <new-folder> [<repo>]" >&2; exit 2; }
 url=https://github.com/eai-org/agent-toolkit.git
+# has to fail outside a repo, or local commits would be missed silently
+[ $# -ge 3 ] || user_repo="$(git rev-parse --path-format=absolute --git-common-dir)"
 mkdir -p "$2"
 dir="$(cd "$2" && pwd -P)"
 
-gh pr view "$1" --repo eai-org/agent-toolkit \
-  --json number,title,body,url,author,state,isDraft,baseRefName,headRefName,headRefOid >"$dir/pr.json"
-field() { python3 -Ic 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$dir/pr.json" "$1"; }
-head="$(field headRefOid)"
-base_name="$(field baseRefName)"
+name="$1" number='' merged_prs=''
+if [[ "$1" =~ ^[0-9]+$ ]]; then
+  number="$1"
+else
+  gh pr list --repo eai-org/agent-toolkit --head "$name" --state all \
+    --json number,state,isCrossRepository >"$dir/prs.json"
+  # a fork can have a branch with the same name
+  prs() { python3 -Ic 'import json, sys; print(*[pr["number"] for pr in json.load(open(sys.argv[1]))
+    if pr["state"] == sys.argv[2] and not pr["isCrossRepository"]])' "$dir/prs.json" "$1"; }
+  number="$(prs OPEN)"
+  number="${number%% *}"
+  merged_prs="$(prs MERGED)"
+fi
+if [ -n "$number" ]; then
+  gh pr view "$number" --repo eai-org/agent-toolkit \
+    --json number,title,body,url,author,state,isDraft,baseRefName,headRefName,headRefOid >"$dir/pr.json"
+  field() { python3 -Ic 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$dir/pr.json" "$1"; }
+  head="$(field headRefOid)"
+  base_name="$(field baseRefName)"
+  name="$(field headRefName)"
+fi
 
 git clone -q "$url" "$dir/checks"
 in_checks() { git -C "$dir/checks" "$@"; }
@@ -33,13 +55,53 @@ in_checks remote set-url --push origin no-push
 for setting in core.hooksPath=/dev/null commit.gpgsign=false tag.gpgsign=false; do
   in_checks config "${setting%%=*}" "${setting#*=}"
 done
-in_checks fetch -q origin "+refs/pull/$1/head:refs/pr/head"
+if [ -n "$number" ]; then
+  in_checks fetch -q origin "+refs/pull/$number/head:refs/pr/head"
+else
+  base_name="$(in_checks symbolic-ref --short refs/remotes/origin/HEAD)"
+  base_name="${base_name#origin/}"
+  on_github="$(in_checks rev-parse -q --verify "refs/remotes/origin/$name")" || on_github=''
+  head="$on_github"
+fi
+
+unpushed='' uncommitted=''
 if [ $# -ge 3 ]; then
   head="$(git -C "$3" rev-parse HEAD)"
   in_checks fetch -q "$(cd "$3" && pwd -P)" HEAD
+elif git show-ref -q --verify "refs/heads/$name"; then
+  in_checks fetch -q "$user_repo" "+refs/heads/$name:refs/local/head"
+  unpushed="$(in_checks rev-list refs/local/head --not --remotes=origin | tr '\n' ' ')"
+  if [ -z "$number" ]; then
+    [ -n "$on_github" ] && [ -z "$unpushed" ] || head="$(in_checks rev-parse refs/local/head)"
+    folder="$(git worktree list --porcelain | awk -v branch="branch refs/heads/$name" '
+      sub(/^worktree /, "") { folder = $0 }
+      $0 == branch { found = folder }
+      END { print found }')"
+    # without the variable `git status` can rewrite the index
+    [ -z "$folder" ] || [ -z "$(GIT_OPTIONAL_LOCKS=0 git -C "$folder" status --porcelain)" ] || uncommitted="$folder"
+  fi
+fi
+
+skip() { echo "skip $name: $1"; exit 3; }
+if [ -z "$number" ]; then
+  [ "$name" != "$base_name" ] || skip 'it is the default branch'
+  [ -n "$head" ] || skip 'no such branch, neither local nor on GitHub'
 fi
 base="$(in_checks rev-parse "origin/$base_name")"
 merge_base="$(in_checks merge-base "$base" "$head")"
+if [ -z "$number" ]; then
+  [ "$merge_base" != "$head" ] || skip "it has no commit that $base_name lacks"
+  # PRs are squash-merged, so git alone cannot tell that a branch is merged
+  for pr in $merged_prs; do
+    in_checks fetch -q origin "refs/pull/$pr/head"
+    ! in_checks merge-base --is-ancestor "$head" FETCH_HEAD || skip "merged as PR #$pr"
+  done
+  [ -z "$on_github" ] || in_checks merge-base --is-ancestor "$on_github" "$head" ||
+    skip 'the local branch and the one on GitHub each have a commit that the other lacks'
+  in_checks log --reverse --no-merges --format=%B "$merge_base..$head" | python3 -Ic 'import json, sys
+json.dump({"number": None, "headRefName": sys.argv[1], "baseRefName": sys.argv[2], "headRefOid": sys.argv[3],
+  "body": sys.stdin.buffer.read().decode(errors="replace")}, sys.stdout)' "$name" "$base_name" "$head" >"$dir/pr.json"
+fi
 
 merged='' conflict='' status=0
 tree="$(in_checks merge-tree --write-tree --name-only --no-messages "$base" "$head")" || status=$?
@@ -53,5 +115,6 @@ in_checks checkout -q --detach "$head"
 cp -R "$dir/checks" "$dir/review"
 [ -z "$merged" ] || in_checks checkout -q --detach "$merged"
 
-printf '%s\n' "base_name=$base_name" "base=$base" "head=$head" "merge_base=$merge_base" \
-  "merged=$merged" "conflict=$conflict" | tee "$dir/commits"
+printf '%s\n' "target=${number:+#}${number:-$name}" "base_name=$base_name" "base=$base" "head=$head" \
+  "merge_base=$merge_base" "merged=$merged" "conflict=$conflict" "unpushed=$unpushed" \
+  "uncommitted=$uncommitted" | tee "$dir/commits"

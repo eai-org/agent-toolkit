@@ -29,7 +29,8 @@ new_github() {
   git config --global user.name t && git config --global user.email t@example.invalid
   git config --global init.defaultBranch main
   git config --global "url.$PWD/github.insteadOf" https://github.com/eai-org/agent-toolkit.git
-  mkdir bin && printf '#!/bin/sh\nsed "s/HEAD_SHA/$(git -C "%s/github" rev-parse pr)/" "%s/pr.json"\n' "$PWD" "$PWD" >bin/gh
+  mkdir bin && printf '#!/bin/sh\n[ "$2" != list ] || exec cat "%s/prs.json"\nsed "s/HEAD_SHA/$(git -C "%s/github" rev-parse pr)/" "%s/pr.json"\n' \
+    "$PWD" "$PWD" "$PWD" >bin/gh && echo '[]' >prs.json
   printf '{"baseRefName": "main", "headRefName": "pr", "headRefOid": "HEAD_SHA"}\n' >pr.json
   chmod +x bin/gh
   git init -q github && cd github || exit 1
@@ -170,6 +171,78 @@ case_missing_findings() {
 }
 
 case_versions_raised() { new_github && skill a 1.1 changed && save pr && prepare && [ "$(checks)" = 'ok docs' ]; }
+
+# the user's clone of that GitHub, in the current folder: on `main`, and `b` with one commit only on GitHub
+new_clone() {
+  new_github && git switch -q main && git switch -qc b && echo b >b.txt && save 'why b' && git switch -q main &&
+    git clone -q . ../mine && cd ../mine
+}
+prepare_branch() { "$SCRIPTS/prepare.sh" "$1" ../out "${@:2}"; }
+has() { grep -qxF -- "$1" ../out/commits || { echo "no line: $1"; return 1; }; }
+
+case_branch_on_github() {
+  new_clone && git branch -q b origin/main && prepare_branch b && has target=b && has base_name=main && has "head=$(git rev-parse origin/b)" &&
+    has unpushed= && has uncommitted= && [ -f ../out/review/b.txt ] && [ "$(checks)" = 'ok docs' ] &&
+    [ "$(python3 -Ic 'import json; pr = json.load(open("../out/pr.json")); print(pr["number"], pr["body"].strip())')" = 'None why b' ]
+}
+
+case_branch_with_unpushed_commit() {
+  local state="$SCRIPTS/../../../../skills/fresh-eyes-review/scripts/folder-state.sh"
+  new_clone && git switch -q b && echo new >new.txt && save new && git switch -q main && "$state" . >../before && prepare_branch b &&
+    "$state" . >../after && cmp ../before ../after && has "head=$(git rev-parse b)" && has "unpushed=$(git rev-parse b) " &&
+    [ -f ../out/review/new.txt ] && [ -f ../out/checks/new.txt ]
+}
+
+case_branch_never_pushed() {
+  new_clone && git switch -qc docs/new && echo new >new.txt && save new && git switch -q main && prepare_branch docs/new &&
+    has target=docs/new && has "head=$(git rev-parse docs/new)" && has "unpushed=$(git rev-parse docs/new) " && [ -f ../out/review/new.txt ] &&
+    cd .. && ! "$SCRIPTS/prepare.sh" docs/new out2
+}
+
+case_branch_in_worktree() {
+  new_clone && git worktree add -q ../tree b && echo new >../tree/new.txt && prepare_branch b && has "uncommitted=$(cd ../tree && pwd -P)" &&
+    has "head=$(git rev-parse origin/b)" && has unpushed= && [ ! -e ../out/review/new.txt ]
+}
+
+case_branch_with_pr() {
+  new_clone && git -C ../github update-ref refs/heads/pr b && git -C ../github update-ref refs/pull/7/head b &&
+    sed -i.bak 's/"headRefName": "pr"/"headRefName": "b"/' ../pr.json && git switch -q b && echo new >new.txt && save new &&
+    echo '[{"number": 8, "state": "OPEN", "isCrossRepository": true}, {"number": 7, "state": "OPEN", "isCrossRepository": false}]' >../prs.json &&
+    prepare_branch b && has 'target=#7' && has "head=$(git rev-parse origin/b)" && has "unpushed=$(git rev-parse b) " && [ ! -e ../out/review/new.txt ] ||
+    return 1
+  for pr in '"OPEN", "isCrossRepository": true' '"CLOSED", "isCrossRepository": false'; do
+    rm -rf ../out && echo "[{\"number\": 7, \"state\": $pr}]" >../prs.json && prepare_branch b && has target=b && has "head=$(git rev-parse b)" || return 1
+  done
+}
+
+skips() {
+  local said status=0
+  rm -rf ../out && said="$(prepare_branch "$1")" || status=$?
+  echo "$status $said" && [ "$status $said" = "3 skip $1: $2" ]
+}
+case_branch_skipped() {
+  new_clone && echo x >x.txt && save x && skips main 'it is the default branch' && skips none 'no such branch, neither local nor on GitHub' &&
+    git branch -q same origin/main && skips same 'it has no commit that main lacks' &&
+    git switch -q b && git commit -q --amend -m other && skips b 'the local branch and the one on GitHub each have a commit that the other lacks'
+}
+
+case_branch_merged() {
+  new_clone && git switch -q b && git -C ../github update-ref refs/pull/7/head b && git -C ../github branch -qD b &&
+    echo '[{"number": 7, "state": "MERGED", "isCrossRepository": false}]' >../prs.json && skips b 'merged as PR #7' &&
+    echo new >new.txt && save new && rm -rf ../out && prepare_branch b && has target=b && has "head=$(git rev-parse b)"
+}
+
+case_branch_fix_not_pushed() {
+  new_clone && git switch -qc new && echo new >new.txt && save new && git clone -q . ../fix && (cd ../fix && echo fixed >new.txt && save fix) &&
+    prepare_branch new ../fix && has target=new && has "head=$(git -C ../fix rev-parse HEAD)" && has unpushed= && has uncommitted= &&
+    grep -qx fixed ../out/checks/new.txt && grep -qx fixed ../out/review/new.txt
+}
+
+case_missing_findings_of_branch() {
+  echo '{"number": null, "headRefName": "docs/b"}' >pr.json && mkdir reports && printf '### R1.1\n### R1.2\n### R1.3\n### R1.4\n' >reports/R1.md &&
+    printf '## `docs/b` old\nR1.1\n## `docs/b` new\nR1.2\n## `docs/b2` other\nR1.3\n## #2 other\nR1.4\n' >results.md &&
+    [ "$("$SCRIPTS/missing-findings.sh" . results.md)" = "$(printf 'R1.1\nR1.3\nR1.4')" ]
+}
 
 fail=0
 for c in ${@:-$(declare -F | sed -n 's/^declare -f case_//p')}; do
