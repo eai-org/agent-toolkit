@@ -202,7 +202,9 @@ case_branch_never_pushed() {
 case_branch_in_worktree() {
   new_clone && git config status.showUntrackedFiles no && git worktree add -q ../tree b && echo new >../tree/new.txt &&
     prepare_branch b && has "uncommitted=$(cd ../tree && pwd -P)" &&
-    has "head=$(git rev-parse origin/b)" && has unpushed= && [ ! -e ../out/review/new.txt ]
+    has "head=$(git rev-parse origin/b)" && has unpushed= && [ ! -e ../out/review/new.txt ] &&
+    echo broken >.git/worktrees/tree/index && rm -rf ../out && ! prepare_branch b &&
+    rm -rf ../out ../tree && prepare_branch b && has uncommitted=
 }
 
 case_branch_with_pr() {

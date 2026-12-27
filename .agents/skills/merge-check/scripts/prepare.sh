@@ -93,8 +93,12 @@ elif git show-ref -q --verify "refs/heads/$name"; then
       sub(/^worktree /, "") { folder = $0 }
       $0 == branch { found = folder }
       END { print found }')"
-    # without the variable `git status` can rewrite the index
-    [ -z "$folder" ] || [ -z "$(GIT_OPTIONAL_LOCKS=0 git -C "$folder" status --porcelain -unormal)" ] || uncommitted="$folder"
+    # git still lists a worktree whose folder was deleted by hand
+    if [ -d "$folder" ]; then
+      # without the variable `git status` can rewrite the index
+      changes="$(GIT_OPTIONAL_LOCKS=0 git -C "$folder" status --porcelain -unormal)"
+      [ -z "$changes" ] || uncommitted="$folder"
+    fi
   fi
 fi
 
