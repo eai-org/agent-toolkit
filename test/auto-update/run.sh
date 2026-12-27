@@ -698,7 +698,8 @@ case_fetch_hang() {
   out="$(run_hook)"
   ended="$(date +%s)"
   assert_stdout_is '{}' "$out"
-  if [ "$((ended - started))" -gt 9 ]; then
+  # the installers give the hook 20s
+  if [ "$((ended - started))" -ge 20 ]; then
     fail "fetch watchdog: took $((ended - started))s"
   fi
   [ -f "${STATE}/offline-since" ] || fail "a hung fetch should count as offline"
