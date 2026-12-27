@@ -71,6 +71,9 @@ class Node:
 class Tree(HTMLParser):
     """The HTML as nodes. A child of a node is a node or a string of text."""
 
+    # newer Python also reads an iframe as raw text, but we need the link inside it parsed
+    CDATA_CONTENT_ELEMENTS = ("script", "style")
+
     def __init__(self):
         super().__init__()
         self.root = self.node = Node(None, {}, None)
