@@ -3,7 +3,7 @@ name: fetch-ticket
 description: Fetch one or more tickets/issues from their tracker (Azure DevOps, Jira, GitHub, …) and save each as a self-contained markdown ticket file. Fetch only — no analysis or planning.
 license: MIT
 metadata:
-  version: "1.21"
+  version: "1.22"
 ---
 
 # Ticket Fetcher
@@ -36,8 +36,8 @@ matching MCP server or CLI, then re-run.
 3. **Pick a slug.** Short kebab-case slug, 3–5 words, from the title/summary — greppable, don't
    overthink it.
 4. **Decide the output directory.** First resolve the project's **planning directory**: the one
-   its governing docs name or already in use, default `.agents/plans/`. Inside it, first match
-   wins:
+   its governing docs name or already in use, default `.agents/plans/`. Inside it, hidden and
+   git-ignored files and folders included, first match wins:
    1. **Re-fetch** — the ticket already has a plan directory or flat `.TICKET.md`: write to the
       next `<id>-<slug>-v2`, `-v3`, … name beside it, the highest version's slug kept, the file
       named like its directory (`<id>-<slug>-vN/<id>-<slug>-vN.TICKET.md`, or flat
@@ -127,7 +127,7 @@ If a fetch fails, list the link with `(unable to fetch)` rather than failing the
 The full protocol — numbering, cross-MCP fetching, auth, fallback recipes, integrity checks, and
 entry templates — lives in [attachments.md](attachments.md). Three rules always hold:
 
-1. Attachments include inline images in the description/fields, external linked assets, and
+1. Attachments include inline images (description, fields, comments), external linked assets, and
    design-tool links — not just tracker-hosted files.
 2. Download each straight to disk, as that file says; never route one as inline base64 through the
    model — output caps truncate it silently.

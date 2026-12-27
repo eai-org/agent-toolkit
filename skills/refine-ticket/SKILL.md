@@ -3,7 +3,7 @@ name: refine-ticket
 description: Refine a development ticket — or brainstorm a raw idea — into a validated, self-contained REQUIREMENTS document — the "what", verified against the codebase. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.31"
+  version: "1.32"
 ---
 
 # Refine ticket
@@ -27,6 +27,8 @@ by running it → resume with the supplied files once it reports) or refine with
 fetched file is then the local ticket file. No subagents, or fetch-ticket not available → read
 the ticket from its tracker and refine with no local ticket file.
 
+Every lookup in the planning directory, here and below, includes its hidden and git-ignored files.
+
 A local `<base>.TICKET.md` or `<base>.REQUIREMENTS.md` as input: the ticket may have been fetched
 again since, beside its file or in a sibling `<base>-vN/` directory. So first search the whole
 planning directory, never only the file's own, for `**/<base>*.TICKET.md` (`<base>` without any
@@ -48,9 +50,9 @@ the code here is for *validating* requirements, not for designing the solution.
 The actual code is the base the work starts from, per repo: a branch named by the user, the
 project's docs or the ticket, or one holding unmerged work the ticket depends on (in doubt, ask
 first), else the default branch (of the `upstream` remote when one exists, else `origin`). Fetch
-it and read at that ref (`git show <ref>:<path>`, `git grep <pattern> <ref>`) wherever the working
-tree differs from it; no remote, or a failed fetch → the ref as it stands locally. Local-only work
-the ticket depends on (unpushed, uncommitted) is read as it stands.
+it and read at that ref (`git show <ref>:<path>`, `git grep -n --full-name <pattern> <ref> -- :/`)
+wherever the working tree differs from it; no remote, or a failed fetch → the ref as it stands
+locally. Local-only work the ticket depends on (unpushed, uncommitted) is read as it stands.
 
 ## Golden rule: never guess — ask
 
@@ -108,8 +110,8 @@ or reachable → nothing more to check.
 
 ## A prior ticket review is leads, never facts
 
-Unless one was passed in, look for a `.TICKET-REVIEW.md` next to the ticket or in its set
-directory, preferring the one whose base matches the ticket file's `-vN` base — an earlier
+Unless one was passed in, look for a `.TICKET-REVIEW.md` next to the ticket or an earlier fetch of
+it, or in its set directory, preferring the highest `-vN` of the ticket's `<base>` — an earlier
 session's triage; say which one you use, or that none exists. Challenge and re-verify everything
 in it before relying on it (its citations make that cheap). Its shipped questions are blocking
 items: grill first whether the owner answered. The defaults it assumed for dropped cheap details
@@ -226,7 +228,7 @@ Six parts (Verified codebase facts, Overrides, and Open questions may be empty �
    date, warning that the code may have changed since and specifics need re-verifying, and that a
    checkout lacking that commit is behind these facts and needs updating first, unless the ref was
    merged or rewritten since. A re-run re-checks the facts it keeps before moving their pin
-   (`git diff <old>..<new> -- <cited paths>`).
+   (`git diff <old>..<new> -- <cited paths>`, run from the folder they are relative to).
 3. **Requirements** — deduplicated functional + technical list. Tag each item with its source in
    the input: a ticket field (`(Description)`, `(AC)`, `(Comment)`), the user's idea statement
    (`(Idea)`), a grilling answer (`(Grilling)`), a review comment by its opening words and

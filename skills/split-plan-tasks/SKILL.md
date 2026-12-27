@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.10"
+  version: "0.11"
 ---
 
 # Split plan into tasks
@@ -36,7 +36,7 @@ Done when plan and commit style are read and, where a section already existed, t
   building alone isn't the test: a step that only re-runs a generator (API clients, specs,
   snapshots) lands with the change it regenerates, and a step touching only tests lands with the
   step whose code they cover. When such a step serves several tasks, divide it: each task takes the
-  part for its own code.
+  part for its own code. A test that must fail before its fix is one task with that whole fix.
 - **Group** — one PR: independently mergeable, delivering something coherent. Order the groups and
   state each one's dependency on earlier groups.
 - Respect the plan's ordering: a task never precedes what it depends on.

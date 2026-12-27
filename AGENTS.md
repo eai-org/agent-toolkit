@@ -12,9 +12,10 @@ what fails and opens PRs; `/quality-sweep` has a strong model read skills, rules
 and opens PRs for the improvements that are safe to apply. The two sweeps start only when the repo
 owner types them, never both at once. Planning documents go in `.agents/plans/` (gitignored).
 
-`/merge-check <PR numbers>`, repo-internal too, tells whether the owner's own PR can be merged;
-after a yes, or with `autoaccept`, it also fixes what it recommends to fix, pushes, and resolves
-review bots' threads. It runs only when asked, never on its own after a PR is opened or pushed to.
+`/merge-check <PR number or branch>...`, repo-internal too, tells whether the owner's own PRs or
+branches can be merged, several at the same time; after a yes, or with `autoaccept`, it also fixes
+what it recommends to fix, pushes, and resolves review bots' threads. It runs only when asked, never
+on its own after a PR is opened or pushed to.
 `bash test/merge-check/run.sh` tests its scripts.
 
 `workflow-band/` is a Claude Code mod with its tests inside it: run them with `claude plugin test .`
@@ -24,6 +25,8 @@ from the repo root, validate with `claude plugin validate .`.
 
 - [docs/authoring-conventions.md](docs/authoring-conventions.md) — read before editing any skill,
   rule, doc, manifest or install script.
+- [docs/importance.md](docs/importance.md) — how much each skill matters; read before reviewing,
+  testing or editing a skill or rule.
 - [docs/core-philosophy.md](docs/core-philosophy.md) — the five pillars and their litmus test;
   read before creating or redesigning a skill or rule (or reviewing a PR that does), or when
   brainstorming toolkit direction.
