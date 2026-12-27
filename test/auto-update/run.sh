@@ -691,6 +691,8 @@ case_fetch_hang() {
   detect_claude
   install_skills
   stalled_ssh
+  # every poll takes three times as long, as on a slow machine
+  write_shim sleep $'#!/bin/sh\n[ "$1" = 0.1 ] && exec /bin/sleep 0.3\nexec /bin/sleep "$@"'
   git -C "$CLONE" remote set-url origin ssh://localhost/nope.git
   make_due
   local started ended out
@@ -698,8 +700,7 @@ case_fetch_hang() {
   out="$(run_hook)"
   ended="$(date +%s)"
   assert_stdout_is '{}' "$out"
-  # the installers give the hook 20s
-  if [ "$((ended - started))" -ge 20 ]; then
+  if [ "$((ended - started))" -gt 14 ]; then
     fail "fetch watchdog: took $((ended - started))s"
   fi
   [ -f "${STATE}/offline-since" ] || fail "a hung fetch should count as offline"

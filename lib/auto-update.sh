@@ -121,19 +121,21 @@ stop_tree() {
 watchdog() {
   local secs="$1"
   shift
-  local pid ticks=0 rc
+  local pid deadline rc
   "$@" >>"$LOG" 2>"$ERRF" &
   pid=$!
   CHILD="$pid"
+  # By the clock: a count of polls runs late on a slow machine. SECONDS moves
+  # in whole seconds, so the run gets between $secs and one more.
+  deadline=$((SECONDS + secs + 1))
   while kill -0 "$pid" 2>/dev/null; do
-    if [ "$ticks" -ge "$((secs * 10))" ]; then
+    if [ "$SECONDS" -ge "$deadline" ]; then
       stop_tree "$pid"
       wait "$pid" 2>/dev/null
       CHILD=""
       return 124
     fi
     sleep 0.1
-    ticks=$((ticks + 1))
   done
   wait "$pid"
   rc=$?

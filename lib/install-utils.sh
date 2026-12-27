@@ -319,7 +319,7 @@ report_install_health() {
 # ---------------------------------------------------------------------------
 
 AUTO_UPDATE_MARK="/lib/auto-update.sh"
-# Seconds Claude Code gives the hook. The updater bounds its fetch at 6, the
+# Seconds Claude Code gives the hook. The updater bounds its fetch at 6 to 7, the
 # rest is the installers replaying, which a slow disk or Windows can stretch.
 AUTO_UPDATE_TIMEOUT=20
 
