@@ -2,12 +2,12 @@
 
 ## Attachments
 
-Identify every attachment **and** every inline image referenced in the description/fields, numbered
-`attachment-<N>.<ext>` in order of first appearance, keeping the original extension. `<N>` runs
-across both combined. In a directory shared with other tickets, prefix each ticket's files with its
-id (`<id>-attachment-<N>.<ext>`, linked-doc saves included) so siblings never overwrite each other;
-a flat re-fetch there carries its suffix in the prefix (`<id>-v2-attachment-<N>.<ext>`, design
-previews likewise). Never overwrite an existing file.
+Identify every attachment **and** every inline image referenced in the description, fields or
+comments, numbered `attachment-<N>.<ext>` in order of first appearance, keeping the original
+extension. `<N>` runs across both combined. In a directory shared with other tickets, prefix each
+ticket's files with its id (`<id>-attachment-<N>.<ext>`, linked-doc saves included) so siblings
+never overwrite each other; a flat re-fetch there carries its suffix in the prefix
+(`<id>-v2-attachment-<N>.<ext>`, design previews likewise). Never overwrite an existing file.
 
 **Always try to fetch — across every connected MCP.** Beyond tracker-hosted attachments, the ticket
 may link external assets (e.g. a Confluence/ADO resource — for design-tool links such as Figma or
@@ -33,22 +33,23 @@ curl -fSL --connect-timeout 5 --speed-limit 1024 --speed-time 30 -w '%{num_redir
 ```
 
 (Content URLs often share the MCP's auth; when one of the tracker's own hosts answers 401, 403, 404
-or a sign-in page, retry with the tracker's own credentials if obtainable. Never send them to any
-other host or over plain HTTP; a command carrying them takes
-`--proto '=https' --proto-redir '=https'`. At another host `-L` drops `Authorization:` and `-u` but
-keeps a custom credential header (GitLab's `PRIVATE-TOKEN`): with one, omit `-L` and follow each
-redirect in a new command.)
+or a sign-in page, or redirects to a login host's sign-in page, retry with the tracker's own
+credentials if obtainable. Never send them to any other host or over plain HTTP; a command carrying
+them takes `--proto '=https' --proto-redir '=https'`. At another host `-L` drops `Authorization:`
+and `-u` but keeps a custom credential header (GitLab's `PRIVATE-TOKEN`): with one, omit `-L` and
+follow each redirect in a new command.)
 
-A failed download deletes its partial file. When curl cannot connect (exit 7, or 28 without
+Delete a failed download's partial file. When curl cannot connect (exit 7, or 28 without
 "Operation too slow", the stall limit, in its error), the remaining attachments on the host it
 printed, the hop that failed after any redirect, skip curl: fetch them through a fitting MCP, else
 list them as **not downloaded**. A curl before 8.1 prints no host: after 0 redirects it is the
 URL's own host; after a redirect, skip nothing.
 
 **Verify integrity, not just transfer** — non-empty; matches `Content-Length` if sent; type trailer
-present where the format has one (PNG `IEND`, JPEG `FFD9`, PDF `%%EOF`), else the detected type
-matches the extension (e.g. `file '<path>'`). On failure, re-download to disk; if still bad, treat
-as **not downloaded** and warn — never reference a corrupt file. Then, per file:
+present where the detected type has one (PNG `IEND`, JPEG `FFD9`, PDF `%%EOF`), else the detected
+type matches the extension (e.g. `file '<path>'`). On failure, re-download to disk; if still bad,
+treat as **not downloaded** and warn — never keep a file that is not the whole asset. Then, per
+file:
 
 - **Downloaded** → reference the local file.
 - **Not downloaded** (no fitting MCP/attachment tool, auth that couldn't be completed, etc.) →
@@ -74,15 +75,15 @@ For a file that couldn't be downloaded, append its source so the user can fetch 
 
 ## Design references
 
-For design-tool links (Figma, Zeplin, Sketch, Adobe XD, …) in the description/comments, don't number
-them as `attachment-<N>` — they're living references, not attached files. Capture each referenced
-frame/screen via that tool's MCP (e.g. Figma MCP `get_screenshot`), downloading the returned
-short-lived URL straight to disk as `<tool>-<id>-<slug>.png`, any `:` in the id replaced by `-`
-(the form the tool's own URLs use; the identifier line keeps the original id) — auth its MCP first
-if needed, see Attachments. If no MCP for that tool is connected, still record the entry, its embed
-pointing at the expected file (still missing), with the not-downloaded note, and add it to the warn
-list. Record one entry per link, with the preview plus the identifiers needed to re-open it in that
-tool:
+For design-tool links (Figma, Zeplin, Sketch, Adobe XD, …) in the description, fields or comments,
+don't number them as `attachment-<N>` — they're living references, not attached files. Capture each
+referenced frame/screen via that tool's MCP (e.g. Figma MCP `get_screenshot`), downloading the
+returned short-lived URL straight to disk as `<tool>-<id>-<slug>.png`, any `:` in the id replaced by
+`-` (the form the tool's own URLs use; the identifier line keeps the original id) — auth its MCP
+first if needed, see Attachments. If no MCP for that tool is connected, still record the entry, its
+embed pointing at the expected file (still missing), with the not-downloaded note, and add it to the
+warn list. Record one entry per link, with the preview plus the identifiers needed to re-open it in
+that tool:
 
 ```markdown
 ### <design name>
