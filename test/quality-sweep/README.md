@@ -58,6 +58,9 @@ are a new question to the user, a different default, or another output file name
 writes these ideas to one file, `test/quality-sweep/runs/ideas.md`, with the most useful ones
 first. Git ignores that file, and nothing waits for you to read it.
 
+A problem that people rarely meet is left alone, unless its fix adds at most a few words or a line
+of code, or the problem can lose data or leak a secret.
+
 ## Good to know
 
 - It works on the version on `origin/main`, not on your local changes.
@@ -69,6 +72,8 @@ first. Git ignores that file, and nothing waits for you to read it.
 - It keeps copies of the articles of our publication in `test/quality-sweep/runs/articles/` and
   adds new ones from the publication's feed. Git ignores them, because they are copies of
   published articles.
+- How much a skill matters guides how careful the sweep is with it and how much testing it gets:
+  see [docs/importance.md](../../docs/importance.md).
 - A skill with an open pull request is still read. The sweep leaves alone what that pull request
   changes.
 - When a fix needs two skills to change together, both go into one pull request.

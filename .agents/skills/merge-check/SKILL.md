@@ -4,7 +4,7 @@ description: Tell whether the owner's own pull request or branch in this repo ca
 argument-hint: "[PR number or branch ...] [autoaccept]"
 license: MIT
 metadata:
-  version: "0.5"
+  version: "0.6"
   internal: true
 ---
 
@@ -122,6 +122,9 @@ The rarer a problem is in normal use, and the more text or further testing its f
 it is worth fixing: every run reads that text, and it brings rare cases of its own. A rare one is
 fixed only when that is extremely cheap, such as another word or a line in a script, or when it
 loses data or leaks a secret.
+
+How much the changed skill or rule matters ([importance.md](../../../docs/importance.md)) weighs
+too in what a fix is worth.
 
 Last, run `prepare.sh` again, for a PR with its number, into another new folder, and compare its
 `commits` and the state in its `pr.json` with the first ones. Merged, also a branch skipped as

@@ -153,7 +153,9 @@ worktree, the prefix, the base, the word count before, the defects the check scr
 item, and the earlier "Not fixed" items for it. It asks the owner nothing.
 
 1. Read the item against `openpack.json` and the conventions of `AGENTS.md` and
-   `docs/authoring-conventions.md`, and add what contradicts them to its defects.
+   `docs/authoring-conventions.md`, and add what contradicts them to its defects. Read
+   `docs/importance.md` too: how much the item matters weighs in how much to test and in what is
+   worth fixing.
 2. Write fresh tasks for this sweep, never the set of an earlier sweep, choosing the kind and the
    parts to aim at as `CHEAP-MODEL-TEST.md` says.
 3. Run the test in mode `ladder` on the path inside its worktree, with the main checkout's
@@ -257,9 +259,10 @@ Judgment, never a fixed limit.
   only when the meaning clearly stays the same.
 - Each addition is a trade-off. Cost for the big models: how many words, whether they sit on the
   path every run reads, how much they distract. Gain for the small ones: how much more often the
-  task succeeds, how serious the failure is, how common the case is. A failure that fails only at
-  the first effort is worth only a fix that costs little. A failure goes on the "Not fixed" list
-  only when the cost is judged higher than the gain.
+  task succeeds, how serious the failure is, how common the case is. The rarer the case, the less
+  text it is worth: a rare one gets a few words at most, unless the failure loses data or leaks a
+  secret. A failure that fails only at the first effort is worth only a fix that costs little. A
+  failure goes on the "Not fixed" list only when the cost is judged higher than the gain.
 - Proof grows with the length of an addition, case by case: runs are not deterministic, and a
   sentence can raise the success rate without being strictly required.
 - On a "walk-through only" skill the proof for a cut is weaker, so the agent cuts only text whose
