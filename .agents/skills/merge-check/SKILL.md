@@ -4,7 +4,7 @@ description: Tell whether the owner's own pull request in this repo can be merge
 argument-hint: "[PR numbers] [autoaccept]"
 license: MIT
 metadata:
-  version: "0.4"
+  version: "0.5"
   internal: true
 ---
 
@@ -114,6 +114,9 @@ The rarer a problem is in normal use, and the more text or further testing its f
 it is worth fixing: every run reads that text, and it brings rare cases of its own. A rare one is
 fixed only when that is extremely cheap, such as another word or a line in a script, or when it
 loses data or leaks a secret.
+
+How much the changed skill or rule matters ([importance.md](../../../docs/importance.md)) weighs
+too in what a fix is worth.
 
 Last, read the PR's state, head and base branch again. Merged or closed → the first line says so
 instead, and the open problems of a merged one become `Fix after the merge`, with the prompt of

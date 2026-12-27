@@ -153,7 +153,9 @@ worktree, the prefix, the base, the word count before, the defects the check scr
 item, and the earlier "Not fixed" items for it. It asks the owner nothing.
 
 1. Read the item against `openpack.json` and the conventions of `AGENTS.md` and
-   `docs/authoring-conventions.md`, and add what contradicts them to its defects.
+   `docs/authoring-conventions.md`, and add what contradicts them to its defects. Read
+   `docs/importance.md` too: how much the item matters weighs in how much to test and in what is
+   worth fixing.
 2. Write fresh tasks for this sweep, never the set of an earlier sweep, choosing the kind and the
    parts to aim at as `CHEAP-MODEL-TEST.md` says.
 3. Run the test in mode `ladder` on the path inside its worktree, with the main checkout's

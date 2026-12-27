@@ -42,6 +42,8 @@ a skill description says. It edits only markdown files and `openpack.json`.
 - It tests the version on `origin/main`, not your local changes. For those, use
   `/cheap-model-test`.
 - It leaves out a skill or rule that already has an open pull request.
+- How much a skill matters guides how much the sweep tests it and what it fixes: see
+  [docs/importance.md](../../docs/importance.md).
 - No agent uses a more expensive model than your session's. The tests need Opus, so a sweep
   started on a cheaper model stops at once.
 - It does not start while a [quality sweep](../quality-sweep/README.md) is running, because both
