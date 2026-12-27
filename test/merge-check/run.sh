@@ -176,7 +176,8 @@ case_versions_raised() { new_github && skill a 1.1 changed && save pr && prepare
 # the user's clone of that GitHub, in the current folder: on `main`, and `b` with one commit only on GitHub
 new_clone() {
   new_github && git switch -q main && git switch -qc b && echo b >b.txt && save 'why b' && git switch -q main &&
-    git clone -q . ../mine && cd ../mine
+    git clone -q . ../mine || return 1
+  cd ../mine || return 1
 }
 prepare_branch() { "$SCRIPTS/prepare.sh" "$1" ../out "${@:2}"; }
 has() { grep -qxF -- "$1" ../out/commits || { echo "no line: $1"; return 1; }; }
