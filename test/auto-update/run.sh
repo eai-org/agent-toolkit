@@ -134,15 +134,20 @@ assert_entry_missing() {
   if [ -e "$1" ] || [ -L "$1" ]; then fail "expected no entry at $1"; fi
 }
 
-# kill -0 succeeds on an unreaped zombie too, so give it a moment
+# kill -0 succeeds on a zombie too: it has stopped, even if nothing reaps it
+running() {
+  kill -0 "$1" 2>/dev/null || return 1
+  case "$(ps -o stat= -p "$1" 2>/dev/null)" in *Z*) return 1 ;; esac
+}
+
 assert_stopped() {
   [ -n "$1" ] || { fail "the ssh shim never recorded a pid"; return 0; }
   local tries=0
-  while kill -0 "$1" 2>/dev/null && [ "$tries" -lt 20 ]; do
+  while running "$1" && [ "$tries" -lt 20 ]; do
     sleep 0.1
     tries=$((tries + 1))
   done
-  if kill -0 "$1" 2>/dev/null; then
+  if running "$1"; then
     fail "the stalled transport survived $2: $(ps -o stat=,ppid=,comm= -p "$1" 2>/dev/null)"
     kill -9 "$1" 2>/dev/null
   fi
