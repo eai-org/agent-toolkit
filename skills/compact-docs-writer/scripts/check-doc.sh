@@ -35,8 +35,8 @@ if [ "${#probe}" -ne 1 ]; then
 fi
 
 # Prints the max_line_length that applies to .md files, from the nearest .editorconfig upward
-# (sections [*], [*.md] or a brace list naming md); stops at a file declaring root = true, and
-# at a value that is no number (`off`, `unset`), which prints nothing.
+# (sections [*], [**], [*.md], [**.md] or a brace list naming md); stops at a file declaring
+# root = true, and at a value that is no number (`off`, `unset`), which prints nothing.
 max_line_length() {
   local dir="$1" cfg out
   while :; do
@@ -45,7 +45,7 @@ max_line_length() {
       out="$(awk '
         /^[[:space:]]*\[/ {
           s = $0; sub(/^[[:space:]]*\[/, "", s); sub(/\].*$/, "", s)
-          on = (s == "*" || s == "*.md" || s ~ /[{,](\*\.)?md[,}]/); next
+          on = (s == "*" || s == "**" || s == "*.md" || s == "**.md" || s ~ /[{,](\*\.)?md[,}]/); next
         }
         tolower($0) ~ /^[[:space:]]*root[[:space:]]*=[[:space:]]*true/ { root = 1 }
         on && tolower($0) ~ /^[[:space:]]*max_line_length[[:space:]]*=/ {

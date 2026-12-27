@@ -63,6 +63,8 @@ as-draft|0|
 as-draft-new|0|
 as-draft-new-cfg|1|draft-new-cfg/SKILL.md:11: line is 100 characters, max 99
 brace-list|1|brace-list/SKILL.md:11: line is 70 characters, max 60
+double-star|1|double-star/SKILL.md:11: line is 70 characters, max 60
+double-star-any|1|double-star-any/SKILL.md:11: line is 70 characters, max 60
 md-off|0|
 md-unset|0|
 double-backtick|0|
