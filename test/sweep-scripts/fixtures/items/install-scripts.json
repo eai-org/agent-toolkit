@@ -1,0 +1,9 @@
+{
+  "name": "install-scripts", "type": "install-scripts",
+  "branch": null, "pr": null, "changed": false,
+  "words_before": null, "words_after": null, "walk_through_only": null,
+  "test_runs": null,
+  "agent_usage": null,
+  "not_tested": [],
+  "earlier_items": []
+}

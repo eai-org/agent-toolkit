@@ -17,6 +17,11 @@
 
 set -u
 
+# git exports these to its hooks, and they win over git -C. An agent started from
+# such a hook would make us work on that repo instead of this clone.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES
+
 CLONE=""
 STATE=""
 INV=""
@@ -228,6 +233,8 @@ main() {
   CLONE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)" || finish_silent
 
   local git_dir
+  # git walks up, so a plain copy inside someone's repo would update that repo.
+  [ -z "$(git -C "$CLONE" rev-parse --show-prefix 2>/dev/null)" ] || finish_silent
   git_dir="$(git -C "$CLONE" rev-parse --absolute-git-dir 2>/dev/null)" || finish_silent
   [ -n "$git_dir" ] || finish_silent
   STATE="${git_dir}/agent-toolkit"
@@ -334,14 +341,14 @@ main() {
       "agent-toolkit is not updating: ${CLONE} is on a detached HEAD. Run: git -C '${CLONE}' checkout ${default}"
     report_and_exit
   fi
-  if [ -z "$upstream" ]; then
+  if [ -z "$upstream" ] && [ "$branch" = "$default" ]; then
     add_outcome "stuck:no-upstream:${branch}" \
       "agent-toolkit is not updating: branch ${branch} in ${CLONE} has no upstream. Run: git -C '${CLONE}' branch --set-upstream-to ${remote}/${default}"
     report_and_exit
   fi
   # Any local branch name is fine as long as it follows the default branch;
   # a feature branch is someone's own work and not ours to fast-forward.
-  if [ -n "$default_ref" ] && [ "$upstream" != "$default_ref" ]; then
+  if [ -z "$upstream" ] || { [ -n "$default_ref" ] && [ "$upstream" != "$default_ref" ]; }; then
     add_outcome "stuck:not-default:${branch}" \
       "agent-toolkit is not updating while ${CLONE} is on ${branch}, which does not track ${remote}/${default}; it resumes after git -C '${CLONE}' checkout ${default}."
     report_and_exit

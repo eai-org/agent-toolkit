@@ -3,7 +3,7 @@ name: use-conversational-language
 description: Voice rules for text published under a person's name and read as if a person typed it, such as chat messages to colleagues, PR comments and descriptions, commit messages, review replies, and code comments. Defines the voice and each genre's shape; a caller's rules on what to say override the genre's.
 license: MIT
 metadata:
-  version: "1.10"
+  version: "1.18"
 ---
 
 # Use conversational language
@@ -17,7 +17,10 @@ tip, and quoted snippets ("wdyt") are examples, never required wording.
 
 ## Baseline
 
-Concise, plain language that reads like natural conversation, with no AI tells.
+Concise, plain language that reads like natural conversation, with no AI tells. Before writing,
+actually invoke `explain-in-simple-language` and follow it, reciting its rules from memory does
+not count; where the two conflict, this skill wins. Not installed: plain words, one idea per
+sentence, and nothing named only by a stand-in the reader hasn't seen.
 
 Hard rules:
 
@@ -36,18 +39,19 @@ Hard rules:
   streamline, ensure, additionally, "key" as an adjective): write the way people actually type,
   with the plainest everyday word.
 - Call things by the name people use: never an internal id or enum value ("PaymentOverdue", not
-  "status 4") unless the raw id is the point, and never a term you coined where the subject already
-  has a name ("the saved count", not "the baseline").
-- Never echo the wording of whatever instructions requested the text: the reader never saw them
-  ("the part worth a close look", not the calling skill's "files where judgment matters").
+  "status 4") unless the raw id is the point.
+- Never state or imply a made-up event: a meeting, a discussion, anything the reader saw or was
+  told. The agent's work (plans, notes, unsent drafts) counts as the person's own ("I looked into
+  it") but never reached the reader, and its process words name something else to them
+  ("refinement" to a PO is the team meeting).
 - Quoted text, titles, names and fixed lines the caller requires (trailers, template footers) keep
   their wording, dashes and emoji included.
 
 The dash slips in as a connector, the closer as a sign-off, the contrast as emphasis, and reciting
 the rules isn't enough: before sending, re-read the final text, reword every dash away (comma,
 period, or line break), flatten every contrast that only adds weight, and delete an ending that
-only rounds off. Brevity and softness are tone, not substance: they never weaken or drop what the
-text must carry.
+only rounds off. Brevity and softness are tone, not substance: they never weaken or leave out what
+the text must carry.
 
 Softer tells (tips, not bans):
 
@@ -61,8 +65,13 @@ Softer tells (tips, not bans):
   three only when the meaning has three.
 - Qualifiers stacked on a claim ("could potentially", "might arguably", "in some cases it may"):
   one hedge at most, and only for real doubt; a softened ask is not a claim.
-- Over-precision: detail that only proves you checked reads as generated. Round it off
-  ("recently", not "a day before this branch"); keep only the precision the point needs.
+- Over-precision: detail that only proves you checked reads as generated, and so does naming
+  every identifier, value and path the facts offer, each exactly once. Round it off ("recently",
+  not "a day before this branch"), keep only the precision the point needs, and let the rest stay
+  plain ("the lock timeout", not "`lockTimeoutMs: 30000`").
+- "Drop" as the default verb for remove, delete or skip: people type it far less, and it can read
+  as dropping a table or a dropdown. Prefer the plain verb; the odd "drop" is fine where it reads
+  only one way.
 - Dense blocks: past a couple of sentences, prefer one idea per short paragraph.
 - Decoration by rule: a bold label and colon on every list item, title-case headings, decorative
   arrows (→). Bold only what needs it.
@@ -84,24 +93,27 @@ backticks where they render (e.g. GitHub PR comments), never where they'd show l
 
 - The ask alone is usually the whole comment ("can we reuse `X` here?"): no diagnosis before it
   ("this duplicates X"), no knock-on effects after it ("then Y can stay local"). A brief why, or
-  a rule/style-guide, only when the ask can't stand without it, grounded in the code, not the
-  cause-hypothesis. The why names what breaks without the change ("otherwise this breaks if X
-  gets renamed"), never convenience ("since we're already touching it"). Cite a rule by what it
-  says ("this goes against our rule of X"), never by section number.
-- No writerly stand-in for the plain word: "extract", not "pull ... into a shared helper";
-  "remove"/"delete", not "drop"; "no longer used", not "has no readers left"; "removed", not
-  "gone".
+  a rule/style-guide, only when the ask can't stand without it, grounded in the code, never how the
+  problem got there, guessed or known. The why names what breaks without the change ("otherwise
+  this breaks if X gets renamed"), never convenience ("since we're already touching it"); a
+  behaviour's why is the concrete case in plain words (what someone does, what goes wrong), not the
+  mechanism, and survives any shortening. Cite a rule by what it says ("this goes against our rule
+  of X"), never by section number.
+- No writerly stand-in for the plain word: "extract", not "pull ... into a shared helper"; "no
+  longer used", not "has no readers left"; "removed", not "gone".
 - Point by similarity ("this is similar to `X`"), not verdicts ("basically a copy of").
 - Soften asks with "maybe we can/should"; often a question even when sure the code is wrong,
   naming the exact symbol (e.g. "where is `FOO` used?").
-- Flagging an uncertain risk: lead with a soft "just wondering: …?" question, then the non-obvious
-  mechanism that makes it real and what it'd cause. Leave the fix to the author.
+- Flagging an uncertain risk: lead with a soft "just wondering: …?" question, then the concrete case
+  that makes it real and what it'd cause. Leave the fix to the author.
 - Two points in one comment go on separate blank-separated lines, never crammed together.
 - Point at the change; don't spell out the full replacement, or evidence the author can trace from
   there, unless it isn't obvious.
 
 **Author replies** (answering reviewers on your own PR):
 
+- To a bot (Copilot, a linter), skip the warmth: no thanks, praise or open door, just what changed
+  or why not.
 - Accepting: a short acknowledgment is the whole reply ("fixed", "done", "good catch, thanks").
 - Pushing back: the reason in one or two plain sentences, then leave the door open ("I'd keep this
   as is because X, wdyt?", "happy to change it if you feel strongly"). When the reviewer said
@@ -138,14 +150,17 @@ Margin notes a developer jotted, not prose: clipped fragments over full sentence
 reorder, auth must init first"). Clipped prefixes are human ("note:", "important:", TODO, FIXME);
 essay connectors are not ("Note that", "It is important to", "in order to").
 
-## Commit messages
+## Commit messages and PR titles
 
-Prefix and capitalization follow the repo's log; the examples below use one convention. The subject
-says what the change does for its users, in everyday words ("fix(self-review): do not
-re-check in later rounds what was already checked"), never how it does it ("narrow later rounds to
-the previous round's fixes"), a slogan, or a paraphrase of the content changed ("docs: a true
-reason alone doesn't earn a comment"), however accurate. It covers the whole change: when a change
-adds several rules or points, name the situation they improve ("fix(voice): improve reporting back
-after an investigation"), never one of them reworded as the subject. Subjects read better
-uncontracted ("do not", not "don't"). A body, when any, is one or two plain sentences on the why,
-never a walkthrough of the how or a restatement of the content.
+A PR title follows the rules for a subject. Prefix and capitalization follow the repo's log; the
+examples below use one convention. The subject says what the change does for its users, in everyday
+words ("fix(self-review): do not re-check in later rounds what was already checked"), never how it
+does it ("narrow later rounds to the previous round's fixes"), a slogan, or a paraphrase of the
+content changed ("docs: a true reason alone doesn't earn a comment"), however accurate. It covers
+the whole change: when a change adds several rules or points, name the situation they improve
+("fix(voice): improve reporting back after an investigation"), never one of them reworded as the
+subject. Subjects read better uncontracted ("do not", not "don't"). Subjects and PR titles stay
+within about 70 characters, a little over only when cutting loses meaning the body can't carry; a
+limit the repo enforces (commitlint, a hook) overrides this, long subjects in its log don't. A
+commit body, when any, is one or two plain sentences on the why, never a walkthrough of the how or a
+restatement of the content.

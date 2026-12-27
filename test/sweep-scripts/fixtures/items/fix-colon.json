@@ -1,0 +1,8 @@
+{
+  "name": "fix-colon", "type": "defect-fix",
+  "branch": "the-sweep/fix-colon", "pr": null, "changed": true,
+  "words_before": null, "words_after": null, "walk_through_only": null,
+  "test_runs": {"before": null, "after": null, "other": []},
+  "not_tested": [],
+  "earlier_items": []
+}

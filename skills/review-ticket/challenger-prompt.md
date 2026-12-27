@@ -31,7 +31,8 @@ A lead is a starting point, never a license to skip a source class below.
    linked relatives; deep-dive telling hits, comment threads included — decisions hide there.
 3. **Designs** — through the design tool's own MCP/API when available, other frames and variants
    included; exported screenshots are not the design.
-4. **Docs on disk** — spec/plan files in the ticket directory and the repos.
+4. **Docs on disk** — spec/plan files in the ticket directory and the repos, except any
+   `.TICKET-REVIEW.md`: an earlier session's notes, never a source.
 5. **Branches** — branches, commits, PRs the tickets link.
 
 6. **Derive** — after the hunts, two inference moves. Structural: do the governing docs settle

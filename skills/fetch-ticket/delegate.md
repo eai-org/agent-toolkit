@@ -7,7 +7,8 @@ How another skill runs fetch-ticket in a subagent, and how the subagent behaves 
 Say in one line what you spawn and for which input, then spawn one subagent briefed with: the
 input, the project's planning directory, every answer settled by an earlier relaunch, and the
 instruction to run fetch-ticket — the skill by name, or its `SKILL.md` path when the subagent has
-no skill tool — under this file, passed by path. Nothing else from the session.
+no skill tool — under this file, passed by path. Nothing else from the session. A cheaper model
+capable of the fetch is enough when the harness offers one.
 
 Its report is `done` or `blocked`:
 
@@ -25,8 +26,8 @@ Its report is `done` or `blocked`:
   else `.agents/plans/`, and a re-fetch takes the next `-vN` name, exactly as `SKILL.md` says —
   neither is a question. Any other decision `SKILL.md` sends to the user while resolving, fetching
   or placing the ticket — ambiguous input, unsure a directory is the family's, a grouping doubt —
-  and any obstacle to the ticket itself (no matching MCP and no public URL to scrape, auth) stops
-  the run before anything is written: report `blocked`. Never a plausible guess, never a safe
+  and any obstacle to the ticket itself (no matching MCP/CLI and no public URL to scrape, auth)
+  stops the run before anything is written: report `blocked`. Never a plausible guess, never a safe
   default. Attachments never block: an ask or failure at that stage (auth, an unclear asset)
   lands in the warn list.
 - **Report, don't hand off.** Return only: `done` with the project-relative paths of the ticket

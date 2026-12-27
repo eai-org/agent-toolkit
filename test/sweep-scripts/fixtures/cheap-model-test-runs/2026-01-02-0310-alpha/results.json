@@ -1,0 +1,29 @@
+{
+  "mode": "recheck",
+  "task_set_size": 3,
+  "started": "2026-01-02T03:10:00",
+  "bar": {"model": "cheap-1", "effort": "low", "applied": true},
+  "tasks": [
+    {"id": "first", "result": "pass", "confirmation": {"state": null, "reason": ""}},
+    {"id": "second", "result": "fixed", "confirmation": {"state": null, "reason": ""}},
+    {"id": "third", "result": "not-tested", "left_out": true, "confirmation": {"state": null, "reason": ""}}
+  ],
+  "cost": {
+    "models": {
+      "cheap-1": {"inputTokens": 50, "outputTokens": 60, "cacheReadInputTokens": 70, "cacheCreationInputTokens": 80, "costUSD": 0.25}
+    },
+    "total_usd": 0.25,
+    "unmeasured_calls": 1
+  },
+  "counts": {"tasks": 3, "headless_calls": 6},
+  "usage_window": {
+    "first": {
+      "five_hour": {"at": "2026-01-02T03:10:01.000Z", "utilization": 0.15},
+      "seven_day": {"at": "2026-01-02T03:10:01.000Z", "utilization": 0.41}
+    },
+    "last": {
+      "five_hour": {"at": "2026-01-02T03:15:00.000Z", "utilization": 0.2049},
+      "seven_day": {"at": "2026-01-02T03:15:00.000Z", "utilization": 0.42}
+    }
+  }
+}

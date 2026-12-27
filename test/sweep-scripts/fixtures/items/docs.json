@@ -1,0 +1,9 @@
+{
+  "name": "docs", "type": "docs",
+  "branch": "the-sweep/docs", "pr": "https://example.invalid/pull/3", "changed": true,
+  "words_before": null, "words_after": null, "walk_through_only": null,
+  "test_runs": null,
+  "agent_usage": {"tokens": 7},
+  "not_tested": [],
+  "earlier_items": []
+}

@@ -3,7 +3,7 @@ name: attach-to-ticket
 description: Attach pasted images, files or URLs to a fetched ticket, saved beside its ticket file and referenced from it, or fill an attachment the fetch could not download. Local only — never queries or edits the tracker.
 license: MIT
 metadata:
-  version: "0.4"
+  version: "0.7"
 ---
 
 # Attach to ticket
@@ -44,9 +44,10 @@ documents beyond the entries below and the REQUIREMENTS line of step 6.
    trailer present where the format has one (PNG `IEND`, JPEG `FFD9`, PDF `%%EOF`), else detected
    type matches the extension (e.g. `file '<path>'`); images and PDFs also viewed to confirm they
    are the asset given.
-6. **Write the entries.** Filling an entry: keep it, drop any not-downloaded note, add or rewrite
-   its reference to match the saved file (image → embed, else link; its extension), add the
-   template's caption line — one entry per file, never a second.
+6. **Write the entries.** Filling an entry: keep it, its original filename or design identifiers
+   included; drop any not-downloaded note, add or rewrite its reference to match the saved file
+   (image → embed, else link; its extension), add the description from step 4 as the template's
+   caption line — one entry per file, never a second.
    Else append to `## Attachments` (create it when missing — last, or before
    `## Design references`):
 
@@ -64,15 +65,14 @@ documents beyond the entries below and the REQUIREMENTS line of step 6.
    embed or link, its path relative to the REQUIREMENTS file when that sits in another directory,
    plus the caption — at the end of its **Context** part; no new section, nothing else changed.
 7. **Report** project-relative paths: the document, the REQUIREMENTS file when it got a line — its
-   requirements predate the asset; re-running `/refine-ticket` on that file, when available,
-   updates them in place — then one line per asset with its caption. Run in answer to a caller's
-   missing-attachments question (review-ticket's or refine-ticket's): report only that, no launch
-   or clear command; the caller resumes. Standalone, when the document is a ticket file with no
-   REQUIREMENTS file yet and `/refine-ticket` is available, hand off with one copy-pasteable launch
-   command in a fenced block, in the agent tool's syntax (e.g.
-   `claude --name refine-<slug> "/refine-ticket <document>"`), then the alternative: one line
-   offering the tool's clear command (e.g. `/clear`), then `/refine-ticket <document>` in its own
-   block.
+   requirements predate the asset; re-running `/refine-ticket` on that file, when available
+   (look in the agent's skills and plugin dirs, as manual-only skills are missing from the
+   in-session list), updates them in place — then one line per asset with its caption. Run in
+   answer to a caller's missing-attachments question (review-ticket's or refine-ticket's): report
+   only that, no hand-off; the caller resumes. Standalone, when the document is a ticket file with
+   no REQUIREMENTS file yet and `/refine-ticket` is available, hand off `/refine-ticket <document>`
+   in a fenced block, after one line saying to run it in a fresh session or after clearing this one
+   (`/clear` is only the example).
 
 ## Sources
 

@@ -3,14 +3,14 @@ name: refine-ticket
 description: Refine a development ticket — or brainstorm a raw idea — into a validated, self-contained REQUIREMENTS document — the "what", verified against the codebase. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.20"
+  version: "1.31"
 ---
 
 # Refine ticket
 
-The **Refine** phase of Refine → Plan → Act: turn a raw ticket — or an idea to brainstorm — into a
-validated requirements document a fresh session can plan from. Analysis only — it defines **what**
-must be true when the work is done, never **how** to build it, and never touches code.
+The **Refine** phase: turn a raw ticket — or an idea to brainstorm — into a validated requirements
+document a fresh session can plan from. Analysis only — it defines **what** must be true when the
+work is done, never **how** to build it, and never touches code.
 
 An idea is a ticket that doesn't exist yet: treat the user's words as the ticket text, and grill
 to shape the idea itself — goal, in vs out of scope — before closing the branches that block
@@ -27,10 +27,16 @@ by running it → resume with the supplied files once it reports) or refine with
 fetched file is then the local ticket file. No subagents, or fetch-ticket not available → read
 the ticket from its tracker and refine with no local ticket file.
 
-An existing `.REQUIREMENTS.md` (a re-run, e.g. once a blocking answer is in): read it and its
-ticket file (`.REQUIREMENTS` → `.TICKET`, or its latest `-vN` re-fetch, file or directory) first
-— none for a tracker ticket → re-read it there, asking for its URL or id when the file doesn't
-name it; grill only on what changed since, and update it in place.
+A local `<base>.TICKET.md` or `<base>.REQUIREMENTS.md` as input: the ticket may have been fetched
+again since, beside its file or in a sibling `<base>-vN/` directory. So first search the whole
+planning directory, never only the file's own, for `**/<base>*.TICKET.md` (`<base>` without any
+`-vN`; one with no `.TICKET.md` under the shorter name, bare or with another `-vN`, is the slug's
+own and stays), keeping only `<base>.TICKET.md` and `<base>-vN.TICKET.md`: the highest `-vN` is the
+ticket file, and replaces an older one given as input — say so.
+
+An existing `.REQUIREMENTS.md` (a re-run, e.g. once a blocking answer is in): read it and that
+ticket file first — none for a tracker ticket → re-read it there, asking for its URL or id when the
+file doesn't name it; grill only on what changed since, and update it in place.
 
 ## What, not how — but verified against the code
 
@@ -38,6 +44,13 @@ You cannot define the "what" in a vacuum. Every requirement must be checked agai
 code, config, and design** — a ticket may be stale, ambiguous, contradicted by the codebase, or
 depend on upstream work that isn't implemented yet (e.g. a prerequisite ticket still open). Reading
 the code here is for *validating* requirements, not for designing the solution.
+
+The actual code is the base the work starts from, per repo: a branch named by the user, the
+project's docs or the ticket, or one holding unmerged work the ticket depends on (in doubt, ask
+first), else the default branch (of the `upstream` remote when one exists, else `origin`). Fetch
+it and read at that ref (`git show <ref>:<path>`, `git grep <pattern> <ref>`) wherever the working
+tree differs from it; no remote, or a failed fetch → the ref as it stands locally. Local-only work
+the ticket depends on (unpushed, uncommitted) is read as it stands.
 
 ## Golden rule: never guess — ask
 
@@ -56,7 +69,9 @@ the code here is for *validating* requirements, not for designing the solution.
   existing ones don't cover Z"), search every repo the feature spans for the concept — "not found
   under the name the ticket used" is not "not present".
 - Verify both sides of an integration: if a requirement relies on another layer behaving a certain
-  way, open that layer and confirm it.
+  way, open that layer and confirm it. Whatever consumes what the ticket delivers (a dependent
+  ticket, a second build tool, a client) is such a layer: confirm it accepts every value the
+  requirements fix (a language standard, a format, where a value is defined).
 
 ## Reconcile against the design when one is referenced
 
@@ -73,12 +88,23 @@ part of the spec. Visual decisions made without seeing it lock in wrong defaults
 ## Read relevant related tickets — context, not scope
 
 When the ticket references others that matter to it (BE/FE counterparts, dependencies, follow-ups),
-read them too — they complete the picture and sharpen how this ticket's requirements are meant. A
+or others build on it, read them too — they complete the picture and sharpen how this ticket's
+requirements are meant. A ticket seldom names its dependents: search the tracker once for others
+citing this ticket's id. No tool can search it, or nothing relevant turns up → move on; a hit whose
+reliance on this ticket stays unclear once read (e.g. that part still TBD) is a grill question. A
 `## Ticket set` section in the ticket file lists locally fetched siblings: read every linked
 `.TICKET.md` before grilling; for tracker-only references, judge relevance before fetching, then
 fetch one the way Input does. What a sibling supplies — execution order, contracts it owns,
 superseded-spec notes — is context only, never requirements: scope stays this ticket's, and
 anything a sibling suggests changing is a question for the user, never a silent scope change.
+
+A related ticket's own `.REQUIREMENTS.md` or `.PLAN.md`, finished or not (beside its ticket file,
+or under its id among the planning documents), may claim work this ticket asks for too: read each
+before grilling, and just before writing any that changed or appeared since, as another session
+may be refining it meanwhile. Each deliverable both claim is a grill question on who builds it;
+one this ticket gives up is an Override naming the ticket that builds it, and a change the other
+ticket's file then needs is drafted for the user in the closing message, never written. None found
+or reachable → nothing more to check.
 
 ## A prior ticket review is leads, never facts
 
@@ -99,7 +125,8 @@ the highest earlier version's (down to the unsuffixed base). A tracker ticket wi
 has its slug and target path confirmed before the first grill question, so the check runs there;
 an idea in words has them confirmed once its goal and scope are shaped, before the branch
 grilling, and the check runs then, at that path only. Found and not the input → say so, name the
-`.PLAN`/`.MANUAL-TEST` of that base that would go stale, and ask once:
+`.PLAN`/`.MANUAL-TEST` of that base that would go stale, and, unless the invocation settles it, ask
+once:
 
 - **Update in place** (recommended): read that file and the highest `-vN` ticket first, grill only
   on what changed, keep settled decisions, update the same file.
@@ -113,13 +140,13 @@ Never a `-vN` REQUIREMENTS copy beside a ticket of another base; never asked aga
 After gathering and code-verifying, **grill** the user — interview relentlessly, never guessing
 what they could clarify — to close every remaining decision:
 
-- One question at a time, each with your recommended answer, worded so that "yes" accepts it, via
-  `explain-in-simple-language` when available.
-- Facts are yours to find (codebase, docs, tool output): look them up, never ask. Decisions are
-  the user's. Never bundle a code-answerable sub-question into a grill: "Which name, type, shape,
-  or pattern fits?" is code-answerable — match the closest existing analogue, and let that
-  verified convention outrank the ticket's contrary suggestion. Grill only on what genuinely
-  remains (product intent, cross-task timing).
+- One question at a time, each with your recommended answer and its reason, worded so that "yes"
+  accepts it, via `explain-in-simple-language` when available.
+- Facts are yours to find (codebase, docs, tool output, what the user's own edits show): look them
+  up, never ask. Decisions are the user's. Never bundle a code-answerable sub-question into a
+  grill: "Which name, type, shape, or pattern fits?" is code-answerable — match the closest
+  existing analogue, and let that verified convention outrank the ticket's contrary suggestion.
+  Grill only on what genuinely remains (product intent, cross-task timing).
 - Walk each branch of the decision tree, resolving dependencies between decisions, until there is
   shared understanding and no open branch that blocks implementation.
 
@@ -133,6 +160,31 @@ A blocking question only someone else can answer: write the file anyway, with th
 Open questions marked **blocking**, naming who answers it and the question drafted ready to send
 (via `use-conversational-language` when available). Print no hand-off commands while a blocking
 entry exists, only the one for once the answer is in: `/refine-ticket <path>.REQUIREMENTS.md`.
+
+## Bug tickets
+
+A ticket is a bug when its tracker type says so (a fetched file's `**Type**` header line, else the
+tracker's type field); with no type (an idea, pasted text, a typeless tracker), when its text
+reports existing behaviour breaking what should already work, not a wish to change what works as
+intended. A non-bug type whose text reads like a bug, or a case neither settles, is a grill
+question.
+
+For a bug, try to reproduce it with what the project already provides (running the app, an
+existing command or test), the smallest that shows it: a unit test before an integration test
+before e2e or the running app, a larger one only when the bug lies in how parts connect. No
+scratch script, no source edit, no tracked file written. A run's side outputs (build output,
+caches, coverage, reports, snapshots) may land only in scratch space or git-ignored paths; a run
+that would write elsewhere is not made, and the bug counts as not reproduced. A run acting on
+shared or external state (a remote service, a shared database) is a grill question, never made
+unasked. A run exercises the checkout: where that differs from the base, the Reproduction part
+names the commit and any uncommitted changes it ran on, and a result the base's code contradicts
+is a grill question.
+
+Not reproduced (the attempt didn't show it, or nothing in the project can try it, e.g. a
+production-only or external-integration bug) is a grill question on where it occurred
+(environment, data, version), per the Golden rule's local-environment line; never assume it fixed
+or invalid. Still unreproduced after grilling → the Reproduction part says so and why; that alone
+is not blocking.
 
 ## "Already exists" / "reuse X" is a directive
 
@@ -169,9 +221,12 @@ Six parts (Verified codebase facts, Overrides, and Open questions may be empty �
    shapes, existing analogues, integration points. Byproduct only — never explore beyond what
    refinement itself needs — and only facts a fresh session would need a search to rediscover.
    Anchor to paths and identifiers; line numbers are hints — they drift. *What is true today*,
-   never *how to change it*. When non-empty, open with one line pinning the commit (short hash,
-   noting uncommitted changes if the tree is dirty) and absolute date, warning the code may have
-   changed since and specifics need re-verifying.
+   never *how to change it*. When non-empty, open with one line pinning, per repo, the ref and
+   commit read (short hash, noting any uncommitted changes read, or a failed fetch) and absolute
+   date, warning that the code may have changed since and specifics need re-verifying, and that a
+   checkout lacking that commit is behind these facts and needs updating first, unless the ref was
+   merged or rewritten since. A re-run re-checks the facts it keeps before moving their pin
+   (`git diff <old>..<new> -- <cited paths>`).
 3. **Requirements** — deduplicated functional + technical list. Tag each item with its source in
    the input: a ticket field (`(Description)`, `(AC)`, `(Comment)`), the user's idea statement
    (`(Idea)`), a grilling answer (`(Grilling)`), a review comment by its opening words and
@@ -187,49 +242,57 @@ Six parts (Verified codebase facts, Overrides, and Open questions may be empty �
 5. **Open questions** — non-blocking ambiguities, each with your tentative answer and why it's
    non-blocking. A blocking question appears here only marked **blocking**: one someone else must
    answer (above).
-6. **Acceptance criteria** — flat, verifiable checklist the implementation must satisfy.
+6. **Acceptance criteria** — flat, verifiable checklist the implementation must satisfy; every
+   requirement has one that fails when that requirement is broken, never only one that passes
+   either way (a green build cited for the version it must pin). A command in a criterion is
+   confirmed in the code to run as written and to change nothing where it runs, else the
+   criterion says what it changes. A "none left"
+   criterion (a removal, a doc sweep) gives its exact search — each removed name as a whole
+   word, in every form it is written (case and separator variants) — with an allow-list of
+   legitimate hits, and the hits outside that list it finds on the base today: like a
+   bug's regression test, it must be seen failing, since a search too narrow passes while stale text
+   remains. A search that finds none is widened to the forms the name is actually written in;
+   still none, the criterion records that nothing is left to remove.
+
+A bug adds a **Reproduction** part right after Context: the steps, what they show now (observed),
+what they should show (expected), and whether you reproduced it and how, or why not.
 
 Each requirement is self-contained; user-facing strings that must stay in a given language are
 quoted verbatim.
 
-Done when the six parts are present and
+Done when the six parts, plus Reproduction for a bug, are present and
 `grep -niE "as discussed|we agreed|see ticket|as mentioned"` on the file returns nothing.
 
 ## Boundaries
 
 - Do **not** write an implementation plan or describe "how".
-- Do **not** modify any source files. The only files written are the REQUIREMENTS document, the
-  ticket file a delegated fetch-ticket writes, and the assets and ticket entries an
-  `/attach-to-ticket` run in answer to the attachments question writes.
+- Do **not** modify any source files. The only files written, a reproduction run's side outputs
+  aside (Bug tickets), are the REQUIREMENTS document, what a delegated fetch-ticket writes, and
+  what an `/attach-to-ticket` run in answer to the attachments question writes.
+- Beyond the target path and existing-requirements questions above, no need to ask for permission to
+  write the document.
+- Unasked, do **not** write to the tracker or send a drafted question.
 
 When done, state — in **project-relative paths** — that the requirements file is ready, then hand
-off each next phase as its own fenced block under the label quoted below, holding one
-copy-pasteable launch command — phase-prefixed session name and prompt combined, so one paste starts
-the session — in the launch syntax of the agent tool in use (vendor-agnostic — `claude` below is
-only the example), the session named with the phase prefix plus the requirements file's slug; a
-block only when its skill is available, in either form:
+off each next phase as its own fenced block under the label quoted below, holding the bare prompt,
+after one line saying to run one in a fresh session or after clearing this one (`/clear` is only the
+example); a block only when its skill is available (look in the agent's skills and plugin dirs, as
+manual-only skills are missing from the in-session list):
 
 "Harden the requirements first, so a fresh reviewer challenges them before planning:"
 
 ```
-claude --name harden-requirements-<slug> "/harden-artifact <path>.REQUIREMENTS.md"
+/harden-artifact <path>.REQUIREMENTS.md
 ```
 
 "Plan the implementation:" (starting "or" when the harden block precedes it)
 
 ```
-claude --name create-plan-<slug> "/create-implementation-plan <path>.REQUIREMENTS.md"
+/create-implementation-plan <path>.REQUIREMENTS.md
 ```
 
 "Write the QA manual test:"
 
 ```
-claude --name create-manual-test-<slug> "/create-manual-test-instructions <path>.REQUIREMENTS.md"
+/create-manual-test-instructions <path>.REQUIREMENTS.md
 ```
-
-The phase prefix (`create-plan-`, `execute-plan-`, …) keeps the pipeline phases distinguishable in
-the session list.
-
-Then offer the alternative: one line offering to clear the current session (vendor-agnostic —
-`/clear` is only the example; use the clear command of the agent tool in use) and run the next
-phase here, then the same labelled blocks with the bare prompts.

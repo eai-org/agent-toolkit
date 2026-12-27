@@ -1,0 +1,9 @@
+{
+  "name": "gamma", "type": "skill",
+  "branch": "the-sweep/gamma", "pr": null, "changed": false,
+  "words_before": 100, "words_after": 100, "walk_through_only": false,
+  "test_runs": {"before": null, "after": null, "other": ["test/cheap-model-test/runs/2026-01-02-0330-beta"]},
+  "agent_usage": {"tokens": 50},
+  "not_tested": [],
+  "earlier_items": []
+}

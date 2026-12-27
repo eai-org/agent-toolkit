@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.0"
+  version: "1.6"
 ---
 
 # Self-review
@@ -21,41 +21,46 @@ blindness, so someone else's PR has nothing to escape and belongs to `maintainer
 
 ## Resolve the changeset
 
-1. Resolve source and target. No input → current branch against the auto-detected target: the
-   default branch of the `upstream` remote when one exists (fork workflow), else of `origin` —
-   via `git ls-remote --symref <remote> HEAD`, never the often-absent local
-   `refs/remotes/<remote>/HEAD`; that failing (e.g. offline), the sole existing candidate among
-   `main`, `master`, `develop`/`development` (preferring `upstream`'s remote-tracking ref, then
-   `origin`'s, then the local branch) — still ambiguous or none → ask. Explicit branches in the
-   invocation win; a detached HEAD → ask which branch is under review. State the chosen target.
+1. Resolve source and target. No input → current branch against the base of its open PR when the
+   forge shows one, else the auto-detected target: the default branch of the `upstream` remote
+   when one exists (fork workflow), else of `origin` — via `git ls-remote --symref <remote> HEAD`,
+   never the often-absent local `refs/remotes/<remote>/HEAD`; that failing (e.g. offline), the
+   sole existing candidate among `main`, `master`, `develop`/`development` (preferring
+   `upstream`'s remote-tracking ref, then `origin`'s, then the local branch) — still ambiguous or
+   none → ask. Explicit branches in the invocation win; a detached HEAD → ask which branch is
+   under review. State the chosen target.
 2. The reviewed state is the source as it stands — working tree when checked out, else tip.
    Uncommitted work is reviewed, not blocked, once the author sorts it: modified tracked files
    are part of the change or deliberate local-only tweaks (build config, data paths), the latter
    excluded from the diff (pathspec) and named in a procedural caveat — exclusion drops the whole
    path, so a tweak atop a changed file the author stashes first; untracked files likewise, and
-   since the diff can't see them, those that belong the author `git add`s first — a forgotten one
-   ships unreviewed later. The reports this skill writes need no sorting and are always excluded.
+   since the diff can't see them, those that belong the author `git add`s first (under autoaccept,
+   the agent — Disposition walk) — a forgotten one ships unreviewed later. The reports this skill
+   writes need no sorting and are always excluded.
    Nothing beyond the tip reviewed → **pinned** to its SHA; otherwise **unpinned** — reviewed,
    but with no SHA for a maintainer to check the pushed head against, until stamped. Pinned is
    preferable, so suggest committing first when the work is ready for it — never insist, the
    stamp closes the gap later.
 3. `git fetch` the target's remote (local-only target → nothing to fetch; a failed fetch → say
-   so and ask rather than diff stale refs), then diff from the merge base `<base>` of target and
-   source: `git diff <base>` for the working tree, `git diff <base> <source>` for a tip. No merge
-   base → usually a shallow clone or wrong target: deepen (`git fetch --unshallow`) and retry,
-   else ask — never fall back to diffing against the target itself, which presents its own
-   commits as the author's. Empty diff → probably a wrong target (typical: a fork's default
-   branch already holding the commits) — say so and ask for the true one; it needs no local
-   ref, `git fetch <url> <branch>` works by URL.
+   so and ask rather than diff stale refs), then diff from the merge base `<base>` of source and
+   target — its remote-tracking ref where one exists, not the local branch unless the author asks
+   for the local one: `git diff <base>` for the working tree, `git diff <base> <source>` for a tip.
+   No merge base → usually a shallow clone or wrong target: deepen (`git fetch --unshallow`) and
+   retry, else ask — never fall back to diffing against the target itself, which presents its own
+   commits as the author's. Empty diff → probably a wrong target (typical: a fork's default branch
+   already holding the commits) — say so and ask for the true one; it needs no local ref,
+   `git fetch <url> <branch>` works by URL.
 4. Assemble the submission metadata as one block, hashed like the diff: the lines `subjects:`,
    `title:`, `body:`, `issues:` in that order, each followed by its value's lines verbatim —
    subjects from `git log --format=%s <base>..<source>`; from the target forge's open PR of source
-   into target, its title, description and the issue ids it lists as linked (as the forge shows
-   them, sorted, one per line); nothing under a label without a value (e.g. no PR yet) — every
-   line LF-terminated, CRLF folded to LF, each value's trailing blank lines dropped.
+   into target, its title, its description less any pasted self-review report, and the issue ids
+   it lists as linked (as the forge shows them, sorted, one per line); nothing under a label
+   without a value (e.g. no PR yet) — every line LF-terminated, CRLF folded to LF, each value's
+   trailing blank lines dropped.
 
 Done when source branch, target, reviewed state (SHA, or working tree on SHA), the diff's hash
-(`git diff … | git hash-object --stdin`) and the metadata's are recorded and the diff is non-empty.
+(`git diff --src-prefix=a/ --dst-prefix=b/ … | git hash-object --stdin`) and the metadata's are
+recorded and the diff is non-empty.
 
 ## Project rules file
 
@@ -67,7 +72,9 @@ states whether it was found and applied.
 
 ## Review
 
-A report already present → Stamp (below) the latest first.
+A report on this change already present → Stamp (below) the latest first. One on another PR of the
+same task (a plan split into PR groups) is no earlier round of this one: start at round 1, under
+the next free name.
 
 Load and follow [fresh-eyes-review](../fresh-eyes-review/SKILL.md) on the reviewed state — whole
 in a changeset's first round, narrowed per Rounds below in any later one — inputs all explicit, so
@@ -93,21 +100,27 @@ it runs without its confirmation step — with:
   redundancy — hedged speculation is out, zero findings is a valid outcome;
 - an instruction to the reviewer to report back the harness and model it ran on.
 
-Done when the reviewer has returned its findings — possibly none — its provenance, and its
-coverage.
+Done when the reviewer has returned its findings — possibly none — its provenance, its coverage, and
+what it could not test, if anything.
 
 ## Disposition walk
 
-Before the first finding, check which planning documents the task has (ticket, requirements,
-plan) and read any that exist: recommendations must weigh the full story. These documents still
-never reach the reviewer, which sees only the distilled intent (Review above).
+Before the first finding, save the diff in scratch space and hash it as in step 3, since the user
+may edit during the review or the walk (Rounds uses both), and check which planning documents the
+task has (ticket, requirements, plan) and read any that exist: recommendations must weigh the full
+story. These documents still never reach the reviewer, which sees only the distilled intent (Review
+above).
 
 One finding at a time, recommending a disposition with a one-line why, worded via
 `explain-in-simple-language` when available — the author decides, and discussing the finding is
 offered as visibly as the dispositions themselves, never left an implicit escape hatch. Anything
 the author says that isn't a disposition is discussion, not a decision: answer the question, check
 the code, revise the recommendation, do what they ask with the finding — then the walk returns to
-that same finding, still open. Three dispositions close one:
+that same finding, still open. Before recommending or applying a fix, read the lines the finding
+cites with the whole function or section around them, plus the code behind every fact the fix
+relies on, a reviewer's claim about another file included — a search hit proves nothing; reviewers
+misread code too, and a fix taken on trust can be disproved a round later. Three dispositions close
+one:
 
 - **fix** — apply it to the working tree now; committing stays the author's move. Submission
   metadata (PR title, description, commit subjects) the agent only drafts — applying it is the
@@ -122,9 +135,9 @@ that same finding, still open. Three dispositions close one:
 
 Never drop or soften a finding: every one appears in the report with its disposition. Dispositions
 carry forward across rounds: a re-raised finding matching a dismissed or deferred one keeps that
-disposition and is not re-walked; one matching a fixed finding means the fix didn't hold — reopen it
-and walk it again, except an unapplied metadata draft: pending, not failed. The report lists each
-finding once, with its latest disposition.
+disposition and is not re-walked, unless it brings evidence the earlier one lacked; one matching a
+fixed finding means the fix didn't hold — reopen it and walk it again, except an unapplied metadata
+draft: pending, not failed. The report lists each finding once, with its latest disposition.
 
 **Autoaccept** — the word `autoaccept`, in the invocation or said at any point of the walk, hands
 the remaining dispositions of this invocation, later rounds included, to the agent: each finding
@@ -133,7 +146,9 @@ line with the why — a dismissal with the agent's reason, a deferral as a note 
 ticket or comment text drafted in the session and the finding listed at Wrap up for filing. Only a
 fix that would reshape the change (a redesign, scope beyond the finding) still asks. Later rounds
 start at once on the working tree, the commit proposal moving to Wrap up; asks before the walk
-(target, intent) stand. The report gains a procedural caveat naming where it began
+(target, intent) stand, except step 2's untracked files: the agent sorts them itself and `git add`s
+those that belong, naming them in a procedural caveat — staging only, committing stays the
+author's. The report gains a procedural caveat naming where it began
 (`Dispositions decided by the agent from round 1, finding 3`).
 
 Done when every finding of the round is dispositioned and diff and metadata re-hashed as in steps
@@ -158,31 +173,35 @@ its reach. The reviewer gets the full current diff as reference, plus:
   files only.
 
 The delta must be exact, else the round runs full, saying why. Exact: the fixes the walk applied —
-possibly none — when the diff hash the walk took still matches at round start, or none in the
-round a Stamp with **Diff** equal orders; else `git diff <SHA>` (a tip: `<SHA> <source>`), with
-step 2's exclusions, when the last reviewed state is a commit `<SHA>` whose merge base with the
-target is still `<base>`. Full also whenever the author asks or project rules require it.
-Submission metadata whose hash differs from the last round's (none recorded → differs) — a fix the
-author applied, a new commit's subject — joins the delta as its re-read text, judged against the
-diff it describes; alone, it still earns a round.
+possibly none — when the diff still had the round's hash as the walk began, at its end differs from
+the saved one by those fixes alone, and its hash still matches at round start, or none in the round
+a Stamp with **Diff** equal orders; else `git diff <SHA>` (a tip: `<SHA> <source>`), with step 2's
+exclusions, when the last reviewed state is a commit `<SHA>` whose merge base with the target is
+still `<base>`. Full also whenever the author asks or project rules require it. Submission metadata
+whose hash differs from the last round's (none recorded → differs) — a fix the author applied, a new
+commit's subject — joins the delta as its re-read text, judged against the diff it describes; alone,
+it still earns a round.
 
 Rounds stop when one earns no fresh round — nothing uncovered, nothing fixed (clean, or every new
 finding dismissed, deferred or a draft still unapplied), no metadata changed — or at the cap of 3
-per invocation, there to bound cost; the author can stop earlier at any point, or explicitly ask
-for rounds beyond the cap. Every fix no later round covered — an unapplied draft included — leaves
-a "fixes not re-reviewed" caveat in the report naming it.
+per invocation, there to bound cost; the author can stop earlier at any point, or explicitly ask for
+rounds beyond the cap. Every fix no later round covered — an unapplied draft included — leaves a
+"fixes not re-reviewed" caveat in the report naming it. What a round could not test earns no round,
+at Stamp either; its caveat stays until a later round tests it.
 
 Done when a stop condition has ended the rounds.
 
 ## Report
 
-`<slug>.SELF-REVIEW.md` in the task's planning home, per the project's planning-directory
-convention (e.g. `.agents/plans/<slug>/`); reuse the slug of the task's existing artifacts
-(ticket, requirements, plan) — none → derive it from context (branch name, the changes); no
-planning home resolvable → default to `.agents/plans/<slug>/`, stating the choice rather than
-asking. Later rounds update the file this invocation wrote; a re-invocation carries the latest
-file's dispositions forward into the next free name — `<slug>.SELF-REVIEW-2.md`, `-3`, … —
-holding only its own rounds, numbered on from it, never overwriting; a stamp alone edits the
+`<slug>.SELF-REVIEW.md` in the task's planning home, per the project's planning-directory convention
+(e.g. `.agents/plans/<slug>/`); reuse the slug of the task's existing artifacts (ticket,
+requirements, plan) — none → derive it from context (branch name, the changes); no planning home
+resolvable → default to `.agents/plans/<slug>/`, stating the choice rather than asking. Later rounds
+update the file this invocation wrote; a re-invocation writes the next free name —
+`<slug>.SELF-REVIEW-2.md`, `-3`, … — never overwriting: only its own rounds, preceded by the carried
+findings (those of the latest file on this change that these rounds don't list), one line each with
+its disposition, and by what that file says could not be tested and these rounds did not test;
+rounds and findings number on from there, **Outcome** counts them all. A stamp alone edits the
 latest in place. The newest is the one to paste into the PR description or a comment. None is for
 committing, unless the project rules file says otherwise — either way committing is the author's
 move, never the agent's.
@@ -191,12 +210,12 @@ Two parts — maintainers drown in AI-generated review walls, so the visible par
 Visible, each line its own paragraph (blank lines between, no blockquote): the heading, **Outcome**,
 outcome-weakening caveats, **Reviewed**, **By**, verification evidence (e.g. testing performed).
 Everything else collapses into `<details>`, in order: **Intent**, **Project rules**, **Diff**,
-**Metadata**, procedural caveats, the rounds; the blank line after `</summary>` is required —
-without it the markdown inside won't render. Placement, unless project rules explicitly override:
-a caveat is visible iff it weakens what **Outcome** claims (fixes not re-reviewed, incomplete
-coverage naming the unreviewed files, a same-context fallback), procedural confirmations (e.g.
-files confirmed local-only) collapse; any other line is visible iff it records verification
-performed or qualifies the outcome — proof-of-process collapses.
+**Metadata**, procedural caveats, carried findings, the rounds; the blank line after `</summary>` is
+required — without it the markdown inside won't render. Placement, unless project rules explicitly
+override: a caveat is visible iff it weakens what **Outcome** claims (fixes not re-reviewed,
+incomplete coverage naming the unreviewed files and what could not be tested, a same-context
+fallback), procedural confirmations (e.g. files confirmed local-only) collapse; any other line is
+visible iff it records verification performed or qualifies the outcome — proof-of-process collapses.
 
 Compact above all: one line per finding, fusing location and concrete failure; the full prose stays
 in the session. The **Reviewed** line always carries the latest round's state (`working tree on
@@ -273,9 +292,10 @@ with its number and the why, a deferred one also with what to file:
 - Dismissed (<count>): …
 
 Fixed or deferred findings sharing a cause that a governing skill or doc covers, or should — a
-rule missing, or present yet not followed — are a lesson: when `self-improve` is available, print
-it in one line with its target and offer to run it — never run it unasked, never put it in the
-report. One-off slips earn no offer.
+rule missing, or present yet not followed — are a lesson: when `self-improve` is available (look
+in the agent's skills and plugin dirs, as manual-only skills are missing from the in-session
+list), print it in one line with its target and offer to run it — never run it unasked, never put
+it in the report. One-off slips earn no offer.
 
 Done when all are printed.
 
@@ -283,4 +303,6 @@ Done when all are printed.
 
 - Files written, scratch aside: the report, and the fixes the author approved during the walk —
   nothing else.
-- Read-only git plus `git fetch`; no commit, push, or PR operation — publishing is the author's.
+- Read-only git plus `git fetch` and, under autoaccept, `git add` of step 2's untracked files; no
+  commit, push, or PR operation unless the author explicitly asks — publishing is the author's
+  call.

@@ -4,7 +4,7 @@ description: Author or refine a skill for maximum token economy without losing i
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 license: MIT
 metadata:
-  version: "1.24"
+  version: "1.31"
 ---
 
 # Compact skill creator
@@ -52,11 +52,14 @@ Compress *within* a type — but never starve a Mandatory trigger to save a few 
 In every type, never use `:` in the description — `: ` in the unquoted value breaks some agents'
 YAML parsers; avoid the character rather than quote it.
 
-Two sharpeners for the trigger wording:
+Three sharpeners for the trigger wording:
 
 - **One trigger per distinct path** through the skill. Phrasings collapse only when they lead the
   agent down the same path (true synonyms — "review a branch" / "check changes before merging");
   never collapse triggers that name different inputs or modes (a PR link vs a bare branch name).
+- **The observed error is a trigger path too** for a Mandatory or Self-Evident skill that fixes a
+  failure mode: the description names the error the agent hits during other work, in the error's
+  distinctive words, never its whole message.
 - **Front-load the skill's leading word** (see compact-docs-writer). When the description carries
   the word the user's prompts and docs already use, the agent links that shared language to the
   skill and fires it more reliably.
@@ -120,8 +123,9 @@ disclosed doc).
    branch of the skill's design tree, resolving dependencies between decisions one at a time —
    never fire a fixed batch of questions once and then draft. Cover at least the purpose, **trigger
    type**, and any unavoidable coupling, plus whatever each answer opens up. Ask one question at a
-   time, each with your recommended answer, worded via `explain-in-simple-language` when
-   available; if a question can be answered by exploring the codebase, explore instead of asking.
+   time, each with your recommended answer and its reason, worded via `explain-in-simple-language`
+   when available; if the codebase or the user's own edits can answer a question, explore instead
+   of asking.
    A skill reading what other skills produce, or stepping into their hand-offs, takes its input
    types, the options its own hand-off carries on, and the files it must never write from a search
    of every such skill — never from the one pipeline in mind.
@@ -142,6 +146,8 @@ disclosed doc).
    compaction and removal-audit checks):
    - Wording agent-agnostic? Project coupling contained? Cross-references limited to declared
      dependencies or a real operational benefit?
+   - Made generic from a project-specific skill? Each thing that project's docs supplied (a file
+     path, a limit, the reader's level) has a stated source or a default.
    - Trigger type identified, and the description written to fit it? Test it, reading only the
      description:
      - Mandatory or Self-Evident: write three prompts the skill must fire on and three near
@@ -153,31 +159,36 @@ disclosed doc).
        invocation work?
 
      Reword until all hold.
-   - Body consistent with itself? Every "never" checked against each step and source it could
-     forbid; every advertised input type handled by each step that touches it (a check fitting
-     only one type fails the rest); every write surfaced where its reader looks — when a later
+   - Body consistent with itself? Every "never" and every new rule checked against each step,
+     source and bundled script it binds; every advertised input type handled by each step that
+     touches it, and every kind of file the skill writes by each check over its output (a check
+     fitting only one fails the rest); every write surfaced where its reader looks — when a later
      phase reads only a document derived from the edited one, the addition reaches that one too.
+   - Writes files that outlive a session? It says what creates each and what keeps it current.
    - Spawns a subagent, reviewer or fork? Its brief and its return are defined: what it receives,
      what it reports back (paths written, verdicts, blockers, edits made, what it did not check),
-     and that it hands nothing off itself.
+     and that it hands nothing off itself. It, or a check, reads a not-yet-applied draft laid out
+     in scratch at its repo-relative paths with the unchanged files its links reach, never the
+     working-tree originals or a removed or renamed file.
    - Creating: hand a fresh agent (a subagent when the tool offers one, else a prompt the user
-     runs in a clean session) only the draft and one realistic input; have it walk the draft dry,
-     writing, committing and posting nothing, narrating step by step and listing each point where
-     the text is ambiguous, contradictory or silent. Each point loops back to draft; done when the
-     run reports none. Improving: offer the run, never require it.
+     runs in a clean session) only the draft, laid out as above, and one realistic input; have it
+     walk the draft dry, writing, committing and posting nothing, narrating step by step and
+     listing each point where the text is ambiguous, contradictory or silent. Each point loops
+     back to draft; done when the run reports none worth fixing. Improving: offer the run, never
+     require it.
    - No new or grown inline chunk meets the split test (progressive disclosure)?
    - Steps end on checkable, exhaustive completion criteria?
-   - [scripts/check-skill.sh](scripts/check-skill.sh) `<skill-dir>` passes? While the draft sits
-     in scratch, set `CHECK_SKILL_AS=<real folder>`. It holds the conventions above that a script
-     can check (wrap, links, frontmatter) and prints the version at HEAD, merge base and working
-     tree for step 6; fix every failure before presenting.
+   - [scripts/check-skill.sh](scripts/check-skill.sh) `<skill-dir>` passes on the draft laid out
+     as above, with `CHECK_SKILL_AS=<real folder>`? It holds the conventions above that a script
+     can check (wrap, links, frontmatter) and prints the version at HEAD, merge base, working tree
+     and draft for step 6; fix every failure before presenting.
 6. **Present & confirm** through compact-docs-writer (diff + word delta measured from the files,
    applied only on approval). In improve mode the draft **includes a version bump** — the last
    component, unless the author names a value — never a question put to the user. Skip it only
    when the version was already raised, uncommitted or on the branch against its target, verified
    from git (version at HEAD and at the merge base vs working tree), never from session memory:
    the repo may have moved concurrently. A version line saying `base unknown` or `no merge base`
-   never reads as "not bumped": resolve the target as self-review does — the `upstream` remote's
+   never reads as "not bumped": resolve the target — the `upstream` remote's
    default branch when one exists, else `origin`'s, via `git ls-remote --symref <remote> HEAD`;
    offline, the sole existing candidate among `main`, `master`, `develop`/`development` — and
    rerun the script with `CHECK_SKILL_BASE=<ref>`; still unknown → ask the user only which branch

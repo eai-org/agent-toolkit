@@ -20,7 +20,8 @@ Tools to create and continuously improve the skills and docs your agents rely on
 - **[compact-skill-creator](./skills/compact-skill-creator/SKILL.md)** — create or edit skills,
   keeping them lean and efficient.
 - **[self-improve](./skills/self-improve/SKILL.md)** — capture a lesson into the skill, doc or check
-  that governs it, so mistakes aren't repeated and agents keep getting better at the project.
+  that governs it, so mistakes aren't repeated and agents keep getting better at the project (say
+  `autoaccept` to have clear-cut edits applied without confirming each diff).
 
 ### Context & memory hygiene
 
@@ -48,10 +49,6 @@ then let a fresh session execute them one at a time and consolidate the changes.
 - **[attach-to-ticket](./skills/attach-to-ticket/SKILL.md)** — save a pasted screenshot, a file
   or a URL beside a fetched ticket and reference it from the ticket file, e.g. to fill an
   attachment the fetch could not download.
-- **[grill-me](./skills/grill-me/SKILL.md)** — get interviewed relentlessly about a plan, design
-  or idea, one question at a time, each with a recommended answer, until every branch of the
-  decision tree is resolved; ends with a paste-ready list of the settled decisions. Adapted from
-  [Matt Pocock's grill-me](https://github.com/mattpocock/skills) (MIT, copyright 2026 Matt Pocock).
 - **[refine-ticket](./skills/refine-ticket/SKILL.md)** — define the "what" of a task: validate the
   ticket — or a raw idea you want to brainstorm — against the codebase, settle open decisions
   together, and save a self-contained requirements doc a fresh session can pick up. Takes a
@@ -59,6 +56,12 @@ then let a fresh session execute them one at a time and consolidate the changes.
 - **[create-implementation-plan](./skills/create-implementation-plan/SKILL.md)** — define the
   "how" of a task: turn the requirements into an implementation plan, settling the technical
   decisions together, then save it for a fresh session to execute.
+- **[ensure-self-contained-doc](./skills/ensure-self-contained-doc/SKILL.md)** — before closing
+  the session that wrote a document for a fresh session (requirements, a plan, a brief, a saved
+  prompt), make sure it is self-contained: a fresh-context reader plans the work from it and reports
+  every question, contradiction and silent assumption, and the session fills in what the next
+  session needs from what it knows, asking you the rest. It never checks whether the document's
+  claims are true, which is harden-artifact's job.
 - **[harden-artifact](./skills/harden-artifact/SKILL.md)** — harden a requirements doc or a plan
   before the next phase picks it up: a fresh-context reviewer tests every deviation from the
   ticket and every claim against the code and related tickets, the session challenges each
@@ -72,16 +75,35 @@ then let a fresh session execute them one at a time and consolidate the changes.
 - **[execute-plan-tasks](./skills/execute-plan-tasks/SKILL.md)** — execute one task of that
   breakdown at a time: implement it, verify it, tick it off in the plan, and hand it back for
   review before the next; when a group is done, hand it to self-review (if installed) before the
-  next group starts.
+  next group starts. A task whose approach fails twice, or needs reshaping, stops unticked with a
+  hand-off to re-plan or harden the plan (if installed).
 - **[create-manual-test-instructions](./skills/create-manual-test-instructions/SKILL.md)** —
   derive manual test steps from a ticket or requirements file, or from a code change (branch,
   PR, commit range, diff), useful for the developer or QA.
 - **[handover](./skills/handover/SKILL.md)** — package a finished change for its reviewers:
-  what it does and why, the decisions and plan deviations worth knowing, and a review guide —
-  paste-ready as the PR description. [More about handover](https://medium.com/engineering-in-the-age-of-ai/the-missing-step-in-agentic-coding-the-handover-d1963c3d2c1d).
-- **[prepare-prompt](./skills/prepare-prompt/SKILL.md)** — write the prompt that hands this
-  session's work to a fresh session — what exists, what is open, what to do and in what form, the
-  facts it cannot derive — as short as the next session allows.
+  what it does and why, the decisions and plan deviations worth knowing, a review guide, and a
+  diagram or tree wherever the diff alone hides the change's shape — paste-ready as the PR
+  description. [More about handover](https://medium.com/engineering-in-the-age-of-ai/the-missing-step-in-agentic-coding-the-handover-d1963c3d2c1d).
+
+#### Workflow band
+
+A Claude Code mod that shows the current task above the prompt: a steps row (☑ done, ▣ current,
+☐ to do, ? unknown, ⚠ stopped; a done step opens its file) with `▶ Run <step>` for the next skill,
+which first asks whether to clear a session that already has a conversation, and a numbers row
+(cost, last turn, agent time, reuse, open callers, tests, tokens, turns) with Copy (as Markdown) and
+Expand. Expand opens a side pane with a task picker, every step with its file and skill buttons, a
+progress bar of the tasks executed, the PR's tasks, and the task's other files. It follows the task
+the last workflow skill ran on (this session, then this checkout, then the repo), else the newest
+under `.agents/plans/`.
+Each workflow's folder can be set in `.agents/workflow-band.json`, e.g.
+`{ "folders": { "rpac": ".agents/plans" } }`.
+A clicked file opens in VS Code when Claude Code runs in VS Code's terminal, else in the system's
+default app.
+
+`/workflow-band off` hides it, `/workflow-band on` brings it back, across sessions. Claude Code
+2.1.319 or later, [plugin install](./docs/install-skills.md#install-via-claude-code-plugin-marketplace)
+only (`install.sh` and agentwheel don't install it).
+Numbers adapted from [ponytail's band](https://github.com/DietrichGebert/ponytail) (MIT, copyright 2026 DietrichGebert).
 
 ### Review assistants
 
@@ -91,21 +113,22 @@ Review helpers that check the codebase while assisting with code or ticket revie
   reviewers on your PR and save them into a markdown doc, pinned to the PR head, ready to address
   (or push back on), for example via refine-pr-review.
 - **[refine-pr-review](./skills/refine-pr-review/SKILL.md)** — go through a fetched PR review
-  together, comment by comment — address, partial, or push back — drafting the replies, turning
-  the accepted changes into a requirements doc, and recording the durable lessons, which
-  self-improve persists when installed. Takes the fetched file, or a PR URL a subagent fetches
-  first.
+  together, comment by comment — address, partial, or push back (or say `autoaccept` to let the
+  agent decide, asking only when unsure) — drafting the replies, turning the accepted changes into a
+  requirements doc, and recording the durable lessons, which self-improve persists when installed; a
+  small change set and the lessons can be handed to subagents from the same session. Takes the
+  fetched file, or a PR URL a subagent fetches first.
 - **[extract-pr-review-rules](./skills/extract-pr-review-rules/SKILL.md)** — mine the conventions
-  your reviewers actually enforce out of every PR review comment in a repo, saved as a
-  per-reviewer rules doc indexed from your agent entry file so the review skills run it as a
-  checklist; later runs resume from a checkpoint and read only the new comments.
+  your reviewers actually enforce out of every PR review comment in a repo, triage them with you in
+  one batch, and persist them through self-improve into the project's topic docs, so each rule
+  loads only with its subject; later runs resume from a checkpoint and read only the new comments.
 - **[review-code-assistant](./skills/review-code-assistant/SKILL.md)** — prepare a review of a PR
   or branch with you: the diff the platform shows, the project's conventions run as a checklist,
   and candidate comments in diff order, read-only and never posted.
 - **[maintainer-review](./skills/maintainer-review/SKILL.md)** — review someone else's PR as the
   maintainer deciding whether it merges: every prior comment walked, every claim verified, then
   comment, approve or fix the contributor's branch on your go-ahead.
-  [How open source projects can cope with AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e).
+  [How to protect your open-source project from AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e).
 - **[review-ticket](./skills/review-ticket/SKILL.md)** — triage a ticket or ticket set before
   anyone picks it up, saving a review with a feature walkthrough and the questions worth raising
   with the team.
@@ -129,12 +152,28 @@ Review helpers that check the codebase while assisting with code or ticket revie
 Wording for what the agent writes to people, whether the user in the session or other humans.
 
 - **[explain-in-simple-language](./skills/explain-in-simple-language/SKILL.md)** — word
-  explanations, recaps, questions to the user, and documents humans read so they are understood
-  on the first read,
-  without dumbing them down or hiding that an agent wrote them.
+  explanations, recaps, questions to the user, and any other text humans read so it is understood
+  on the first read, without dumbing it down; voice stays with the caller.
 - **[use-conversational-language](./skills/use-conversational-language/SKILL.md)** — the voice for
-  text that should read as if a person typed it, used by the review skills for comments and
-  replies and by rules for texts other people read and code comments.
+  text that should read as if a person typed it, layered on explain-in-simple-language; used by
+  the review skills for comments and replies and by rules for texts other people read and code
+  comments.
+
+### Productivity
+
+Tools for any moment of a session, not tied to one task.
+
+- **[grill-me](./skills/grill-me/SKILL.md)** — get interviewed relentlessly about a plan, design
+  or idea, one question at a time, each with a recommended answer, until every branch of the
+  decision tree is resolved; ends with a paste-ready list of the settled decisions. Adapted from
+  [Matt Pocock's grill-me](https://github.com/mattpocock/skills) (MIT, copyright 2026 Matt Pocock).
+- **[prepare-prompt](./skills/prepare-prompt/SKILL.md)** — write the prompt that hands this
+  session's work to a fresh session — what exists, what is open, what to do and in what form, the
+  facts it cannot derive — as short as the next session allows.
+- **[generate-lessons](./skills/generate-lessons/SKILL.md)** — learn a skill or concept over many
+  sessions: short HTML lessons in simple language, with diagrams and quizzes, drawn from trusted
+  sources, in a workspace that keeps your mission, notes and what you learned. Adapted from
+  [Matt Pocock's teach](https://github.com/mattpocock/skills) (MIT, copyright 2026 Matt Pocock).
 
 ### Code checks
 
@@ -183,11 +222,13 @@ A set of generic, project-agnostic, opinionated rules that apply to any codebase
 installed separately from the skills.
 
 - **[compact-governing-docs](./rules/compact-governing-docs.md)** — run the matching compaction
-  skill before writing or editing a governing doc, so it stays compact.
+  skill, [compact-skill-creator](./skills/compact-skill-creator/SKILL.md) or
+  [compact-docs-writer](./skills/compact-docs-writer/SKILL.md), before writing or editing a
+  governing doc, so it stays compact.
 - **[git-read-only-by-default](./rules/git-read-only-by-default.md)** — never commit, push, merge,
   or otherwise write to git without an explicit instruction.
-- **[no-ai-attribution](./rules/no-ai-attribution.md)** — no AI co-author trailers on commits and
-  no "Generated with" footers on PRs.
+- **[no-ai-attribution](./rules/no-ai-attribution.md)** — no AI co-author trailers, "Generated with"
+  footers, session links or trailers, or other AI-attribution lines on commits and PRs.
 - **[no-nonsense-comments](./rules/no-nonsense-comments.md)** — write only code comments that
   still make sense to a future reader with zero context, prefer no comment over a low-value one,
   and voice them via [use-conversational-language](./skills/use-conversational-language/SKILL.md).
@@ -203,8 +244,10 @@ installed separately from the skills.
   something a skill or doc governs, offer to persist the lesson via
   [self-improve](./skills/self-improve/SKILL.md).
 - **[write-realistic-texts](./rules/write-realistic-texts.md)** — make text other people will
-  read sound natural, and get the user's go-ahead on the wording before publishing the texts it
-  names.
+  read sound natural via
+  [use-conversational-language](./skills/use-conversational-language/SKILL.md), write no dashes
+  in anything they read, docs and generated files included, and get the user's go-ahead on the
+  wording before publishing the texts it lists.
 - **[write-simple-explanations](./rules/write-simple-explanations.md)** — word questions,
   explanations, recaps to the user, and documents humans read via
   [explain-in-simple-language](./skills/explain-in-simple-language/SKILL.md).
@@ -249,6 +292,7 @@ flowchart TD
   fetch_ticket["fetch-ticket"] -. when available .-> refine["refine-ticket"]
   fetch_ticket -. when available .-> attach["attach-to-ticket"]
   attach -. when available .-> refine
+  attach -. when available .-> fetch_ticket
   fetch_pr["fetch-pr-review"] -. when available .-> refine_pr["refine-pr-review"]
   refine_pr --> refine
   refine_pr -. when available .-> plan
@@ -281,6 +325,7 @@ flowchart TD
   maintainer_review --> simple
   check_impl --> simple
   manual --> simple
+  generate_lessons["generate-lessons"] --> simple
   review_ticket -. when available .-> verify_understanding["verify-understanding"]
   review_ticket -. when available .-> refine
   verify_understanding -. when available .-> refine
@@ -295,8 +340,12 @@ flowchart TD
   plan -. when available .-> split["split-plan-tasks"]
   split --> execute["execute-plan-tasks"]
   execute -. when available .-> self_review
+  execute -. when available .-> plan
+  execute -. when available .-> harden
+  execute -. when available .-> split
   self_review -. when available .-> handover["handover"]
   handover --> express
+  express --> simple
   simple_rule["write-simple-explanations rule"] --> simple["explain-in-simple-language"]
   refine -. when available .-> simple
   plan -. when available .-> simple
@@ -309,6 +358,7 @@ flowchart TD
   agentify["agentify-project"] -. when available .-> simple
   agentify -. when available .-> self
   grill_me["grill-me"] -. when available .-> simple
+  ensure_doc["ensure-self-contained-doc"] -. when available .-> simple
   self_review -. when available .-> simple
   agentify -. when available .-> compact_docs
   agentify -. when available .-> memory_doctor
@@ -321,6 +371,7 @@ flowchart TD
   self --> compact_docs["compact-docs-writer"]
   compact --> compact_docs
   memory_doctor["memory-doctor"] --> self
+  extract_pr["extract-pr-review-rules"] --> self
   refine_pr -. when available .-> self
   compact_gov["compact-governing-docs rule"] --> compact
   compact_gov --> compact_docs
@@ -336,6 +387,7 @@ flowchart TD
   plans_rule -. informs .-> check_impl
   plans_rule -. informs .-> handover
   plans_rule -. informs .-> self_review
+  plans_rule -. informs .-> extract_pr
 
   docs_rule["self-contained-docs rule"] --> prepare_prompt["prepare-prompt"]
   docs_rule -. informs .-> fetch_ticket

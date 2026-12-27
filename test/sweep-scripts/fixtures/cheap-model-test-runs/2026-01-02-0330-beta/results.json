@@ -1,0 +1,21 @@
+{
+  "mode": "ladder",
+  "task_set_size": 1,
+  "started": "2026-01-02T03:30:00",
+  "bar": {"model": "cheap-1", "effort": "low", "applied": false},
+  "tasks": [
+    {"id": "lone", "result": "pass", "confirmation": {"state": null, "reason": ""}}
+  ],
+  "cost": {
+    "models": {
+      "helper-1": {"inputTokens": 1, "outputTokens": 2, "cacheReadInputTokens": 3, "cacheCreationInputTokens": 4, "costUSD": 0.0625}
+    },
+    "total_usd": 0.0625,
+    "unmeasured_calls": 0
+  },
+  "counts": {"tasks": 1, "headless_calls": 2},
+  "usage_window": {
+    "first": {"five_hour": {"at": "2026-01-02T03:30:01.000Z", "utilization": 0.25}},
+    "last": {"five_hour": {"at": "2026-01-02T03:35:00.000Z", "utilization": null}}
+  }
+}

@@ -59,9 +59,9 @@ ln -s "$(pwd)/skills/run-nx-checks" ~/.agents/skills/
 ln -s ~/.agents/skills/run-nx-checks ~/.claude/skills/
 ```
 
-Start a new session and run `/context` to confirm everything is loaded. Skills apply at the user
-level (all projects); to scope them to one project, wire that project's directory instead, e.g.
-`./install.sh --skills-dir <project>/.claude/skills`.
+Start a new session and type `/` to confirm the skills are among the commands. Skills apply at the
+user level (all projects); to scope them to one project, wire that project's directory instead,
+e.g. `./install.sh --skills-dir <project>/.claude/skills`.
 
 ## Staying up to date
 
@@ -71,8 +71,9 @@ the clone once a day and re-runs the installers, so you do not have to
 only when installing into Claude's own `~/.claude/skills` (or `~/.claude/rules`), and only for a
 clone that tracks an upstream. That one hook replays every install made from the clone, a
 project's `.claude/skills` included; a clone that only ever installed elsewhere — another agent, a
-project — gets the one-liner to wire by hand instead. `--no-auto-update` turns it off and is
-remembered, `--auto-update` turns it back on.
+project — gets the one-liner to wire by hand instead. Switching to another clone takes `--force` on
+each installer you use: it moves the links and the hook. `--no-auto-update` turns the hook off and
+is remembered, `--auto-update` turns it back on.
 
 It stays quiet unless the clone is stuck — dirty, detached, without an upstream, off the default
 branch, or diverged — and then says so once, naming the fix. Where entries were installed as
@@ -155,7 +156,19 @@ Add the marketplace, then install the toolkit:
 ```
 
 All skills install together, namespaced as `/agent-toolkit:<skill>` (for example
-`/agent-toolkit:memory-doctor`).
+`/agent-toolkit:memory-doctor`). Only this install brings the
+[workflow band](../README.md#workflow-band).
+
+Each commit on the default branch is a new version. Update from a shell:
+
+```sh
+claude plugin marketplace update agent-toolkit
+claude plugin update agent-toolkit@agent-toolkit
+```
+
+A running session keeps its loaded copy; the update loads in a new session or after
+`/reload-plugins`. For background updates, turn on the marketplace's auto-update
+([auto-update.md](./auto-update.md#notes)).
 
 ## Install via agentwheel
 

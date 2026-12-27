@@ -1,0 +1,30 @@
+{
+  "mode": "ladder",
+  "task_set_size": 3,
+  "started": "2026-01-02T03:04:00",
+  "bar": {"model": "cheap-1", "effort": "low", "applied": true},
+  "tasks": [
+    {"id": "first", "result": "pass", "confirmation": {"state": null, "reason": ""}},
+    {"id": "second", "result": "failure", "confirmation": {"state": "confirmed", "reason": "the quote is in the transcript"}},
+    {"id": "third", "result": "fails-on-strong-too", "confirmation": {"state": "rejected", "reason": "the task asks for more than the text"}}
+  ],
+  "cost": {
+    "models": {
+      "cheap-1": {"inputTokens": 100, "outputTokens": 200, "cacheReadInputTokens": 300, "cacheCreationInputTokens": 400, "costUSD": 0.5},
+      "strong-1": {"inputTokens": 10, "outputTokens": 20, "cacheReadInputTokens": 30, "cacheCreationInputTokens": 40, "costUSD": 1.25}
+    },
+    "total_usd": 1.75,
+    "unmeasured_calls": 0
+  },
+  "counts": {"tasks": 3, "headless_calls": 12},
+  "usage_window": {
+    "first": {
+      "five_hour": {"at": "2026-01-02T03:04:01.000Z", "utilization": 0.1},
+      "seven_day": {"at": "2026-01-02T03:04:01.000Z", "utilization": 0.4}
+    },
+    "last": {
+      "five_hour": {"at": "2026-01-02T03:09:00.000Z", "utilization": 0.14},
+      "seven_day": {"at": "2026-01-02T03:09:00.000Z", "utilization": 0.41}
+    }
+  }
+}

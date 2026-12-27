@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.3"
+  version: "1.5"
 ---
 
 # Check ticket implementation
@@ -16,12 +16,18 @@ is done, what isn't, and what still needs attention.
 ## Gather
 
 Input is a ticket URL / bare id — run [fetch-ticket](../fetch-ticket/SKILL.md) on it (it resolves
-the tracker and planning dir and persists the `.TICKET.md`) — or a path to an already-fetched
-ticket file or its task dir. Ambiguous input: ask, don't guess.
+the tracker and persists the `.TICKET.md`) — or a path to an already-fetched ticket file or its
+task dir. Ambiguous input: ask, don't guess.
 
 Run the fetch in a **subagent** when the runtime supports one, per fetch-ticket's
 [delegate.md](../fetch-ticket/delegate.md), so its tool traffic stays out of this session's
 context. Without subagent support, invoke fetch-ticket inline.
+
+A ticket given by path may have been fetched again since. So first search the whole planning
+directory, ignored files included, never only the task dir, for `**/<stem>*.TICKET.md`, `<stem>`
+being its file name without `.TICKET.md` and any trailing `-vN`. Still judge the ticket given. If a
+later `-vN` turned up, on a file or its directory, the header line of the report ends with
+`· **Newer ticket** <path>`, the highest of several.
 
 The **ticket text is what gets annotated** — its `.REQUIREMENTS.md` (same dir and `<id>-<slug>`
 base — a shared dir may hold siblings'; none: the ticket's latest across `-vN` versions) may be
@@ -36,8 +42,9 @@ the working tree.
 
 ## Blocks
 
-Turn every requirement-bearing statement into a block: description, acceptance criteria, and
-comment statements that add or change requirements (attribute those, e.g. "from comment by X").
+Turn every requirement-bearing statement into a block: description, acceptance criteria, other
+fields, and comment statements that add or change requirements (attribute those, e.g. "from
+comment by X").
 A later statement that changes an earlier one supersedes it: one block, quoting the latest text,
 with the superseded text and its source in the note. Drop metadata and related-ticket lists; a
 comment set aside as chatty goes to the `## Not judged` appendix — the full text stays in the
@@ -68,10 +75,10 @@ say why, e.g. a manual deploy step).
 
 ## Report
 
-Write `<task-dir>/<id>-<slug>.TICKET-STATUS.md`, overwriting any previous run — it is a snapshot of
-now, and the header says when and against what. (No task dir and nothing to fetch? Follow the
-project's/user's planning-dir convention, defaulting to `.agents/plans/`; ask only if genuinely
-ambiguous.)
+Write `<task-dir>/<id>-<slug>.TICKET-STATUS.md` (a `-v2` ticket gets a `-v2` report), overwriting
+any previous run — it is a snapshot of now, and the header says when and against what. (No task dir
+and nothing to fetch? Follow the project's/user's planning-dir convention, defaulting to
+`.agents/plans/`; ask only if genuinely ambiguous.)
 
 Format for human eyes — verdicts up front, blocks fenced by `━` rules. Before writing the notes,
 actually invoke [explain-in-simple-language](../explain-in-simple-language/SKILL.md) and follow it —
@@ -103,8 +110,8 @@ line per comment set aside, with the reason.
 
 ## Wrap up
 
-Print the tally line, the needs-attention titles, and the project-relative path of the report.
-Nothing more — what to do about the gaps is the user's call.
+Print the tally line, the needs-attention titles, the project-relative path of the report and, if
+one was found, the newer ticket's. Nothing more — what to do about the gaps is the user's call.
 
 ## Boundaries
 

@@ -1,0 +1,14 @@
+{
+  "name": "workflow-band", "type": "workflow-band",
+  "branch": "the-sweep/workflow-band", "pr": "https://example.invalid/pull/4", "changed": true,
+  "words_before": null, "words_after": null, "walk_through_only": null,
+  "test_runs": null,
+  "agent_usage": {"tokens": 300},
+  "not_tested": [],
+  "earlier_items": [],
+  "unit": "workflow-band",
+  "edits": [{"id": "e1", "state": "kept"}],
+  "ideas": [],
+  "ideas_settled": [],
+  "waiting": []
+}

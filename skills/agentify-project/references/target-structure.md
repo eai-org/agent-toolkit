@@ -33,21 +33,22 @@ force-moving), some sessions cannot load AGENTS.md (Claude Code < 2.1.281 on Bed
 gateway or with telemetry off, the built-in `agents-md` plugin (`cc-plugin-agents-md@builtin` from
 v2.1.285) disabled, **Project instructions** set to `claude-md`), or a CLAUDE.md above the repo
 stays and would shadow AGENTS.md; the import never loads AGENTS.md twice. In a linked worktree the
-main checkout's root entry files are the repo's own (tracked ones at the main checkout's branch
-state), not a parent that stays. A root CLAUDE.md kept for any of these reasons shadows nested
-AGENTS.md files too, so every nested entry file then keeps its own `@AGENTS.md` pointer. A
-CLAUDE.md that only says in words to read AGENTS.md becomes the import or is deleted. A
-CLAUDE.md→AGENTS.md symlink also works but needs Developer Mode on Windows and forbids
-Claude-specific additions. `CLAUDE.local.md` is gitignored (per matrix) yet still shadows
-AGENTS.md: the onboarding doc (§8) tells developers to open theirs with `@AGENTS.md`, or to set
-**Project instructions** to `claude-md-and-agents-md`.
+main checkout's root entry files are the repo's own, not a parent that stays; of these only
+`CLAUDE.local.md` can shadow the worktree's AGENTS.md. A root CLAUDE.md kept for any of these
+reasons shadows nested AGENTS.md files too, so every nested entry file then keeps its own
+`@AGENTS.md` pointer. A CLAUDE.md that only says in words to read AGENTS.md becomes the import or
+is deleted. A CLAUDE.md→AGENTS.md symlink also works but needs Developer Mode on Windows and
+forbids Claude-specific additions. `CLAUDE.local.md` is gitignored (per matrix) yet still shadows
+AGENTS.md: the onboarding doc (§8) tells developers to set **Project instructions** to
+`claude-md-and-agents-md`, or to open theirs with `@AGENTS.md`, which loads only the AGENTS.md
+beside it: no nested one, nor a linked worktree's own.
 
 ## 3. Other agents' entry files — detect and convert only
 
 GEMINI.md, `.github/copilot-instructions.md`, `.cursorrules`, `.cursor/rules`, …: convert files
 already present in the repo into pointers to AGENTS.md using that agent's include syntax, or
 duplicated content where includes are unsupported (per matrix). Never scaffold an entry file for
-an agent with no traces in the repo.
+an agent with no traces in the repo, unless the user names it.
 
 ## 4. Governing docs
 
@@ -91,12 +92,12 @@ opportunistically when missing.
 
 In the governing-docs dir: the layout explained; hookup recipes for the agents wired so far
 (accumulated from the skill's runtime research); a generic recipe for any other agent — point it
-at AGENTS.md via its entry-file mechanism, or re-run `/agentify-project` to research and wire it —
-which keeps detect-only from becoming a chicken-and-egg trap for agents with no repo traces yet;
-the `CLAUDE.local.md` shadowing hazard and its two remedies (§2); the Windows symlink caveat (git
-`core.symlinks` + Developer Mode); and the hook test — after a slimming, give a fresh session a
-task that needs one extracted doc and check it opens it; a miss means a weak hook, fixed via
-`/self-improve`.
+at AGENTS.md via its entry-file mechanism, or re-run `/agentify-project`, naming the agent, to
+research and wire it — which keeps detect-only from becoming a chicken-and-egg trap for agents
+with no repo traces yet; the `CLAUDE.local.md` shadowing hazard and its two remedies (§2); the
+Windows symlink caveat (git `core.symlinks` + Developer Mode); and the hook test — after a
+slimming, give a fresh session a task that needs one extracted doc and check it opens it; a miss
+means a weak hook, fixed via `/self-improve`.
 
 ## 9. README pointer
 
