@@ -48,18 +48,18 @@ URL's own host; after a redirect, skip nothing.
 
 **Verify integrity, not just transfer** — first rename an image with another image type's extension,
 or none, to its detected type's (e.g. `file '<path>'`). Then check: non-empty; matches
-`Content-Length` if sent; type trailer present (bytes may follow it) where the format has one (PNG
-`IEND`, JPEG `FFD9`, PDF `%%EOF`), else the detected type matches the extension. On failure,
-re-download to disk; if still bad, treat as **not downloaded** and warn, deleting the file only if
-it is empty, cut off or a web page. Then, per file:
+`Content-Length` if sent; type trailer present (bytes may follow it) where the extension's format
+has one (PNG `IEND`, JPEG `FFD9`, PDF `%%EOF`), else the detected type matches the extension. On
+failure, re-download to disk; if still bad, treat as **not downloaded** and warn, deleting the file
+only if it is empty, cut off, or a sign-in page or error message sent in its place. Then, per file:
 
 - **Downloaded** → reference the local file.
 - **Not downloaded** (no fitting MCP/attachment tool, auth that couldn't be completed, etc.) →
   still reference the local file and the source URL, and add it to the list to warn about. Don't
   block — the ticket is usable either way.
 
-Image → embed; non-image (PDF, .docx, …) → link instead; one found in a comment adds
-`(comment by <author>, <date>)` after its filename:
+Image → embed; non-image (PDF, .docx, …) → link instead. An asset from a comment adds
+`(comment <n> by <author>, <date>)` after its filename:
 
 ```markdown
 ### Attachment 1
