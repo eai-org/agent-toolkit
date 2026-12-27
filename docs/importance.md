@@ -5,7 +5,8 @@ this toolkit. Weigh it with common sense, case by case. It never says which skil
 
 The more a skill matters, the more a mistake in it costs: a change to it deserves more checking,
 and a doubt about it more testing. The less it matters, the fewer tokens it is worth: fewer test
-runs, and no fix for a problem that few users meet.
+runs, and less work on small problems. In any skill or rule, a rare problem is fixed only when the
+fix is extremely cheap, or when the problem loses data or leaks a secret.
 
 Most important first:
 

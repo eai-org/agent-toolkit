@@ -332,7 +332,7 @@ one is fixed only when this adds at most a few words, or a line of code with its
 when the problem loses data or leaks a secret.
 
 How much the item matters ([importance.md](../../docs/importance.md)) weighs too: in what a fix
-is worth, and in how much proof an edit or a doubt gets.
+is worth, and in how many test runs an edit or a doubt gets.
 
 Code follows `docs/authoring-conventions.md`: a behaviour change adds or extends a case of the
 harness that covers the script, in the same PR.
