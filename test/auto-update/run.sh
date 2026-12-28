@@ -361,7 +361,7 @@ write_shim() {
 stalled_ssh() {
   if [ "$WINDOWS" -eq 1 ]; then
     # a native process, like git's own children there
-    write_shim ssh "$(printf '#!/bin/sh\nexec "%s" -c "import os, sys, time; open(sys.argv[1], \"w\").write(str(os.getpid())); time.sleep(30)" "%s"' \
+    write_shim ssh "$(printf '#!/bin/sh\nexec "%s" -c "import os, sys, time; open(sys.argv[1], \\"w\\").write(str(os.getpid())); time.sleep(30)" "%s"' \
       "$PYTHON" "${CASE_ROOT}/ssh.pid")"
     return 0
   fi
