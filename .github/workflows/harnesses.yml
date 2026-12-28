@@ -243,9 +243,3 @@ jobs:
           [ -n "$cases" ]
           # shellcheck disable=SC2086
           bash test/auto-update/run.sh $cases
-
-      - name: TEMP without taskkill
-        if: ${{ !cancelled() && matrix.part == 1 }}
-        run: |
-          sed -i "/taskkill/s/.*/    :/" lib/auto-update.sh
-          bash test/auto-update/run.sh fetch_hang term_ends_the_fetch

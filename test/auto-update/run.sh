@@ -30,7 +30,7 @@ WINDOWS=0
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     WINDOWS=1
-    # git, python3, cmd and taskkill are in folders of their own there
+    # git, python3, cmd and tasklist are in folders of their own there
     BASE_PATH="${BASE_PATH}:$(dirname "$(command -v git)"):$(dirname "$PYTHON"):$(cygpath -u "$SYSTEMROOT")/System32"
     # without this, ln -s copies
     export MSYS=winsymlinks:nativestrict
