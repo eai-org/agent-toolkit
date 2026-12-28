@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+# no "inheritance: true", so this file replaces the web app's settings, except its global overrides
+
+tone_instructions: >-
+  Short sentences in plain English that a non-native reader understands on the first read.
+  No praise, filler or emoji. Start with what goes wrong and the concrete case where it does.
+
+reviews:
+  profile: quiet
+
+  auto_approvals:
+    enabled: true
+    # minor findings stay as advice and do not hold back the approval
+    min_blocking_severity: major
+
+  auto_review:
+    # 0 means no pause: a paused PR gets no review, so no approval either
+    auto_pause_after_reviewed_commits: 0
+
+  # the PR description stays the author's own, /merge-check reads it as the intent
+  high_level_summary: false
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  suggested_labels: false
+  suggested_reviewers: false
+  related_issues: false
+  related_prs: false
+  in_progress_fortune: false
+  # that prompt only repeats the finding
+  enable_prompt_for_ai_agents: false
+
+  # all of these let CodeRabbit push commits to the PR branch
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+  tools:
+    # skills and rules are terse on purpose
+    languagetool:
+      enabled: false
+
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Report a problem only when the change makes something worse than on the base branch, or
+        fails at what the pull request says it does.
+        Each finding gives the concrete case: the input or situation, and what goes wrong.
+        Leave out a problem that cannot realistically happen, such as one that needs a process
+        ID to be reused within seconds, and a rare one unless it loses data or leaks a secret.
+        Propose the smallest fix, changing or deleting before adding.
+    - path: "{skills/**,rules/**,.agents/skills/**,test/*}/*.md"
+      instructions: |
+        This file is a prompt that an AI agent follows, not documentation for people. In what
+        the diff changes, report:
+        - an instruction that an agent can read in two ways, with both readings;
+        - two instructions that contradict each other, in this file or in a file it links to;
+        - a file, script, option or step that it names and that does not exist;
+        - a rule that the diff removes or weakens while the pull request description does not
+          say so.
+        Do not ask for more explanation, more examples or the handling of rare cases: every run
+        reads every line. Do not comment on grammar, style or line wrap.
+    - path: "test/**"
+      instructions: |
+        Test harness code runs only in this repository and in CI. Report what makes a test pass
+        or fail for the wrong reason, and a case that the pull request claims to test and does
+        not. Leave out weaknesses of the harness itself that a normal run does not meet.
+        Files in a `fixtures` folder are test inputs with deliberate defects, such as a malformed
+        SKILL.md: report nothing about their content, only a fixture that no longer triggers the
+        case that the harness uses it for.
+
+chat:
+  art: false
+
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      # without applyTo, a guideline file only applies to its own folder
+      - files: "docs/authoring-conventions.md, docs/importance.md"
+        applyTo: "**"
+      - files: "docs/core-philosophy.md"
+        applyTo: "skills/**, rules/**"
