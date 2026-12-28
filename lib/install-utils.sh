@@ -319,9 +319,6 @@ report_install_health() {
 # ---------------------------------------------------------------------------
 
 AUTO_UPDATE_MARK="/lib/auto-update.sh"
-# Git Bash rewrites arguments that look like paths for native programs, but the
-# mark and the hook command have to reach python3, node and jq as they are.
-NO_PATH_CONV="${AUTO_UPDATE_MARK};bash "
 # Seconds Claude Code gives the hook. The updater bounds its fetch at 6 to 7, the
 # rest is the installers replaying, which a slow disk or Windows can stretch.
 AUTO_UPDATE_TIMEOUT=20
@@ -444,9 +441,11 @@ settings_merge() {
   return "$rc"
 }
 
+# MSYS2_ARG_CONV_EXCL in the calls below: Git Bash would turn the mark into a
+# C:/Program Files/Git/... path, and our own hook would not be found.
 settings_merge_python() {
   local rc
-  MSYS2_ARG_CONV_EXCL="$NO_PATH_CONV" python3 -I - "$1" "$2" "$3" "$4" "$AUTO_UPDATE_MARK" "$AUTO_UPDATE_TIMEOUT" <<'PY'
+  MSYS2_ARG_CONV_EXCL="$AUTO_UPDATE_MARK" python3 -I - "$1" "$2" "$3" "$4" "$AUTO_UPDATE_MARK" "$AUTO_UPDATE_TIMEOUT" <<'PY'
 import copy, json, sys
 
 path, mode, cmd, tmp, mark, timeout = sys.argv[1:7]
@@ -550,7 +549,7 @@ PY
 
 settings_merge_node() {
   local rc
-  MSYS2_ARG_CONV_EXCL="$NO_PATH_CONV" node - "$1" "$2" "$3" "$4" "$AUTO_UPDATE_MARK" "$AUTO_UPDATE_TIMEOUT" <<'JS'
+  MSYS2_ARG_CONV_EXCL="$AUTO_UPDATE_MARK" node - "$1" "$2" "$3" "$4" "$AUTO_UPDATE_MARK" "$AUTO_UPDATE_TIMEOUT" <<'JS'
 const fs = require("fs");
 const [path, mode, cmd, tmp, mark, timeoutArg] = process.argv.slice(2);
 const timeout = parseInt(timeoutArg, 10);
@@ -664,7 +663,7 @@ settings_merge_jq() {
     end' >/dev/null 2>&1 || return 3
 
   settings_read_or_empty "$file" \
-    | MSYS2_ARG_CONV_EXCL="$NO_PATH_CONV" jq --indent 2 --arg cmd "$cmd" --arg mode "$mode" --arg mark "$AUTO_UPDATE_MARK" \
+    | MSYS2_ARG_CONV_EXCL="$AUTO_UPDATE_MARK" jq --indent 2 --arg cmd "$cmd" --arg mode "$mode" --arg mark "$AUTO_UPDATE_MARK" \
          --argjson timeout "$AUTO_UPDATE_TIMEOUT" '
         def ours: (type == "object")
           and ((.command | type) == "string")

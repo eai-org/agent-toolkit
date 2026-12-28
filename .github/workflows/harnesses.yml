@@ -164,7 +164,6 @@ jobs:
           for t in python3 jq node cygpath pwsh; do
             printf '%-10s %s\n' "$t" "$(command -v "$t" || echo missing)"
           done
-          python3 -c 'import sys; print("PROBE", sys.argv[1:])' /lib/auto-update.sh "bash '/d/a/x/lib/auto-update.sh' --json"
 
       - uses: actions/checkout@v7
         with:
@@ -224,14 +223,29 @@ jobs:
           echo "::notice title=Not run on windows::test/sweep-scripts/run.sh: the sweep scripts compare the D:/ paths that git prints with /d/ ones"
           echo "::notice title=Not run on windows::test/cheap-model-test/run.py: its stand-in for the model CLI is a shell script, which Python cannot start on Windows"
 
-  # on its own, since it takes longer than all the others together
+  # in parts, since it takes longer than all the others together
   windows-auto-update:
+    name: windows-auto-update (${{ matrix.part }})
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: auto-update harness
-        run: bash test/auto-update/run.sh
+      - name: auto-update harness, every third case
+        run: |
+          cases="$(sed -n 's/^case_\([a-z_]*\)() {$/\1/p' test/auto-update/run.sh | awk -v part=${{ matrix.part }} 'NR % 3 == part % 3')"
+          [ -n "$cases" ]
+          # shellcheck disable=SC2086
+          bash test/auto-update/run.sh $cases
+
+      - name: TEMP without taskkill
+        if: ${{ !cancelled() && matrix.part == 1 }}
+        run: |
+          sed -i "/taskkill/s/.*/    :/" lib/auto-update.sh
+          bash test/auto-update/run.sh fetch_hang term_ends_the_fetch

@@ -149,6 +149,10 @@ assert_entry_missing() {
 
 # kill -0 succeeds on a zombie too: it has stopped, even if nothing reaps it
 running() {
+  if [ "$WINDOWS" -eq 1 ]; then
+    MSYS2_ARG_CONV_EXCL='*' tasklist /NH /FI "PID eq $1" | grep -qw "$1"
+    return
+  fi
   kill -0 "$1" 2>/dev/null || return 1
   case "$(ps -o stat= -p "$1" 2>/dev/null)" in *Z*) return 1 ;; esac
 }
@@ -356,8 +360,9 @@ write_shim() {
 # The sleep sits below git's own child, like a real ssh under a sh that stays around.
 stalled_ssh() {
   if [ "$WINDOWS" -eq 1 ]; then
-    # a background child of a Git Bash shell is not in the Windows process tree
-    write_shim ssh "$(printf '#!/bin/sh\necho $$ > "%s"\nexec sleep 30' "${CASE_ROOT}/ssh.pid")"
+    # a native process, like git's own children there
+    write_shim ssh "$(printf '#!/bin/sh\nexec "%s" -c "import os, sys, time; open(sys.argv[1], \"w\").write(str(os.getpid())); time.sleep(30)" "%s"' \
+      "$PYTHON" "${CASE_ROOT}/ssh.pid")"
     return 0
   fi
   write_shim ssh "$(printf '#!/bin/sh\nsleep 30 &\necho $! > "%s"\nwait' "${CASE_ROOT}/ssh.pid")"
