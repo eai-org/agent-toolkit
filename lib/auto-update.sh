@@ -110,6 +110,10 @@ descendants() {
 
 # git may put a shell between itself and ssh or a credential helper
 stop_tree() {
+  # Git Bash has no pgrep, and its kill leaves the children of a native git running
+  if [ -r "/proc/$1/winpid" ]; then
+    MSYS2_ARG_CONV_EXCL='*' taskkill /F /T /PID "$(cat "/proc/$1/winpid")" >/dev/null 2>&1
+  fi
   # shellcheck disable=SC2046
   kill $(descendants "$1") "$1" 2>/dev/null
 }

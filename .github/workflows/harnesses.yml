@@ -156,7 +156,7 @@ jobs:
 
   windows:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - name: Tools on PATH
         run: |
@@ -168,6 +168,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # first: the harness runs leave copies of the tests behind, too many for plugin test
+      - name: workflow-band tests
+        if: ${{ !cancelled() }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin test .
+          claude plugin validate .
 
       - name: compact-skill-creator harness
         id: compact_skill_creator
@@ -200,11 +208,27 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash test/install-windows/run.sh exclude
 
+      - name: fresh-eyes-review harness
+        if: ${{ !cancelled() }}
+        run: bash test/fresh-eyes-review/run.sh
+
+      - name: merge-check harness
+        if: ${{ !cancelled() }}
+        run: bash test/merge-check/run.sh
+
+      - name: sweep-scripts harness
+        if: ${{ !cancelled() }}
+        run: bash test/sweep-scripts/run.sh
+
+      - name: cheap-model-test self-check
+        if: ${{ !cancelled() }}
+        run: python3 -I test/cheap-model-test/run.py selfcheck
+
+      - name: auto-update harness
+        if: ${{ !cancelled() }}
+        run: bash test/auto-update/run.sh
+
       - name: Not run on this job
         if: ${{ !cancelled() }}
         run: |
           echo "::notice title=Not run on windows::test/use-conversational-language/: needs a model judge, which CI does not have"
-          echo "::notice title=Not run on windows::test/auto-update/run.sh: stops before its first case, since its PATH has no git on Git Bash, and git prints D:/ paths where it expects /d/ ones"
-          echo "::notice title=Not run on windows::test/fresh-eyes-review/run.sh: its cases line_ends_include_if, link_replaces_folder, links_out and uncommitted fail in Git Bash, the last three because ln -s makes no symlink there"
-          echo "::notice title=Not run on windows::the workflow-band tests: most of those that draw the band or its pane fail on Windows"
-          echo "::notice title=Not run on windows::test/merge-check/run.sh, test/sweep-scripts/run.sh and test/cheap-model-test/run.py: they cover this repo's own commands and were never tried on Windows"

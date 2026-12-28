@@ -26,6 +26,16 @@ TEMPLATE="${RUNS}/_remote.git"
 # the real binary in and skips its leg when there is none.
 BASE_PATH="/usr/bin:/bin:/usr/sbin:/sbin"
 PYTHON="$(command -v python3 2>/dev/null || true)"
+WINDOWS=0
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    WINDOWS=1
+    # git, python3, cmd and taskkill are in folders of their own there
+    BASE_PATH="${BASE_PATH}:/mingw64/bin:$(dirname "$PYTHON"):$(cygpath -u "$SYSTEMROOT")/System32"
+    # without this, ln -s copies
+    export MSYS=winsymlinks:nativestrict
+    ;;
+esac
 REAL_NODE="$(command -v node 2>/dev/null || true)"
 REAL_JQ="$(command -v jq 2>/dev/null || true)"
 
@@ -49,7 +59,10 @@ die() {
 }
 
 is_repo_root() {
-  [ "$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" = "$1" ]
+  local top
+  top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" && [ -n "$top" ] || return 1
+  # git prints D:/ where Git Bash has /d/
+  [ "$(cd "$top" && pwd -P)" = "$1" ]
 }
 
 # A CLT-less macOS python3 stub pops a blocking "install developer tools"
@@ -164,8 +177,13 @@ assert_ran() {
 
 # --- helpers ---------------------------------------------------------------
 
+# a native python3 ends its lines with CRLF on Windows
+py() {
+  "$PYTHON" "$@" | tr -d '\r'
+}
+
 json_message() {
-  printf '%s' "$1" | "$PYTHON" -c \
+  printf '%s' "$1" | py -c \
     'import json,sys; print(json.load(sys.stdin).get("systemMessage",""))' 2>/dev/null
 }
 
@@ -178,7 +196,7 @@ hook_count() {
   local file
   file="$(settings_file)"
   [ -f "$file" ] || { echo 0; return 0; }
-  "$PYTHON" - "$file" <<'PY' 2>/dev/null
+  py - "$file" <<'PY' 2>/dev/null
 import json, sys
 try:
     data = json.load(open(sys.argv[1]))
@@ -193,7 +211,7 @@ PY
 
 # Read one value out of the settings file, e.g. hooks.SessionStart.0.matcher.
 settings_get() {
-  "$PYTHON" - "$(settings_file)" "$1" <<'PY' 2>/dev/null
+  py - "$(settings_file)" "$1" <<'PY' 2>/dev/null
 import json, sys
 node = json.load(open(sys.argv[1]))
 for part in sys.argv[2].split("."):
@@ -203,14 +221,14 @@ PY
 }
 
 group_count() {
-  "$PYTHON" - "$(settings_file)" <<'PYX' 2>/dev/null
+  py - "$(settings_file)" <<'PYX' 2>/dev/null
 import json, sys
 print(len(json.load(open(sys.argv[1])).get("hooks", {}).get("SessionStart", [])))
 PYX
 }
 
 top_level_keys() {
-  "$PYTHON" - "$(settings_file)" <<'PYX' 2>/dev/null
+  py - "$(settings_file)" <<'PYX' 2>/dev/null
 import json, sys
 print(json.dumps(sorted(json.load(open(sys.argv[1])).keys())))
 PYX
@@ -218,7 +236,7 @@ PYX
 
 # The pasteable handler out of the last installer run, as its command string.
 snippet_command() {
-  printf '%s\n' "$OUT" | "$PYTHON" -c '
+  printf '%s\n' "$OUT" | py -c '
 import json, sys
 lines = sys.stdin.read().splitlines()
 start = next(i for i, l in enumerate(lines) if l.strip() == "{")
@@ -1114,7 +1132,7 @@ case_repo_dir_linked_whole() {
 case_drifted_hook_entry() {
   detect_claude
   install_skills
-  "$PYTHON" - "$(settings_file)" <<'PY'
+  py - "$(settings_file)" <<'PY'
 import json, sys
 path = sys.argv[1]
 data = json.load(open(path))
@@ -1134,7 +1152,7 @@ PY
 
   # A timeout the user raised is theirs to keep: the daily replay must not
   # take their escape hatch away.
-  "$PYTHON" - "$(settings_file)" <<'PY'
+  py - "$(settings_file)" <<'PY'
 import json, sys
 path = sys.argv[1]
 data = json.load(open(path))
@@ -1919,7 +1937,8 @@ case_settings_symlinked() {
   assert_eq "one handler" "1" "$(hook_count)"
   assert_contains "written through the link" "$(cat "${HOME}/dotfiles/settings.json")" \
     "lib/auto-update.sh"
-  assert_eq "mode kept" "600" "$(mode "${HOME}/dotfiles/settings.json")"
+  # Git Bash shows no file modes
+  [ "$WINDOWS" -eq 1 ] || assert_eq "mode kept" "600" "$(mode "${HOME}/dotfiles/settings.json")"
 }
 
 case_term_releases_the_lock() {
@@ -2075,6 +2094,10 @@ build_template() {
 }
 
 WANTED="$*"
+# Git Bash cannot make a folder read-only, and Windows has no quotes in file names.
+NOT_ON_WINDOWS=" replay_failure two_reasons marker_write_fails exclusions_write_fails
+ apostrophe_in_replay_advice settings_write_fails feedback_is_json_escaped snippet_json_escaped "
+
 KNOWN=" $(printf '%s' "$CASES" | tr '\n' ' ') "
 for name in $WANTED; do
   case "$KNOWN" in
@@ -2098,6 +2121,11 @@ build_template
 for name in $CASES; do
   if [ -n "$WANTED" ]; then
     case " $WANTED " in *" $name "*) ;; *) continue ;; esac
+  fi
+  if [ "$WINDOWS" -eq 1 ]; then
+    case "$(printf '%s' "$NOT_ON_WINDOWS" | tr '\n' ' ')" in
+      *" $name "*) echo "  ${name} (skipped on Windows)"; continue ;;
+    esac
   fi
   new_case "$name"
   "case_${name}"

@@ -32,6 +32,9 @@ const BAND = {
   props: { hasSurvey: false, isWorking: false, maxRows: 12, bodyColumns: 160, scroll: { offset: 0, bodyRows: 12 }, view: {} },
 } as const
 
+// on Windows the engine turns `/r/x` into `D:\r\x`
+const posix = (path: string) => path.replace(/^[A-Za-z]:/, '').replace(/\\/g, '/')
+
 export type World = { runs?: Partial<Run>[]; skills?: string[]; noFolder?: boolean; columns?: number; turns?: number; tree?: Record<string, Entry[]>; working?: boolean; files?: Record<string, string>; checkout?: string; bash?: { text: string; backgroundTaskId?: string }; onSessionId?: (saved: Record<string, unknown>) => void }
 
 export async function band($: Engine, on: On, w: World = {}) {
@@ -67,10 +70,13 @@ export async function band($: Engine, on: On, w: World = {}) {
     return { value: { exitCode: e.argv[1] === 'grep' ? 1 : 0, stdout, stderr: '' } } as never
   })
   on('fs.list', ($, e) => {
-    const entries = w.noFolder ? undefined : tree[e.path]
+    const entries = w.noFolder ? undefined : tree[posix(e.path)]
     return (entries ? { value: entries.map((x) => ({ size: 1, mtimeMs: x.kind === 'file' ? 1 : 0, ...x })) } : { deny: 'missing' }) as never
   })
-  on('fs.read', ($, e) => (w.files?.[e.path] !== undefined ? { value: w.files[e.path] } : e.path === PLN ? { value: PLAN } : { deny: 'missing' }) as never)
+  on('fs.read', ($, e) => {
+    const path = posix(e.path)
+    return (w.files?.[path] !== undefined ? { value: w.files[path] } : path === PLN ? { value: PLAN } : { deny: 'missing' }) as never
+  })
   on('command.list', ($, e) => {
     listed.push(e)
     return { value: (w.skills ?? SKILLS).map((name) => ({ name, description: '', source: 'userSettings' })) } as never
