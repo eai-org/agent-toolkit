@@ -203,7 +203,7 @@ case_branch_never_pushed() {
 
 case_branch_in_worktree() {
   new_clone && git config status.showUntrackedFiles no && git worktree add -q ../tree b && echo new >../tree/new.txt &&
-    prepare_branch b && has "uncommitted=$(cd ../tree && pwd -P)" &&
+    prepare_branch b && has "uncommitted=$(git -C ../tree rev-parse --show-toplevel)" &&
     has "head=$(git rev-parse origin/b)" && has unpushed= && [ ! -e ../out/review/new.txt ] &&
     echo broken >.git/worktrees/tree/index && rm -rf ../out && ! prepare_branch b &&
     rm -rf ../out ../tree && prepare_branch b && has uncommitted=
@@ -229,7 +229,7 @@ skips() {
 case_branch_skipped() {
   new_clone && echo x >x.txt && save x && skips main 'it is the default branch' && skips none 'no such branch, neither local nor on GitHub' &&
     git branch -q same origin/main && skips same 'it has no commit that main lacks' &&
-    git worktree add -q ../same same && echo y >../same/y && skips same "it has no commit that main lacks; uncommitted changes in $(cd ../same && pwd -P)" &&
+    git worktree add -q ../same same && echo y >../same/y && skips same "it has no commit that main lacks; uncommitted changes in $(git -C ../same rev-parse --show-toplevel)" &&
     git switch -qc empty origin/main && echo z >z && save z && git rm -q z && save gone && skips empty 'it changes nothing that main lacks' &&
     git switch -q b && git commit -q --amend -m other && skips b 'the local branch and the one on GitHub each have a commit that the other lacks'
 }

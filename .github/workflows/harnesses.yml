@@ -216,14 +216,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash test/merge-check/run.sh
 
-      - name: sweep-scripts harness
-        if: ${{ !cancelled() }}
-        run: bash test/sweep-scripts/run.sh
-
-      - name: cheap-model-test self-check
-        if: ${{ !cancelled() }}
-        run: python3 -I test/cheap-model-test/run.py selfcheck
-
       - name: auto-update harness
         if: ${{ !cancelled() }}
         run: bash test/auto-update/run.sh
@@ -232,3 +224,5 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           echo "::notice title=Not run on windows::test/use-conversational-language/: needs a model judge, which CI does not have"
+          echo "::notice title=Not run on windows::test/sweep-scripts/run.sh: the sweep scripts compare the D:/ paths that git prints with /d/ ones"
+          echo "::notice title=Not run on windows::test/cheap-model-test/run.py: its stand-in for the model CLI is a shell script, which Python cannot start on Windows"

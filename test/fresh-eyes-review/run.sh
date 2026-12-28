@@ -202,7 +202,7 @@ case_line_ends_include_if() {
     GIT_CONFIG_GLOBAL="$(cd .. && pwd -P)/global" && top="$(git rev-parse --show-toplevel)" &&
     git config --global "includeIf.gitdir:$top/.path" "${top%/*}/crlf.config" &&
     [ "$(git config core.autocrlf)" = true ] && printf 'a\r\n' >crlf && git add crlf && git commit -qm crlf && touch crlf &&
-    copy . ../copy && same_change . ../copy && copy . ../copy2 --staged && grep -q $'\r' ../copy2/crlf
+    copy . ../copy && same_change . ../copy && copy . ../copy2 --staged && [ "$(wc -c <../copy2/crlf)" -eq 3 ]
 }
 
 case_conflict() {
