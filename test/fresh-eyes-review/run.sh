@@ -17,6 +17,8 @@ unset $(git rev-parse --local-env-vars)
 RUNS="$(mktemp -d "${TMPDIR:-/tmp}/fresh-eyes-review.XXXXXX")" || exit 1
 RUNS="$(cd "$RUNS" && pwd -P)"
 trap 'rm -rf "${RUNS:?}"' EXIT
+# in Git Bash ln -s copies without this, and git makes no links
+case "$(uname -s)" in MINGW* | MSYS*) export MSYS=winsymlinks:nativestrict ;; esac
 export GIT_CEILING_DIRECTORIES="$RUNS" GIT_CONFIG_GLOBAL="$RUNS/gitconfig" GIT_CONFIG_NOSYSTEM=1
 cat >"$GIT_CONFIG_GLOBAL" <<'CONFIG'
 [user]
@@ -197,9 +199,10 @@ case_line_ends() {
 # the setting comes from an include that holds only for the folder of the real repo
 case_line_ends_include_if() {
   new_repo && printf '[core]\n\tautocrlf = true\n' >../crlf.config && cp "$GIT_CONFIG_GLOBAL" ../global &&
-    GIT_CONFIG_GLOBAL="$(cd .. && pwd -P)/global" && git config --global "includeIf.gitdir:$PWD/.path" "$(cd .. && pwd -P)/crlf.config" &&
+    GIT_CONFIG_GLOBAL="$(cd .. && pwd -P)/global" && top="$(git rev-parse --show-toplevel)" &&
+    git config --global "includeIf.gitdir:$top/.path" "${top%/*}/crlf.config" &&
     [ "$(git config core.autocrlf)" = true ] && printf 'a\r\n' >crlf && git add crlf && git commit -qm crlf && touch crlf &&
-    copy . ../copy && same_change . ../copy && copy . ../copy2 --staged && grep -q $'\r' ../copy2/crlf
+    copy . ../copy && same_change . ../copy && copy . ../copy2 --staged && [ "$(wc -c <../copy2/crlf)" -eq 3 ]
 }
 
 case_conflict() {

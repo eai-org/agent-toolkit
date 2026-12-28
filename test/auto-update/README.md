@@ -13,10 +13,10 @@ Each case builds its own remote, clone and `HOME` under `runs/<timestamp>/<case>
 there to inspect; `runs/` is gitignored. The clone under test is a snapshot of the working tree, so
 there is no need to commit before running.
 
-The cases that compare the three settings.json engines link the real `node` and `jq` into the
-case's own `bin`. Neither is guaranteed to be on the harness path, so a leg whose binary is missing
-is skipped with a printed `(no jq available, skipping the jq leg)` line — the same run asserts less
-on a machine without them.
+The cases that compare the three settings.json engines call the real `node` and `jq` through shims
+in the case's own `bin`. Neither is guaranteed to be on the harness path, so a leg whose binary is
+missing is skipped with a printed `(no jq available, skipping the jq leg)` line — the same run
+asserts less on a machine without them.
 
 The harness itself needs a working `python3`: it reads `settings.json` and hook output through
 it, resolved once at startup and called by absolute path so the broken-interpreter shims the
@@ -26,5 +26,6 @@ empty comparisons — unlike `node` and `jq` above, which are optional and only 
 It needs write access to the `.git` directories it creates under `runs/` — a sandbox that blocks
 those will fail at the first case.
 
-Windows behaviour is not covered here; [`test/install-windows/run.sh`](../install-windows/run.sh)
-covers what the installers link or copy there.
+It also runs in Git Bash on Windows, where it prints the few cases it skips: those need read-only
+folders or path characters that Windows or Git Bash cannot handle. What the installers link or copy
+there is covered by [`test/install-windows/run.sh`](../install-windows/run.sh).

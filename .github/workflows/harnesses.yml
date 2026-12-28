@@ -169,6 +169,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # first: the harness runs leave copies of the tests behind, too many for plugin test
+      - name: workflow-band tests
+        if: ${{ !cancelled() }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin test .
+          claude plugin validate .
+
       - name: compact-skill-creator harness
         id: compact_skill_creator
         if: ${{ !cancelled() }}
@@ -200,11 +208,38 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash test/install-windows/run.sh exclude
 
+      - name: fresh-eyes-review harness
+        if: ${{ !cancelled() }}
+        run: bash test/fresh-eyes-review/run.sh
+
+      - name: merge-check harness
+        if: ${{ !cancelled() }}
+        run: bash test/merge-check/run.sh
+
       - name: Not run on this job
         if: ${{ !cancelled() }}
         run: |
           echo "::notice title=Not run on windows::test/use-conversational-language/: needs a model judge, which CI does not have"
-          echo "::notice title=Not run on windows::test/auto-update/run.sh: stops before its first case, since its PATH has no git on Git Bash, and git prints D:/ paths where it expects /d/ ones"
-          echo "::notice title=Not run on windows::test/fresh-eyes-review/run.sh: its cases line_ends_include_if, link_replaces_folder, links_out and uncommitted fail in Git Bash, the last three because ln -s makes no symlink there"
-          echo "::notice title=Not run on windows::the workflow-band tests: most of those that draw the band or its pane fail on Windows"
-          echo "::notice title=Not run on windows::test/merge-check/run.sh, test/sweep-scripts/run.sh and test/cheap-model-test/run.py: they cover this repo's own commands and were never tried on Windows"
+          echo "::notice title=Not run on windows::test/sweep-scripts/run.sh: the sweep scripts compare the D:/ paths that git prints with /d/ ones"
+          echo "::notice title=Not run on windows::test/cheap-model-test/run.py: its stand-in for the model CLI is a shell script, which Python cannot start on Windows"
+
+  # in parts, since it takes longer than all the others together
+  windows-auto-update:
+    name: windows-auto-update (${{ matrix.part }})
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: auto-update harness, every third case
+        run: |
+          cases="$(sed -n 's/^case_\([a-z_]*\)() {$/\1/p' test/auto-update/run.sh | awk -v part=${{ matrix.part }} 'NR % 3 == part % 3')"
+          [ -n "$cases" ]
+          # shellcheck disable=SC2086
+          bash test/auto-update/run.sh $cases

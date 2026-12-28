@@ -69,7 +69,7 @@ function callsIn(text: string, known: Defs, own: string[]): string[] {
 }
 
 // Windows paths may use either slash and either case for the drive.
-const unified = (path: string) => path.replace(/\\/g, '/').replace(/^[a-z]:/, (drive) => drive.toUpperCase())
+export const unified = (path: string) => path.replace(/\\/g, '/').replace(/^[a-z]:/, (drive) => drive.toUpperCase())
 
 // the file's path below root, undefined outside it
 export function pathIn(root: string, file: string): string | undefined {

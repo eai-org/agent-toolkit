@@ -1,5 +1,5 @@
 import type { EngineInterface, Register } from 'claude-code'
-import { cleared, edited, isTestCommand, openCallers, pathIn, scanDefs, started, testRan, tokensUsed, turnEnded, type Defs } from './src/numbers'
+import { cleared, edited, isTestCommand, openCallers, pathIn, scanDefs, started, testRan, tokensUsed, turnEnded, unified, type Defs } from './src/numbers'
 import { logFailure } from './src/actions'
 import { endRuns, addRun, argsOf, readRuns, runsKey, skillName } from './src/runs'
 import { readFolders, rootsFor } from './src/config'
@@ -152,12 +152,12 @@ export const register: Register = (on) => {
 
     if (e.tool !== 'Edit' && e.tool !== 'Write') return next(e)
 
-    const file = e.file_path
+    const file = unified(e.file_path)
     const repo = await repoOf($)
     const planning = await isPlanningFile($, repo, file)
     // a scratch script outside the project is never reused or called by it
     const path = pathIn(repo.checkout, file)
-    const before = e.tool === 'Edit' ? e.old_string : path ? await $.fs.read(file).catch(() => '') : ''
+    const before = e.tool === 'Edit' ? e.old_string : path ? await $.fs.read(e.file_path).catch(() => '') : ''
     const after = e.tool === 'Edit' ? e.new_string : e.content
 
     const ran = await next(e)

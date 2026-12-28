@@ -71,6 +71,18 @@ test('a refined idea stays on the task this session wrote when another one chang
   await ui.unmount()
 })
 
+test('a planning file written with a Windows path shows at once', async ($, on) => {
+  const { ui, saved, tree } = await band($, on)
+  await $.skill.prompt({ skill: 'refine-ticket', text: 'x\n\nARGUMENTS: add dark mode' } as never)
+  tree[ROOT] = [...tree[ROOT]!, { name: 'dark-mode', kind: 'dir' }]
+  tree[`${ROOT}/dark-mode`] = [{ name: 'dark-mode.REQUIREMENTS.md', kind: 'file', mtimeMs: 20 }]
+  const file = `${ROOT}/dark-mode/dark-mode.REQUIREMENTS.md`
+  await $.tool.call({ tool: 'Write', file_path: file.replaceAll('/', '\\'), content: 'x' } as never)
+  expect(stored(saved).at(-1)?.wrote).toBe(file)
+  expect((await ui.find({ key: 'run' }))?.text).toBe('▶ Run plan')
+  await ui.unmount()
+})
+
 test('noting a planning file keeps a run another session stored meanwhile', async ($, on) => {
   const other: Run = { skill: 'handover', args: '', task: '99-old', at: 2, session: 's2', checkout: '/r' }
   let arrives = false
