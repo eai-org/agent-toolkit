@@ -134,6 +134,25 @@ assert_entry_missing() {
   if [ -e "$1" ] || [ -L "$1" ]; then fail "expected no entry at $1"; fi
 }
 
+# kill -0 succeeds on a zombie too: it has stopped, even if nothing reaps it
+running() {
+  kill -0 "$1" 2>/dev/null || return 1
+  case "$(ps -o stat= -p "$1" 2>/dev/null)" in *Z*) return 1 ;; esac
+}
+
+assert_stopped() {
+  [ -n "$1" ] || { fail "the ssh shim never recorded a pid"; return 0; }
+  local tries=0
+  while running "$1" && [ "$tries" -lt 20 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  if running "$1"; then
+    fail "the stalled transport survived $2: $(ps -o stat=,ppid=,comm= -p "$1" 2>/dev/null)"
+    kill -9 "$1" 2>/dev/null
+  fi
+}
+
 # A hook that dies on line 1 satisfies any assertion about what is absent. The
 # stamp is the cheapest proof a run got past the throttle.
 assert_ran() {
@@ -208,12 +227,14 @@ print(json.loads("\n".join(lines[start:end + 1]))["hooks"][0]["command"])
 '
 }
 
+# GNU form first: GNU stat -f prints file system info to stdout before it fails,
+# BSD stat -c fails with nothing on stdout.
 mtime() {
-  stat -f %m "$1" 2>/dev/null || stat -c %Y "$1" 2>/dev/null
+  stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null
 }
 
 mode() {
-  stat -f %Lp "$1" 2>/dev/null || stat -c %a "$1" 2>/dev/null
+  stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1" 2>/dev/null
 }
 
 new_case() {
@@ -313,6 +334,11 @@ write_shim() {
   rm -f "$path"
   printf '%s\n' "$2" >"$path"
   chmod +x "$path"
+}
+
+# The sleep sits below git's own child, like a real ssh under a sh that stays around.
+stalled_ssh() {
+  write_shim ssh "$(printf '#!/bin/sh\nsleep 30 &\necho $! > "%s"\nwait' "${CASE_ROOT}/ssh.pid")"
 }
 
 # A shim that always fails, for staging a missing or broken tool.
@@ -664,7 +690,9 @@ case_offline_url_redacted() {
 case_fetch_hang() {
   detect_claude
   install_skills
-  write_shim ssh $'#!/bin/sh\nsleep 30'
+  stalled_ssh
+  # every poll takes three times as long, as on a slow machine
+  write_shim sleep $'#!/bin/sh\n[ "$1" = 0.1 ] && exec /bin/sleep 0.3\nexec /bin/sleep "$@"'
   git -C "$CLONE" remote set-url origin ssh://localhost/nope.git
   make_due
   local started ended out
@@ -672,17 +700,18 @@ case_fetch_hang() {
   out="$(run_hook)"
   ended="$(date +%s)"
   assert_stdout_is '{}' "$out"
-  if [ "$((ended - started))" -gt 9 ]; then
+  if [ "$((ended - started))" -gt 14 ]; then
     fail "fetch watchdog: took $((ended - started))s"
   fi
   [ -f "${STATE}/offline-since" ] || fail "a hung fetch should count as offline"
+  assert_stopped "$(cat "${CASE_ROOT}/ssh.pid" 2>/dev/null)" "the timeout"
 }
 
 case_ssh_guard() {
   detect_claude
   install_skills
   local log="${CASE_ROOT}/ssh-argv"
-  write_shim ssh "$(printf '#!/bin/sh\necho "$@" >> %s\nenv | grep GIT_SSH_COMMAND >> %s.env\nexit 255' \
+  write_shim ssh "$(printf '#!/bin/sh\necho "$@" >> "%s"\nenv | grep GIT_SSH_COMMAND >> "%s.env"\nexit 255' \
     "$log" "$log")"
   cp "${CASE_ROOT}/bin/ssh" "${CASE_ROOT}/bin/plink"
   git -C "$CLONE" remote set-url origin ssh://localhost/nope.git
@@ -1917,7 +1946,7 @@ case_term_releases_the_lock() {
 case_term_ends_the_fetch() {
   detect_claude
   install_skills
-  write_shim ssh "$(printf '#!/bin/sh\necho $$ > %s\nexec sleep 30' "${CASE_ROOT}/ssh.pid")"
+  stalled_ssh
   git -C "$CLONE" remote set-url origin ssh://localhost/nope.git
   make_due
   local pid child rc
@@ -1930,13 +1959,7 @@ case_term_ends_the_fetch() {
   rc=$?
   assert_eq "exit status after TERM" "0" "$rc"
   [ -d "${STATE}/lock" ] && fail "the lock should be released on TERM"
-  if [ -z "$child" ]; then
-    fail "the ssh shim never recorded a pid"
-  elif kill -0 "$child" 2>/dev/null; then
-    fail "the stalled transport survived the TERM"
-    kill -9 "$child" 2>/dev/null
-  fi
-  return 0
+  assert_stopped "$child" "the TERM"
 }
 
 case_plain_output_mode() {

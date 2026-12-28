@@ -1,0 +1,210 @@
+name: harnesses
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # nothing here is pinned, so a new runner image or Claude Code release can break main on its own
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # Git Bash on Windows runners
+    shell: bash
+
+jobs:
+  unix:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-latest
+          - name: macos
+            os: macos-latest
+    steps:
+      - name: Tools on PATH
+        run: |
+          echo "bash $BASH_VERSION"
+          for t in python3 jq node shellcheck; do
+            printf '%-10s %s\n' "$t" "$(command -v "$t" || echo missing)"
+          done
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # a PR's merge commit with both its parents, for the version step
+          fetch-depth: 2
+
+      # first: the harness runs leave copies of the tests behind, too many for plugin test
+      - name: workflow-band tests
+        if: ${{ !cancelled() }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin test .
+          claude plugin validate .
+
+      - name: Skills and docs
+        if: ${{ !cancelled() }}
+        run: |
+          # every file, since a change can break a link in a file it does not touch; the fixtures
+          # fail on purpose, and a version line is not a finding
+          found="$({
+            git ls-files 'skills/*/SKILL.md' '.agents/skills/*/SKILL.md' | sed 's#/SKILL.md$##' | tr '\n' '\0' |
+              xargs -0 -n 1 -P 6 bash skills/compact-skill-creator/scripts/check-skill.sh
+            git ls-files -z '*.md' | grep -zvE '^(skills|\.agents/skills)/|^test/compact-skill-creator/fixtures/' |
+              xargs -0 -n 1 -P 6 bash skills/compact-docs-writer/scripts/check-doc.sh
+          } 2>&1 | grep -v ': version ' || true)"
+          if [ -n "$found" ]; then
+            printf '%s\n' "$found"
+            exit 1
+          fi
+
+      - name: Changed skills raise their version
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && matrix.name == 'linux' }}
+        run: |
+          # HEAD is the PR merged into its base branch, HEAD^1 that branch
+          git rev-parse -q --verify 'HEAD^2' >/dev/null || { echo "::error::HEAD is not a PR merged into its base branch"; exit 1; }
+          version() {
+            git show "$1:$2/SKILL.md" 2>/dev/null |
+              sed -n 's/^ *version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' | head -1 || true
+          }
+          raised() {
+            [[ "$2" =~ ^[0-9]+(\.[0-9]+)*$ ]] && [ "$1" != "$2" ] &&
+              [ "$(printf '%s\n' "$1" "$2" | sort -V | tail -1)" = "$2" ]
+          }
+          rc=0
+          while read -r skill; do
+            old="$(version 'HEAD^1' "$skill")"
+            new="$(version HEAD "$skill")"
+            if [ -n "$old" ] && [ -f "$skill/SKILL.md" ] && ! raised "$old" "$new"; then
+              echo "::error file=$skill/SKILL.md::$skill changed without a higher version: was $old, now ${new:-none}"
+              rc=1
+            fi
+          done < <(git diff --name-only 'HEAD^1' HEAD -- skills .agents/skills |
+            sed -nE 's#^((\.agents/)?skills/[^/]+)/.*#\1#p' | sort -u)
+          exit "$rc"
+
+      - name: Shell lint
+        if: ${{ !cancelled() && matrix.name == 'linux' }}
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+
+      - name: Every harness is named in this file
+        if: ${{ !cancelled() && matrix.name == 'linux' }}
+        run: |
+          rc=0
+          for h in test/*/run.sh test/*/run.py; do
+            if ! grep -qF "$h" .github/workflows/harnesses.yml; then
+              echo "::error::$h has no step and no \"Not run\" notice in .github/workflows/harnesses.yml"
+              rc=1
+            fi
+          done
+          exit "$rc"
+
+      - name: auto-update harness
+        if: ${{ !cancelled() }}
+        run: bash test/auto-update/run.sh
+
+      - name: compact-skill-creator harness
+        id: compact_skill_creator
+        if: ${{ !cancelled() }}
+        run: bash test/compact-skill-creator/run.sh
+
+      # the harness only points at its logs
+      - name: compact-skill-creator logs
+        if: ${{ !cancelled() && steps.compact_skill_creator.outcome == 'failure' }}
+        run: |
+          for f in test/compact-skill-creator/runs/*/*.log; do
+            [ -e "$f" ] || continue
+            echo "== $f"
+            cat "$f"
+          done
+
+      - name: fresh-eyes-review harness
+        if: ${{ !cancelled() }}
+        run: bash test/fresh-eyes-review/run.sh
+
+      - name: merge-check harness
+        if: ${{ !cancelled() }}
+        run: bash test/merge-check/run.sh
+
+      - name: sweep-scripts harness
+        if: ${{ !cancelled() }}
+        run: bash test/sweep-scripts/run.sh
+
+      - name: cheap-model-test self-check
+        if: ${{ !cancelled() }}
+        run: python3 -I test/cheap-model-test/run.py selfcheck
+
+      - name: Not run on this job
+        if: ${{ !cancelled() }}
+        run: |
+          echo "::notice title=Not run on ${{ matrix.name }}::test/use-conversational-language/: needs a model judge, which CI does not have"
+          echo "::notice title=Not run on ${{ matrix.name }}::test/install-windows/run.sh: covers the links the installers make on Windows"
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Tools on PATH
+        run: |
+          echo "bash $BASH_VERSION"
+          for t in python3 jq node cygpath pwsh; do
+            printf '%-10s %s\n' "$t" "$(command -v "$t" || echo missing)"
+          done
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: compact-skill-creator harness
+        id: compact_skill_creator
+        if: ${{ !cancelled() }}
+        run: bash test/compact-skill-creator/run.sh
+
+      # the harness only points at its logs
+      - name: compact-skill-creator logs
+        if: ${{ !cancelled() && steps.compact_skill_creator.outcome == 'failure' }}
+        run: |
+          for f in test/compact-skill-creator/runs/*/*.log; do
+            [ -e "$f" ] || continue
+            echo "== $f"
+            cat "$f"
+          done
+
+      - name: Installers link, and a re-run changes nothing
+        if: ${{ !cancelled() }}
+        run: bash test/install-windows/run.sh links
+
+      - name: install.sh --force turns copied skills into links
+        if: ${{ !cancelled() }}
+        run: bash test/install-windows/run.sh force
+
+      - name: Without native symlinks, skills use junctions and rules copy
+        if: ${{ !cancelled() }}
+        run: bash test/install-windows/run.sh no_native_symlinks
+
+      - name: install.sh --exclude holds on a re-run
+        if: ${{ !cancelled() }}
+        run: bash test/install-windows/run.sh exclude
+
+      - name: Not run on this job
+        if: ${{ !cancelled() }}
+        run: |
+          echo "::notice title=Not run on windows::test/use-conversational-language/: needs a model judge, which CI does not have"
+          echo "::notice title=Not run on windows::test/auto-update/run.sh: stops before its first case, since its PATH has no git on Git Bash, and git prints D:/ paths where it expects /d/ ones"
+          echo "::notice title=Not run on windows::test/fresh-eyes-review/run.sh: its cases line_ends_include_if, link_replaces_folder, links_out and uncommitted fail in Git Bash, the last three because ln -s makes no symlink there"
+          echo "::notice title=Not run on windows::the workflow-band tests: most of those that draw the band or its pane fail on Windows"
+          echo "::notice title=Not run on windows::test/merge-check/run.sh, test/sweep-scripts/run.sh and test/cheap-model-test/run.py: they cover this repo's own commands and were never tried on Windows"

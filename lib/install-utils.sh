@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Helpers shared by ./install.sh and ./install-opinionated-rules.sh.
 #
 # Sourced, not run. Callers set REPO_DIR (physical), REPO_DIR_LOGICAL (the
@@ -101,6 +102,7 @@ note_link_kind() {
   if [ -d "$dest" ]; then
     COPIED_KIND=dir
   else
+    # shellcheck disable=SC2209
     COPIED_KIND=file
   fi
 }
@@ -317,7 +319,7 @@ report_install_health() {
 # ---------------------------------------------------------------------------
 
 AUTO_UPDATE_MARK="/lib/auto-update.sh"
-# Seconds Claude Code gives the hook. The updater bounds its fetch at 6, the
+# Seconds Claude Code gives the hook. The updater bounds its fetch at 6 to 7, the
 # rest is the installers replaying, which a slow disk or Windows can stretch.
 AUTO_UPDATE_TIMEOUT=20
 

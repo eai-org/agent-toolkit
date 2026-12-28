@@ -12,6 +12,7 @@ set -u
 
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../skills/fresh-eyes-review/scripts" && pwd -P)"
 # a git hook passes these on, and they would point the cases at the real repo
+# shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)
 RUNS="$(mktemp -d "${TMPDIR:-/tmp}/fresh-eyes-review.XXXXXX")" || exit 1
 RUNS="$(cd "$RUNS" && pwd -P)"
@@ -196,7 +197,7 @@ case_line_ends() {
 # the setting comes from an include that holds only for the folder of the real repo
 case_line_ends_include_if() {
   new_repo && printf '[core]\n\tautocrlf = true\n' >../crlf.config && cp "$GIT_CONFIG_GLOBAL" ../global &&
-    export GIT_CONFIG_GLOBAL="$(cd .. && pwd -P)/global" && git config --global "includeIf.gitdir:$PWD/.path" "$(cd .. && pwd -P)/crlf.config" &&
+    GIT_CONFIG_GLOBAL="$(cd .. && pwd -P)/global" && git config --global "includeIf.gitdir:$PWD/.path" "$(cd .. && pwd -P)/crlf.config" &&
     [ "$(git config core.autocrlf)" = true ] && printf 'a\r\n' >crlf && git add crlf && git commit -qm crlf && touch crlf &&
     copy . ../copy && same_change . ../copy && copy . ../copy2 --staged && grep -q $'\r' ../copy2/crlf
 }
@@ -259,6 +260,7 @@ case_state_bare_with_worktrees() {
 case_state_no_repo() { mkdir plain && echo x >plain/x && state plain | grep -q '^./x '; }
 
 fail=0
+# shellcheck disable=SC2068
 for c in ${@:-$(declare -F | sed -n 's/^declare -f case_//p')}; do
   mkdir "$RUNS/$c"
   if (cd "$RUNS/$c" && "case_$c") >"$RUNS/$c.log" 2>&1; then

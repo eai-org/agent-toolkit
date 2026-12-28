@@ -9,6 +9,7 @@
 set -euo pipefail
 
 # GIT_CONFIG_* stays, since it can hold the `safe.directory` that git needs to read this repo
+# shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars | grep -v '^GIT_CONFIG_') CDPATH
 cd "$1"
 export GIT_OPTIONAL_LOCKS=0

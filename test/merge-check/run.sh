@@ -14,6 +14,7 @@ unset CDPATH
 
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.agents/skills/merge-check/scripts" && pwd -P)"
 # a git hook passes these on, and they would point the cases at the real repo
+# shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)
 RUNS="$(mktemp -d "${TMPDIR:-/tmp}/merge-check.XXXXXX")" || exit 1
 RUNS="$(cd "$RUNS" && pwd -P)"
@@ -175,7 +176,8 @@ case_versions_raised() { new_github && skill a 1.1 changed && save pr && prepare
 # the user's clone of that GitHub, in the current folder: on `main`, and `b` with one commit only on GitHub
 new_clone() {
   new_github && git switch -q main && git switch -qc b && echo b >b.txt && save 'why b' && git switch -q main &&
-    git clone -q . ../mine && cd ../mine
+    git clone -q . ../mine || return 1
+  cd ../mine || return 1
 }
 prepare_branch() { "$SCRIPTS/prepare.sh" "$1" ../out "${@:2}"; }
 has() { grep -qxF -- "$1" ../out/commits || { echo "no line: $1"; return 1; }; }
@@ -278,6 +280,7 @@ case_missing_findings_of_branch() {
 }
 
 fail=0
+# shellcheck disable=SC2068
 for c in ${@:-$(declare -F | sed -n 's/^declare -f case_//p')}; do
   mkdir "$RUNS/$c"
   if (cd "$RUNS/$c" && "case_$c") >"$RUNS/$c.log" 2>&1; then

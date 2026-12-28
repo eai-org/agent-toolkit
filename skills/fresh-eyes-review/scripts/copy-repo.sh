@@ -18,6 +18,7 @@ set -euo pipefail
 index="${GIT_INDEX_FILE:-}"
 # git sets these for its hooks, and they would point every command below at the real repo;
 # GIT_CONFIG_* stays, since it can hold the `safe.directory` that git needs to read this repo
+# shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars | grep -v '^GIT_CONFIG_') CDPATH
 export GIT_LFS_SKIP_SMUDGE=1
 

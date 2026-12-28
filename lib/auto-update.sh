@@ -98,6 +98,22 @@ report_and_exit() {
   finish_silent
 }
 
+# pids under $1. All are listed before any kill, since pgrep -P loses the
+# children of a dead parent.
+descendants() {
+  local pid
+  for pid in $(pgrep -P "$1" 2>/dev/null); do
+    descendants "$pid"
+    printf '%s ' "$pid"
+  done
+}
+
+# git may put a shell between itself and ssh or a credential helper
+stop_tree() {
+  # shellcheck disable=SC2046
+  kill $(descendants "$1") "$1" 2>/dev/null
+}
+
 # Bounded run: no timeout(1) to lean on, and a fetch that hangs would burn the
 # whole hook budget. stdout to the log, stderr kept apart so we can quote it.
 # Polled in tenths: a whole second per poll would cost more than the fetch
@@ -105,22 +121,21 @@ report_and_exit() {
 watchdog() {
   local secs="$1"
   shift
-  local pid ticks=0 rc
+  local pid deadline rc
   "$@" >>"$LOG" 2>"$ERRF" &
   pid=$!
   CHILD="$pid"
+  # By the clock: a count of polls runs late on a slow machine. SECONDS moves
+  # in whole seconds, so the run gets between $secs and one more.
+  deadline=$((SECONDS + secs + 1))
   while kill -0 "$pid" 2>/dev/null; do
-    if [ "$ticks" -ge "$((secs * 10))" ]; then
-      # git leaves its transport (ssh, a credential helper) as a direct
-      # child; killing git alone orphans it instead of ending the hang.
-      pkill -P "$pid" 2>/dev/null
-      kill "$pid" 2>/dev/null
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      stop_tree "$pid"
       wait "$pid" 2>/dev/null
       CHILD=""
       return 124
     fi
     sleep 0.1
-    ticks=$((ticks + 1))
   done
   wait "$pid"
   rc=$?
@@ -172,13 +187,13 @@ stderr_detail() {
 # recreate the whole tree in a place they cleared out.
 prune_invocations() {
   local tmp="${STATE}/invocations.$$" changed=0 line
-  local script agents_dir flag target rec_head copies
+  local script agents_dir flag target rec_head
 
   [ -f "$INV" ] || return 0
   : >"$tmp" 2>/dev/null || return 0
   while IFS= read -r line || [ -n "$line" ]; do
     [ -n "$line" ] || continue
-    IFS=$'\t' read -r script agents_dir flag target rec_head copies <<<"$line"
+    IFS=$'\t' read -r script agents_dir flag target rec_head _ <<<"$line"
     if [ ! -d "$target" ] || [ ! -d "$agents_dir" ]; then
       changed=1
       continue
@@ -219,8 +234,7 @@ release_lock() {
 # credential-helper children keep running after this shell exits.
 kill_child() {
   [ -n "$CHILD" ] || return 0
-  pkill -P "$CHILD" 2>/dev/null
-  kill "$CHILD" 2>/dev/null
+  stop_tree "$CHILD"
   wait "$CHILD" 2>/dev/null
   CHILD=""
 }
@@ -378,7 +392,7 @@ main() {
 
   local -a lines=()
   local -a replayed=()
-  local line script agents_dir flag target rec_head copies cmd
+  local line script agents_dir flag target rec_head cmd
   if [ -f "$INV" ]; then
     while IFS= read -r line || [ -n "$line" ]; do
       [ -n "$line" ] && lines+=("$line")
@@ -390,7 +404,7 @@ main() {
   # The list is a snapshot: each installer we run rewrites this file to stamp
   # its own line.
   for line in ${lines[@]+"${lines[@]}"}; do
-    IFS=$'\t' read -r script agents_dir flag target rec_head copies <<<"$line"
+    IFS=$'\t' read -r script agents_dir flag target rec_head _ <<<"$line"
     [ -n "$script" ] || continue
     [ "$rec_head" = "$head_now" ] && continue
     case "${CLONE}${agents_dir}${target}" in
@@ -409,7 +423,7 @@ main() {
   done
 
   for line in ${replayed[@]+"${replayed[@]}"}; do
-    IFS=$'\t' read -r script agents_dir flag target rec_head copies <<<"$line"
+    IFS=$'\t' read -r script agents_dir flag target rec_head _ <<<"$line"
     [ "$(copies_flag "$script" "$target")" = "1" ] || continue
     case "${CLONE}${agents_dir}${target}" in
       *\'*) cmd="${script} for ${target} with --force; its path has an apostrophe, so the command cannot be safely quoted here" ;;

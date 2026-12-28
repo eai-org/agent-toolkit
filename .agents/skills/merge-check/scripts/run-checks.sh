@@ -11,6 +11,7 @@
 
 set -uo pipefail
 # a git hook, or an alias in a linked worktree, sets GIT_DIR, which wins over `git -C`
+# shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)
 unset CDPATH
 
