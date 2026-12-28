@@ -100,8 +100,12 @@ or extends a fixture there in the same change. So does one to a script of `fresh
 case in `test/fresh-eyes-review/run.sh`.
 
 A new harness also gets a step, or a "Not run" notice, in each job of
-`.github/workflows/harnesses.yml`. CI lints every `*.sh` with `shellcheck -S warning`; a deliberate
-finding gets a `# shellcheck disable=<code>` line above it.
+`.github/workflows/harnesses.yml`, and its triggers in `.github/scripts/select-checks.sh`: on a PR,
+a check runs only when a changed file matches one of its triggers. A harness that starts to use
+another file gets that file as a trigger in the same change.
+
+CI lints every `*.sh` with `shellcheck -S warning`; a deliberate finding gets a
+`# shellcheck disable=<code>` line above it.
 
 `/cheap-model-test <name>` tests a skill or rule on a cheaper model and reports where it fails
 ([CHEAP-MODEL-TEST.md](../test/cheap-model-test/CHEAP-MODEL-TEST.md)); running it after an edit is

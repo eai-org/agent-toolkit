@@ -22,19 +22,41 @@ defaults:
     shell: bash
 
 jobs:
-  unix:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: linux
-            os: ubuntu-latest
-          - name: macos
-            os: macos-latest
+  # only a PR is filtered: without outputs from this job, the other jobs run everything
+  select:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ steps.select.outputs.linux }}
+      macos: ${{ steps.select.outputs.macos }}
+      windows: ${{ steps.select.outputs.windows }}
+      windows-auto-update: ${{ steps.select.outputs.windows-auto-update }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # a PR's merge commit with both its parents
+          fetch-depth: 2
+
+      - name: Checks that the changed files need
+        id: select
+        run: |
+          # HEAD is the PR merged into its base branch, HEAD^1 that branch
+          git rev-parse -q --verify 'HEAD^2' >/dev/null || { echo "::error::HEAD is not a PR merged into its base branch"; exit 1; }
+          # no pipe, or a git diff that fails halfway would still select from half the list
+          git diff --name-status --no-renames 'HEAD^1' HEAD >"$RUNNER_TEMP/changed"
+          bash .github/scripts/select-checks.sh "$GITHUB_OUTPUT" <"$RUNNER_TEMP/changed" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  linux:
+    needs: select
+    # !cancelled(), or a skipped or failed select would skip this job too
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SKIPPED: ${{ needs.select.outputs.linux }}
+    steps: &unix-steps
       - name: Tools on PATH
         run: |
           echo "bash $BASH_VERSION"
@@ -50,14 +72,14 @@ jobs:
 
       # first: the harness runs leave copies of the tests behind, too many for plugin test
       - name: workflow-band tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[workflow-band]') }}
         run: |
           npm install -g @anthropic-ai/claude-code
           claude plugin test .
           claude plugin validate .
 
       - name: Skills and docs
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[skills-and-docs]') }}
         run: |
           # every file, since a change can break a link in a file it does not touch; the fixtures
           # fail on purpose, and a version line is not a finding
@@ -73,7 +95,7 @@ jobs:
           fi
 
       - name: Changed skills raise their version
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && matrix.name == 'linux' }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && runner.os == 'Linux' }}
         run: |
           # HEAD is the PR merged into its base branch, HEAD^1 that branch
           git rev-parse -q --verify 'HEAD^2' >/dev/null || { echo "::error::HEAD is not a PR merged into its base branch"; exit 1; }
@@ -98,13 +120,22 @@ jobs:
           exit "$rc"
 
       - name: Shell lint
-        if: ${{ !cancelled() && matrix.name == 'linux' }}
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
 
-      - name: Every harness is named in this file
-        if: ${{ !cancelled() && matrix.name == 'linux' }}
+      - name: select-checks harness
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: bash test/select-checks/run.sh
+
+      - name: Every harness is named in this file and has triggers
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
           rc=0
+          uncovered="$(printf '%s\n' test/*/run.sh test/*/run.py | bash .github/scripts/select-checks.sh --uncovered)"
+          for h in $uncovered; do
+            echo "::error::$h has no triggers in .github/scripts/select-checks.sh"
+            rc=1
+          done
           for h in test/*/run.sh test/*/run.py; do
             if ! grep -qF "$h" .github/workflows/harnesses.yml; then
               echo "::error::$h has no step and no \"Not run\" notice in .github/workflows/harnesses.yml"
@@ -114,12 +145,12 @@ jobs:
           exit "$rc"
 
       - name: auto-update harness
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[auto-update]') }}
         run: bash test/auto-update/run.sh
 
       - name: compact-skill-creator harness
         id: compact_skill_creator
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[compact-skill-creator]') }}
         run: bash test/compact-skill-creator/run.sh
 
       # the harness only points at its logs
@@ -133,30 +164,46 @@ jobs:
           done
 
       - name: fresh-eyes-review harness
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[fresh-eyes-review]') }}
         run: bash test/fresh-eyes-review/run.sh
 
       - name: merge-check harness
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[merge-check]') }}
         run: bash test/merge-check/run.sh
 
       - name: sweep-scripts harness
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[sweep-scripts]') }}
         run: bash test/sweep-scripts/run.sh
 
       - name: cheap-model-test self-check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[cheap-model-test]') }}
         run: python3 -I test/cheap-model-test/run.py selfcheck
 
       - name: Not run on this job
         if: ${{ !cancelled() }}
         run: |
-          echo "::notice title=Not run on ${{ matrix.name }}::test/use-conversational-language/: needs a model judge, which CI does not have"
-          echo "::notice title=Not run on ${{ matrix.name }}::test/install-windows/run.sh: covers the links the installers make on Windows"
+          echo "::notice title=Not run on $GITHUB_JOB::test/use-conversational-language/: needs a model judge, which CI does not have"
+          echo "::notice title=Not run on $GITHUB_JOB::test/install-windows/run.sh: covers the links the installers make on Windows"
+          if [ "$GITHUB_JOB" = macos ]; then
+            echo "::notice title=Not run on macos::test/select-checks/run.sh: CI selects the checks on Linux only"
+          fi
+
+  macos:
+    needs: select
+    if: ${{ !cancelled() && needs.select.outputs.macos != 'all' }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      SKIPPED: ${{ needs.select.outputs.macos }}
+    steps: *unix-steps
 
   windows:
+    needs: select
+    if: ${{ !cancelled() && needs.select.outputs.windows != 'all' }}
     runs-on: windows-latest
     timeout-minutes: 15
+    env:
+      SKIPPED: ${{ needs.select.outputs.windows }}
     steps:
       - name: Tools on PATH
         run: |
@@ -171,7 +218,7 @@ jobs:
 
       # first: the harness runs leave copies of the tests behind, too many for plugin test
       - name: workflow-band tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[workflow-band]') }}
         run: |
           npm install -g @anthropic-ai/claude-code
           claude plugin test .
@@ -179,7 +226,7 @@ jobs:
 
       - name: compact-skill-creator harness
         id: compact_skill_creator
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[compact-skill-creator]') }}
         run: bash test/compact-skill-creator/run.sh
 
       # the harness only points at its logs
@@ -193,27 +240,27 @@ jobs:
           done
 
       - name: Installers link, and a re-run changes nothing
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[install-windows]') }}
         run: bash test/install-windows/run.sh links
 
       - name: install.sh --force turns copied skills into links
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[install-windows]') }}
         run: bash test/install-windows/run.sh force
 
       - name: Without native symlinks, skills use junctions and rules copy
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[install-windows]') }}
         run: bash test/install-windows/run.sh no_native_symlinks
 
       - name: install.sh --exclude holds on a re-run
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[install-windows]') }}
         run: bash test/install-windows/run.sh exclude
 
       - name: fresh-eyes-review harness
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[fresh-eyes-review]') }}
         run: bash test/fresh-eyes-review/run.sh
 
       - name: merge-check harness
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(env.SKIPPED, '[merge-check]') }}
         run: bash test/merge-check/run.sh
 
       - name: Not run on this job
@@ -222,24 +269,46 @@ jobs:
           echo "::notice title=Not run on windows::test/use-conversational-language/: needs a model judge, which CI does not have"
           echo "::notice title=Not run on windows::test/sweep-scripts/run.sh: the sweep scripts compare the D:/ paths that git prints with /d/ ones"
           echo "::notice title=Not run on windows::test/cheap-model-test/run.py: its stand-in for the model CLI is a shell script, which Python cannot start on Windows"
+          echo "::notice title=Not run on windows::test/select-checks/run.sh: CI selects the checks on Linux only"
 
-  # in parts, since it takes longer than all the others together
-  windows-auto-update:
-    name: windows-auto-update (${{ matrix.part }})
+  # in parts, since it takes longer than all the others together; no matrix, so that a skipped part
+  # keeps its name in the PR
+  windows-auto-update-1:
+    name: windows-auto-update (1)
+    needs: select
+    if: ${{ !cancelled() && needs.select.outputs.windows-auto-update != 'all' }}
     runs-on: windows-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3]
-    steps:
+    env:
+      PART: 1
+    steps: &windows-auto-update-steps
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: auto-update harness, every third case
         run: |
-          cases="$(sed -n 's/^case_\([a-z_]*\)() {$/\1/p' test/auto-update/run.sh | awk -v part=${{ matrix.part }} 'NR % 3 == part % 3')"
+          cases="$(sed -n 's/^case_\([a-z_]*\)() {$/\1/p' test/auto-update/run.sh | awk -v part="$PART" 'NR % 3 == part % 3')"
           [ -n "$cases" ]
           # shellcheck disable=SC2086
           bash test/auto-update/run.sh $cases
+
+  windows-auto-update-2:
+    name: windows-auto-update (2)
+    needs: select
+    if: ${{ !cancelled() && needs.select.outputs.windows-auto-update != 'all' }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PART: 2
+    steps: *windows-auto-update-steps
+
+  windows-auto-update-3:
+    name: windows-auto-update (3)
+    needs: select
+    if: ${{ !cancelled() && needs.select.outputs.windows-auto-update != 'all' }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PART: 3
+    steps: *windows-auto-update-steps
