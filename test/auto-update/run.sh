@@ -22,8 +22,8 @@ TEMPLATE="${RUNS}/_remote.git"
 # interpreter" as failing shims in the case's own bin dir, because the
 # installers test what works rather than what exists; the harness's own JSON
 # reads go through the resolved $PYTHON so those shims cannot reach them.
-# node and jq are not reliably on BASE_PATH, so a case that needs one links
-# the real binary in and skips its leg when there is none.
+# node and jq are not reliably on BASE_PATH, so a case that needs one adds
+# a shim for the real binary and skips its leg when there is none.
 BASE_PATH="/usr/bin:/bin:/usr/sbin:/sbin"
 PYTHON="$(command -v python3 2>/dev/null || true)"
 WINDOWS=0
@@ -340,9 +340,8 @@ record_field() {
   record_line "$1" "$2" | awk -F '\t' -v n="$3" '{ print $n }'
 }
 
-# Every shim goes through here. A plain > follows a symlink, and the node leg of
-# case_interpreter_fallthrough puts a link to the developer's own node in bin/ --
-# writing the stub straight to that path truncates their real binary.
+# Every shim goes through here. A plain > follows a symlink, so writing over a
+# link to a real tool would truncate that tool.
 write_shim() {
   local path="${CASE_ROOT}/bin/$1"
   case "$CASE_ROOT" in
@@ -356,12 +355,22 @@ write_shim() {
 
 # The sleep sits below git's own child, like a real ssh under a sh that stays around.
 stalled_ssh() {
+  if [ "$WINDOWS" -eq 1 ]; then
+    # a background child of a Git Bash shell is not in the Windows process tree
+    write_shim ssh "$(printf '#!/bin/sh\necho $$ > "%s"\nexec sleep 30' "${CASE_ROOT}/ssh.pid")"
+    return 0
+  fi
   write_shim ssh "$(printf '#!/bin/sh\nsleep 30 &\necho $! > "%s"\nwait' "${CASE_ROOT}/ssh.pid")"
 }
 
 # A shim that always fails, for staging a missing or broken tool.
 broken_shim() {
   write_shim "$1" $'#!/bin/sh\nexit 127'
+}
+
+# Not a link: some Windows package managers put a stub on PATH that only works in its own folder.
+real_tool() {
+  write_shim "$1" "$(printf '#!/bin/sh\nexec "%s" "$@"' "$2")"
 }
 
 # One settings_merge call on its own, for the shapes no installer run reaches.
@@ -1094,8 +1103,9 @@ case_agents_entry_dir_is_a_link() {
   ln -s "${HOME}/.agents/skills" "${HOME}/.claude/skills"
   ln -s "${HOME}/dotfiles/rules" "${HOME}/.agents/rules"
   ln -s "${HOME}/dotfiles/rules" "${HOME}/.claude/rules"
-  # A link to itself, as an older install left it here.
-  ln -s "${HOME}/.agents/skills/handover" "${HOME}/dotfiles/skills/handover"
+  # A link to itself, as an older install left it here. Windows stores where the
+  # target really is, outside the agents dir, so there it counts as someone else's.
+  [ "$WINDOWS" -eq 1 ] || ln -s "${HOME}/.agents/skills/handover" "${HOME}/dotfiles/skills/handover"
 
   install_skills
   assert_contains "installer output" "$OUT" "this is the agents dir itself"
@@ -1624,7 +1634,7 @@ case_settings_engines_agree() {
   assert_eq "python3 removed ours" "0" "$(hook_count)"
 
   if [ -n "$REAL_NODE" ]; then
-    ln -sf "$REAL_NODE" "${CASE_ROOT}/bin/node"
+    real_tool node "$REAL_NODE"
     broken_shim python3
     # jq has to go too, or a dead node just falls through to it and every
     # assertion below still passes.
@@ -1643,12 +1653,12 @@ case_settings_engines_agree() {
   fi
 
   if [ -n "$REAL_JQ" ]; then
-    ln -sf "$REAL_JQ" "${CASE_ROOT}/bin/jq"
+    real_tool jq "$REAL_JQ"
     write_hard_settings
     install_skills --auto-update
-    assert_eq "jq register" "$registered" "$(cat "$(settings_file)")"
+    assert_eq "jq register" "$registered" "$(tr -d '\r' <"$(settings_file)")"
     install_skills --no-auto-update
-    assert_eq "jq remove" "$removed" "$(cat "$(settings_file)")"
+    assert_eq "jq remove" "$removed" "$(tr -d '\r' <"$(settings_file)")"
   else
     echo "    (no jq available, skipping the jq leg)"
   fi
@@ -1749,7 +1759,7 @@ case_settings_null_hooks() {
   assert_null_hooks_refused python3
 
   if [ -n "$REAL_NODE" ]; then
-    ln -sf "$REAL_NODE" "${CASE_ROOT}/bin/node"
+    real_tool node "$REAL_NODE"
     broken_shim python3
     broken_shim jq
     assert_null_hooks_refused node
@@ -1762,7 +1772,7 @@ case_settings_null_hooks() {
   fi
 
   if [ -n "$REAL_JQ" ]; then
-    ln -sf "$REAL_JQ" "${CASE_ROOT}/bin/jq"
+    real_tool jq "$REAL_JQ"
     assert_null_hooks_refused jq
   else
     echo "    (no jq available, skipping the jq leg)"
@@ -1782,7 +1792,7 @@ case_settings_with_bom() {
   assert_eq "model kept" "opus" "$(settings_get model)"
 
   if [ -n "$REAL_NODE" ]; then
-    ln -sf "$REAL_NODE" "${CASE_ROOT}/bin/node"
+    real_tool node "$REAL_NODE"
     broken_shim python3
     broken_shim jq
     printf '\357\273\277{ "model": "opus" }\n' >"$file"
@@ -1797,7 +1807,7 @@ case_settings_with_bom() {
   fi
 
   if [ -n "$REAL_JQ" ]; then
-    ln -sf "$REAL_JQ" "${CASE_ROOT}/bin/jq"
+    real_tool jq "$REAL_JQ"
     printf '\357\273\277{ "model": "opus" }\n' >"$file"
     install_skills
     assert_eq "jq registered" "1" "$(hook_count)"
@@ -1825,7 +1835,7 @@ case_remove_with_nothing_of_ours() {
   assert_eq "python3: file untouched" "$before" "$(cat "$file")"
 
   if [ -n "$REAL_NODE" ]; then
-    ln -sf "$REAL_NODE" "${CASE_ROOT}/bin/node"
+    real_tool node "$REAL_NODE"
     broken_shim python3
     broken_shim jq
     rc=0
@@ -1841,7 +1851,7 @@ case_remove_with_nothing_of_ours() {
   fi
 
   if [ -n "$REAL_JQ" ]; then
-    ln -sf "$REAL_JQ" "${CASE_ROOT}/bin/jq"
+    real_tool jq "$REAL_JQ"
     rc=0
     settings_merge_rc "$file" remove || rc=$?
     assert_eq "jq: nothing to do" "2" "$rc"
@@ -1855,7 +1865,7 @@ case_interpreter_fallthrough() {
   detect_claude
   broken_shim python3
   if [ -n "$REAL_NODE" ]; then
-    ln -sf "$REAL_NODE" "${CASE_ROOT}/bin/node"
+    real_tool node "$REAL_NODE"
     broken_shim jq
     install_skills
     assert_eq "node did the merge" "1" "$(hook_count)"
@@ -1866,7 +1876,7 @@ case_interpreter_fallthrough() {
     echo "    (no node available, skipping the node leg)"
   fi
   if [ -n "$REAL_JQ" ]; then
-    ln -sf "$REAL_JQ" "${CASE_ROOT}/bin/jq"
+    real_tool jq "$REAL_JQ"
     install_skills
     assert_eq "jq did the merge" "1" "$(hook_count)"
   else
@@ -1880,7 +1890,7 @@ case_remove_interpreter_fallthrough() {
   detect_claude
   broken_shim python3
   if [ -n "$REAL_NODE" ]; then
-    ln -sf "$REAL_NODE" "${CASE_ROOT}/bin/node"
+    real_tool node "$REAL_NODE"
     broken_shim jq
     install_skills
     assert_eq "node registered" "1" "$(hook_count)"
@@ -1893,7 +1903,7 @@ case_remove_interpreter_fallthrough() {
     echo "    (no node available, skipping the node leg)"
   fi
   if [ -n "$REAL_JQ" ]; then
-    ln -sf "$REAL_JQ" "${CASE_ROOT}/bin/jq"
+    real_tool jq "$REAL_JQ"
     install_skills --auto-update
     assert_eq "jq registered" "1" "$(hook_count)"
     install_skills --no-auto-update
@@ -2094,9 +2104,10 @@ build_template() {
 }
 
 WANTED="$*"
-# Git Bash cannot make a folder read-only, and Windows has no quotes in file names.
+# Git Bash cannot make a folder read-only and does not convert a path with an
+# apostrophe for git, and Windows has no double quotes in file names.
 NOT_ON_WINDOWS=" replay_failure two_reasons marker_write_fails exclusions_write_fails
- apostrophe_in_replay_advice settings_write_fails feedback_is_json_escaped snippet_json_escaped "
+ apostrophe_in_clone_path apostrophe_in_replay_advice settings_write_fails feedback_is_json_escaped snippet_json_escaped "
 
 KNOWN=" $(printf '%s' "$CASES" | tr '\n' ' ') "
 for name in $WANTED; do

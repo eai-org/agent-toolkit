@@ -156,7 +156,7 @@ jobs:
 
   windows:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - name: Tools on PATH
         run: |
@@ -164,6 +164,7 @@ jobs:
           for t in python3 jq node cygpath pwsh; do
             printf '%-10s %s\n' "$t" "$(command -v "$t" || echo missing)"
           done
+          python3 -c 'import sys; print("PROBE", sys.argv[1:])' /lib/auto-update.sh "bash '/d/a/x/lib/auto-update.sh' --json"
 
       - uses: actions/checkout@v7
         with:
@@ -216,13 +217,21 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash test/merge-check/run.sh
 
-      - name: auto-update harness
-        if: ${{ !cancelled() }}
-        run: bash test/auto-update/run.sh
-
       - name: Not run on this job
         if: ${{ !cancelled() }}
         run: |
           echo "::notice title=Not run on windows::test/use-conversational-language/: needs a model judge, which CI does not have"
           echo "::notice title=Not run on windows::test/sweep-scripts/run.sh: the sweep scripts compare the D:/ paths that git prints with /d/ ones"
           echo "::notice title=Not run on windows::test/cheap-model-test/run.py: its stand-in for the model CLI is a shell script, which Python cannot start on Windows"
+
+  # on its own, since it takes longer than all the others together
+  windows-auto-update:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: auto-update harness
+        run: bash test/auto-update/run.sh
