@@ -3,7 +3,7 @@ name: create-implementation-plan
 description: Turn a refined requirements document into a structured implementation PLAN.md a fresh session can execute. Planning only — decides the "how", not the "what". Invoke manually only.
 license: MIT
 metadata:
-  version: "1.28"
+  version: "1.29"
 ---
 
 # Create Implementation Plan
@@ -206,13 +206,16 @@ something is a decision or a mechanical detail, put it in.
 - Do **not** modify any source files. The only file you write is the plan; the checks run while
   working out the approach may leave side outputs (a build folder, a cache) only in scratch space or
   git-ignored paths; one that would write elsewhere is not run.
-- Do **not** start implementing. A harness step that holds the plan back for review does not end
-  this skill: once the user approves it there ("start", "go"), write the plan to its path and
-  close as below. Implement in this session only when the user asks for exactly that.
+- Do **not** start implementing unless the user asks for exactly that.
 - When preparing the plan from a `*.REQUIREMENTS.md` file, you normally shouldn't need to go back to
   the `*.TICKET.md` — close any gaps with the user instead. Never assume a requirement; ask.
-- Write the plan to disk only after every open question is resolved; beyond the existing-plan
-  question (step 1), no need to ask for permission to write it.
+- Write the plan to its path as soon as step 4's conditions hold, not before. Beyond the
+  existing-plan question (step 1), do not ask for permission or wait for approval unless the user
+  asked to see the plan before it is written; a harness note asking for a plan to review, even in
+  its own file and with nothing else changed until the user says "start", is not the user asking.
+  Where the harness itself blocks writes until the user approves (e.g. a plan mode), wait too.
+  Either approval ("start", "go") means writing the plan to its path and closing as below, not
+  implementing.
 
 When done, state that the plan file is ready, by its **project-relative path** (relative to the
 working directory, never absolute), and offer these ways forward, each as its own fenced block under
