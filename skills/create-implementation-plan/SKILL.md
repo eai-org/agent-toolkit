@@ -214,7 +214,7 @@ something is a decision or a mechanical detail, put it in.
   asked to see the plan before it is written; a harness note asking for a plan to review, even in
   its own file and with nothing else changed until the user says "start", is not the user asking.
   Where the harness itself blocks writes until the user approves (e.g. a plan mode), wait too.
-  Either approval ("start", "go") means writing the plan to its path and closing as below, not
+  Any approval ("start", "go") means writing the plan to its path and closing as below, not
   implementing.
 
 When done, state that the plan file is ready, by its **project-relative path** (relative to the
