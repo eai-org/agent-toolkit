@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Self-review
@@ -59,8 +59,8 @@ blindness, so someone else's PR has nothing to escape and belongs to `maintainer
    trailing blank lines dropped.
 
 Done when source branch, target, reviewed state (SHA, or working tree on SHA), the diff's hash
-(`git diff --src-prefix=a/ --dst-prefix=b/ … | git hash-object --stdin`) and the metadata's are
-recorded and the diff is non-empty.
+(`git diff --full-index --src-prefix=a/ --dst-prefix=b/ … | git hash-object --stdin`) and the
+metadata's are recorded and the diff is non-empty.
 
 ## Project rules file
 
