@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Self-review
@@ -234,7 +234,7 @@ recalled; the reviewer's model, when it differs from the session's, appended to 
 
 **Reviewed** `def5678` (`my-feature` vs `main`, merge-base diff — 12 files, +340 −120)
 
-**By** <harness>, <model> — self-review v<version>, <date>
+**By** <harness>, <model> — [self-review](https://eai-org.github.io/agent-toolkit-docs/skills/self-review/) v<version>, <date>
 
 <details>
 <summary>Review details (2 rounds)</summary>
