@@ -9,6 +9,8 @@
 #   With --staged: HEAD and the staged work, without anything else.
 #   With neither: HEAD, with everything uncommitted on top of it (staged work stays staged), except
 #   ignored files and local edits that git was told to hide.
+# Of the branches and tags, it brings those that <commit> or <base> contains, and the main branch of
+# origin and upstream: the others can be most of a repo with many remotes.
 # Prints the commit that is checked out, then one line for each thing that the copy lacks or shows
 # differently, such as a submodule, which is an empty folder. Exits non-zero without a usable copy.
 
@@ -44,11 +46,16 @@ in_copy config user.email reviewer@example.invalid
 for key in core.fileMode core.autocrlf core.eol; do
   if value="$(git -C "$repo" config "$key")"; then in_copy config "$key" "$value"; fi
 done
+refs() { git -C "$repo" for-each-ref --format='+%(refname):%(refname)' "$@"; }
 # the commit can be one that no ref reaches, such as a fetched pull request; some versions of git before
 # 2.48 check the owner of the repo here too, without GIT_CONFIG_*
-in_copy fetch -q --no-write-fetch-head --update-head-ok --update-shallow \
-  --upload-pack='git -c "safe.directory=*" upload-pack' \
-  "$repo" '+refs/*:refs/*' "$commit" "$base"
+{
+  refs --merged "$commit" --merged "$base"
+  refs refs/remotes/{origin,upstream}/{HEAD,main,master,develop,development}
+  printf '%s\n' "$commit" "$base"
+} | sort -u |
+  in_copy fetch -q --stdin --no-write-fetch-head --update-head-ok --update-shallow \
+    --upload-pack='git -c "safe.directory=*" upload-pack' "$repo"
 
 if [ -n "$what" ] && [ "$what" != --staged ]; then
   in_copy checkout -q --detach "$commit"
@@ -68,6 +75,8 @@ fi
 if [ "$what" = --staged ]; then in_copy checkout-index -a; fi
 
 echo "$commit"
+left=$(($(refs | wc -l) - $(in_copy for-each-ref | wc -l)))
+[ "$left" -le 0 ] || echo "branches, tags and other refs that are only in the project: $left"
 if [ -z "$what" ]; then
   # files as they are on disk; a deleted one is not there to copy, and one that tar cannot read shows
   # in the comparison below
