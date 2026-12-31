@@ -97,10 +97,10 @@ artifacts.
    failure scenario; style nits, speculation, and padding are out of scope, and zero findings is a
    valid outcome. Besides what the invocation asks, it returns its findings numbered, with locations
    as paths in the project, what in scope it did not read, by name (or that it read everything),
-   each probe that could not be set up or run (or that there was none), each folder it wrote in, and
-   each file or git write it made outside scratch space, with the command that made it. Out of scope
-   bounds what is reported, never what is investigated: a pre-existing anomaly in the mechanism the
-   change touches is a reason to audit it.
+   each probe that could not be set up or run (or that there was none), each folder it created, each
+   file it wrote in a folder that was there before, and each file or git write it made outside
+   scratch space, with the command that made it. Out of scope bounds what is reported, never what is
+   investigated: a pre-existing anomaly in the mechanism the change touches is a reason to audit it.
 
    If the harness cannot isolate a context, fall back to an adversarial pass over the same inputs in
    the main session.
@@ -114,7 +114,8 @@ artifacts.
 4. **Report back.** Relay every finding intact — location and failure scenario included — plus
    whatever else the reviewer was instructed to return; add the session's own assessment when
    useful, but never silently drop or soften a finding. What to do with the findings is the
-   caller's decision, not this skill's. Then delete each copy that this review made in scratch space
-   and each folder that the reviewer reports there, one exact path at a time; keep a copy that the
-   invocation brought. Done when the report holds every reviewer finding, what the reviewer left
-   unread or could not test, and what step 3 flags or reports, and those folders are gone.
+   caller's decision, not this skill's. Then delete each copy and folder that this review, its
+   reviewer included, created in scratch space, one exact path at a time; in a folder that was there
+   before, only the files that the review wrote. Keep a copy that the invocation brought. Done when
+   the report holds every reviewer finding, what the reviewer left unread or could not test, and
+   what step 3 flags or reports, and what the review created there is gone.
