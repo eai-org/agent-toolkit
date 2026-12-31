@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.10"
+  version: "1.11"
 ---
 
 # Fresh-eyes review
@@ -114,5 +114,7 @@ artifacts.
 4. **Report back.** Relay every finding intact — location and failure scenario included — plus
    whatever else the reviewer was instructed to return; add the session's own assessment when
    useful, but never silently drop or soften a finding. What to do with the findings is the
-   caller's decision, not this skill's. Done when the report holds every reviewer finding, what
-   the reviewer left unread or could not test, and what step 3 flags or reports.
+   caller's decision, not this skill's. Then delete each copy that this review made in scratch space
+   and each folder that the reviewer reports there, one exact path at a time; keep a copy that the
+   invocation brought. Done when the report holds every reviewer finding, what the reviewer left
+   unread or could not test, and what step 3 flags or reports, and those folders are gone.
