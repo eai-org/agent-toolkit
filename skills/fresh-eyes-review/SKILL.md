@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.11"
+  version: "1.12"
 ---
 
 # Fresh-eyes review
