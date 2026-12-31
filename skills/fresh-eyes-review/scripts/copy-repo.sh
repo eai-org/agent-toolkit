@@ -52,6 +52,8 @@ refs() { git -C "$repo" for-each-ref --format='+%(refname):%(refname)' "$@"; }
 {
   refs --merged "$commit" --merged "$base"
   refs refs/remotes/{origin,upstream}/{HEAD,main,master,develop,development}
+  # the branch that HEAD points to can have any name
+  git -C "$repo" for-each-ref --format='+%(symref):%(symref)' refs/remotes/{origin,upstream}/HEAD | sed '/^+:$/d'
   printf '%s\n' "$commit" "$base"
 } | sort -u |
   in_copy fetch -q --stdin --no-write-fetch-head --update-head-ok --update-shallow \
