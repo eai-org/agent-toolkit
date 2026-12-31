@@ -110,6 +110,13 @@ case_refs() {
     [ "$(git -C ../copy rev-parse origin/main v1)" = "$(git rev-parse origin/main v1)" ]
 }
 
+case_refs_elsewhere() {
+  new_repo && git switch -qc ahead && git commit -q --allow-empty -m ahead && git update-ref refs/remotes/origin/main HEAD &&
+    git switch -q --orphan elsewhere && git commit -q --allow-empty -m elsewhere && git tag v2 && git switch -q main && git branch -qD ahead &&
+    copy . ../copy >../out && [ "$(git -C ../copy rev-parse origin/main main)" = "$(git rev-parse origin/main main)" ] &&
+    ! git -C ../copy cat-file -e "$(git rev-parse v2)" && grep -qx 'branches, tags and other refs that are only in the project: 2' ../out
+}
+
 case_isolated() {
   new_repo && git remote add origin "$PWD" && printf '#!/bin/sh\ntouch "%s/ran"\n' "$PWD" >.git/hooks/pre-commit &&
     chmod +x .git/hooks/pre-commit && cp "$GIT_CONFIG_GLOBAL" ../gitconfig && export GIT_CONFIG_GLOBAL="$PWD/../gitconfig" &&
