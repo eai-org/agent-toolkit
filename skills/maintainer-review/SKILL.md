@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Maintainer review
@@ -105,11 +105,12 @@ still stands or no longer applies — answering one never settles the other.
 
 Load [review-code-assistant](../review-code-assistant/SKILL.md) on the pinned changeset, its mandate
 reframed as the merge gate — does anything here block the merge. Take from it only *Review lenses*
-(the convention-docs checklist included), *Grounded, not speculative* and the list of what an
-explanation holds under *Output*, each explanation kept to step 7's short paragraph. Everything
-else there, comment handling and the *Output* section included, is superseded by steps 1 to 4 and
-7 and by *Boundaries*: the changeset stays the step-2 head SHA, so the diff pass and the comment
-walk judge the same code, and the findings stay unprinted drafts until step 7.
+(the convention-docs checklist included), *Grounded, not speculative* and how *Output* writes an
+item (heading, heavy rules, explanation, **Suggested comment**), each explanation kept to step 7's
+short paragraph. Everything else there, comment handling and the rest of *Output* included, is
+superseded by steps 1 to 4 and 7 and by *Boundaries*: the changeset stays the step-2 head SHA, so
+the diff pass and the comment walk judge the same code, and the findings stay unprinted drafts
+until step 7.
 
 Done when the diff pass has returned its findings, possibly none.
 
@@ -131,10 +132,11 @@ objection — with none, when the clean verdict came back unchallenged or gained
 
 In chat, no file. The reader sees the tail first, so the **scannable** part goes last.
 
-**Detail first.** Every finding with its `path:line` and evidence, then the comment walk. Facts, not
-restatement; no item outgrows a short paragraph. Name what was checked against what, and what wasn't
-and who closes it: a review that never ran the code says so, and names what the author should test,
-including the side effects a fix for X reaches in Y.
+**Detail first.** Every finding with its evidence, as a step-5 item; one that asks the author for a
+change always carries its **Suggested comment**, held to *Comments* below. Then the comment walk.
+Facts, not restatement; no explanation or walked comment outgrows a short paragraph. Name what was
+checked against what, and what wasn't and who closes it: a review that never ran the code says so,
+and names what the author should test, including the side effects a fix for X reaches in Y.
 
 **Summary last** — it has to survive a glance, in this order:
 
@@ -148,8 +150,9 @@ including the side effects a fix for X reaches in Y.
 
 A table is usually tightest for that list; evidence stays above, never repeated here.
 
-Done when the closing summary carries every item above, in order, each finding and walked comment
-among them with a stated position.
+Done when every finding that asks for a change carries its comment, and the closing summary
+carries every bullet above, in order, each finding and walked comment among them with a stated
+position.
 
 ## Acting on the PR
 
@@ -159,12 +162,13 @@ reviewed, so say so rather than act. Drafting is not posting, and a request to a
 of the wording: show the text, then wait. Project etiquette — which labels, which checks, who may
 merge — comes from the repo's own governing docs, not from here.
 
-- **Comments** — the concern, the location, the suggested change, and whether it blocks the merge
-  when that is not obvious from the concern (a leading `nit:` for a non-blocking one is the usual
-  signal), and nothing else beyond one opening line on the round's first comment, naming what the
-  author fixed since the last round, which is acknowledgment, not padding. No recap of the PR, no
-  praise padding. Invoke [use-conversational-language](../use-conversational-language/SKILL.md)
-  for the wording. Not installed: write plain prose instead, no dashes and no AI tells.
+- **Comments** — the concern, the location, the suggested change (the platform's suggestion block
+  where a step-5 item gives one), and whether it blocks the merge when that is not obvious from
+  the concern (a leading `nit:` for a non-blocking one is the usual signal), and nothing else beyond
+  one opening line on the round's first comment, naming what the author fixed since the last round,
+  which is acknowledgment, not padding. No recap of the PR, no praise padding. Invoke
+  [use-conversational-language](../use-conversational-language/SKILL.md) for the wording. Not
+  installed: write plain prose instead, no dashes and no AI tells.
 - **Approvals** — plain, with an empty body. Anything worth saying is a separate comment.
 - **Fixes**, only when asked — on the contributor's own branch, never a local copy nobody sees. The
   go-ahead reaches that branch's push and no further **on the PR**; putting your own checkout back
