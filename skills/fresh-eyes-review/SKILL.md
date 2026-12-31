@@ -97,10 +97,10 @@ artifacts.
    failure scenario; style nits, speculation, and padding are out of scope, and zero findings is a
    valid outcome. Besides what the invocation asks, it returns its findings numbered, with locations
    as paths in the project, what in scope it did not read, by name (or that it read everything),
-   each probe that could not be set up or run (or that there was none), each folder it wrote in, and
-   each file or git write it made outside scratch space, with the command that made it. Out of scope
-   bounds what is reported, never what is investigated: a pre-existing anomaly in the mechanism the
-   change touches is a reason to audit it.
+   each probe that could not be set up or run (or that there was none), each folder it created, each
+   file it created in a folder that was there before, and each file or git write it made outside
+   scratch space, with the command that made it. Out of scope bounds what is reported, never what is
+   investigated: a pre-existing anomaly in the mechanism the change touches is a reason to audit it.
 
    If the harness cannot isolate a context, fall back to an adversarial pass over the same inputs in
    the main session.
@@ -111,8 +111,11 @@ artifacts.
    review's. What the session itself did besides the review is left out; the rest is reported as
    changed during the review, not known by whom, with no command that undoes it, since the user,
    another session or a watcher may have made it.
-4. **Report back.** Relay every finding intact — location and failure scenario included — plus
-   whatever else the reviewer was instructed to return; add the session's own assessment when
-   useful, but never silently drop or soften a finding. What to do with the findings is the
-   caller's decision, not this skill's. Done when the report holds every reviewer finding, what
+4. **Report back.** First delete each copy and folder that this review, its reviewer included,
+   created in scratch space, one exact path at a time; in a folder that was there before, only the
+   files that the review created. Keep a copy that the invocation brought. Then relay every finding
+   intact — location and failure scenario included — plus whatever else the reviewer was instructed
+   to return; add the session's own assessment when useful, but never silently drop or soften a
+   finding. What to do with the findings is the caller's decision, not this skill's. Done when what
+   the review created in scratch space is gone, and the report holds every reviewer finding, what
    the reviewer left unread or could not test, and what step 3 flags or reports.
