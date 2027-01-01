@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "1.21"
+  version: "1.22"
 ---
 
 # Review code assistant
@@ -90,20 +90,21 @@ nothing produces no output.
   missing, and a title that oversells or hides a behaviour change.
 - **Still needed** — the target may have gained the same fix since the branch forked; a change
   that no longer applies is itself a finding. Check with
-  `git log --oneline <merge-base>..<target-ref> -- <changed paths>` and read any hit that touches
-  the same logic.
+  `git log --oneline <merge-base>..<target-ref> -- ":(top)<changed path>" ...` and read any hit that
+  touches the same logic.
 - **Realistic risk** — security or performance footguns that genuinely apply here, not an audit.
 - **Leftovers** — debug prints, commented-out code, stray TODOs, accidentally committed files.
 
 Before reviewing, load the project's own convention docs from the target, never from the reviewed
-commit (`git show <target-ref>:<path>`, untracked and submodule ones from disk; under
+commit (found with `git ls-tree -r --full-tree --name-only <target-ref>` piped through a name
+filter, read with `git show <target-ref>:<path>`, untracked and submodule ones from disk; under
 maintainer-review its step 1 rule applies): each CLAUDE.md/AGENTS.md from the root down to the
-changed files, the docs they index on what the diff touches, any relevant codestyle/contributing
-docs. Run them as a checklist, not as background reading, against every changed file and the
-submission itself (title, description, linked issues). A clear violation is a first-class, citable
-comment and the skill's edge over a human, easiest to miss in new test files (test-structure
-conventions) and on new class members (visibility and naming). Neither existing code breaking the
-same rule nor a small cost excuses one.
+changed files, the docs they index on what the diff touches, any relevant agent rules (e.g.
+`.claude/rules/`) and codestyle/contributing docs. Run them as a checklist, not as background
+reading, against every changed file and the submission itself (title, description, linked issues). A
+clear violation is a first-class, citable comment and the skill's edge over a human, easiest to miss
+in new test files (test-structure conventions) and on new class members (visibility and naming).
+Neither existing code breaking the same rule nor a small cost excuses one.
 State which ref's docs the checklist ran against, and say so when the target's and the checkout's
 differ (`git diff <target-ref> -- ":/*AGENTS.md" ":/*CLAUDE.md" ":(top,literal)<path from the root>"`,
 the last once per other doc loaded).
