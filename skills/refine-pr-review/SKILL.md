@@ -3,7 +3,7 @@ name: refine-pr-review
 description: Triage a fetched PR review with the user, comment by comment, drafting each reply and producing a REQUIREMENTS file for the accepted code changes. Takes the PR-REVIEW file produced by fetch-pr-review, or a PR URL. Invoke manually only.
 license: MIT
 metadata:
-  version: "1.17"
+  version: "1.18"
 ---
 
 # Refine PR review
@@ -45,7 +45,7 @@ row affected → the ANSWERS file is not rewritten. Then Phase 2 on that file, t
 
 Bot findings take `bot: included` (reply "fixed"), `bot: partial` (Notes say which part; the
 reply names what was fixed and why the rest was not) or `bot: ignored` (reply: the reason, one
-short factual sentence, no thanks or hedging).
+short factual sentence, no thanks or hedging); one the code has since settled is `no action`.
 
 ## Naming a comment
 
@@ -86,20 +86,21 @@ path, before triage; a refresh (no new activity) keeps the file, the checkout st
 the current head, and a refresh the URL path's fetch just reported needs no re-fetch. The URL path
 gets the same check — the subagent's fetch is seconds old, the checkout is still the user's.
 
-On a `-N` file, read the ANSWERS of this PR's earlier rounds first (the files with its Source, round
-K being file number K): a comment re-raising one already triaged keeps its verdict and reply unless
-it brings evidence the earlier one lacked — an accepted change reported missing is such evidence
-once the checkout confirms it — and its Notes say `kept from round K, row M`; a kept row's work and
-lessons stay with round K, never counted as accepted below. An earlier round without ANSWERS was
-never triaged: its comments join this triage, each row's Notes saying `joined from round K`, its
-status read from the latest `## Since round` block listing it. A `-N` file with no thread, review or
-comment (a Since block only) → say there is nothing to triage, list the status changes, write no
-ANSWERS or REQUIREMENTS file, print no hand-off, stop. This round's ANSWERS file or REQUIREMENTS
-file already exists (and the REQUIREMENTS file is not the input) → one question before triage,
-covering both: **update in place** (recommended — existing rows stand, their verdicts and replies
-kept unless the user changes them or a comment brings new evidence; only new or changed comments
-are triaged) or **start over** (every comment re-triaged, both files replaced at write time). Never
-a second ANSWERS sheet; nothing overwritten without this answer.
+Planning-file lookups include hidden and git-ignored ones. On a `-N` file, read the ANSWERS of this
+PR's earlier rounds first (the files with its Source, round K being file number K): a comment
+re-raising one already triaged keeps its verdict and reply unless it brings evidence the earlier one
+lacked — an accepted change reported missing is such evidence once the checkout confirms it — and
+its Notes say `kept from round K, row M`; a kept row's work and lessons stay with round K, never
+counted as accepted below. An earlier round without ANSWERS was never triaged: its comments join
+this triage, each row's Notes saying `joined from round K`, its status read from the latest
+`## Since round` block listing it. A `-N` file holding only a Since block, no earlier comment
+joining → say there is nothing to triage, list the status changes, write no ANSWERS or REQUIREMENTS
+file, print no hand-off, stop. This round's ANSWERS file or REQUIREMENTS file already exists (and
+the REQUIREMENTS file is not the input) → one question before triage, covering both: **update in
+place** (recommended — existing rows stand, their verdicts and replies kept unless the user changes
+them or a comment brings new evidence; only new or changed comments are triaged) or **start over**
+(every comment re-triaged, both files replaced at write time). Never a second ANSWERS sheet; nothing
+overwritten without this answer.
 
 Read the code behind each comment first: verify its premise against the checkout, never judging
 from the quoted hunk alone. Then form a recommendation — verdict, reasoning, and a draft reply for

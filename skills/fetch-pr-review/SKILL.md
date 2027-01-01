@@ -3,7 +3,7 @@ name: fetch-pr-review
 description: Fetch all reviewer comments left on your own pull request (GitHub, Azure DevOps, …) and save them as a self-contained markdown PR-REVIEW file in the task's planning directory. Fetch only — no fixing or replying.
 license: MIT
 metadata:
-  version: "1.14"
+  version: "1.15"
 ---
 
 # PR review fetcher
@@ -45,13 +45,13 @@ an answer.
      feedback.
    Mark every comment by the PR author `(author)`.
 3. **Decide the output directory** — the planning directory of the task the PR belongs to,
-   following the project's/user's convention for where plans live (default: `.agents/plans/`). An
-   existing PR-REVIEW file whose Source is this PR settles it, slug included, without a question.
-   Otherwise guess the task's existing home from PR context (linked ticket id, branch name, PR
-   title) — its `<id>-<slug>/` subdirectory, or the shared parent/group directory holding its
-   `<id>-<slug>.TICKET.md` when the ticket lives flat there — and **confirm the guess with the
-   user**. If none matches, propose a new `<id>-<slug>` (ticket id prefix when bound to one,
-   kebab-case slug from the PR title), confirm, and create it.
+   following the project's/user's convention for where plans live (default: `.agents/plans/`); every
+   lookup there includes hidden and git-ignored files. An existing PR-REVIEW file whose Source is
+   this PR settles it, slug included, without a question. Otherwise guess the task's existing home
+   from PR context (linked ticket id, branch name, PR title) — its `<id>-<slug>/` subdirectory, or
+   the shared parent/group directory holding its `<id>-<slug>.TICKET.md` when the ticket lives flat
+   there — and **confirm the guess with the user**. If none matches, propose a new `<id>-<slug>`
+   (ticket id prefix when bound to one, kebab-case slug from the PR title), confirm, and create it.
 4. **Pick the file name** — `<slug>.PR-REVIEW.md`, where `<slug>` is the planning directory name —
    in a shared directory, the ticket's own `<id>-<slug>` instead (e.g.
    `1234-some-task.PR-REVIEW.md`). If it already exists, a new review round or another PR of the
@@ -68,10 +68,12 @@ A review round is new reviewer activity since this PR's latest PR-REVIEW file: a
 a reviewer's general comment, a reply, a reopened thread, a thread resolved or marked won't fix. A
 reply by the PR author, or a thread merely becoming outdated after a push, is not activity. The new
 file holds only that activity, each touched thread whole, plus a `## Since round K` block (K being
-that latest file's number, 1 for the unnumbered one): head then and now, and a then/now status table
-for every earlier thread whose status changed on the platform — so a resolution-only round still
-gets its file. No activity is a refresh, not a round, even when the head moved: write nothing, say
-so with the current head without asking, and hand off this PR's latest file (see Next step).
+that latest file's number, 1 for the unnumbered one): head then and now, and a then/now status
+table, with permalinks, of every earlier thread whose status changed on the platform. A thread whose
+only activity is a resolution (won't fix included) stands in the table alone; a resolution-only
+round still gets its file. No activity is a refresh, not a round, even when the head moved: write
+nothing, say so with the current head without asking, and hand off this PR's latest file (see Next
+step).
 
 A file whose Source is another PR of the task only takes up its number: this PR's first file holds
 everything, without a Since block, under the next free one.
