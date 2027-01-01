@@ -6,7 +6,7 @@ type: flow
 argument-hint: "What would you like to learn about?"
 license: MIT
 metadata:
-  version: "0.6"
+  version: "0.7"
   credits:
     skill: teach
     author: Matt Pocock
@@ -317,7 +317,8 @@ the same concept, marked as ones to avoid.
 - **Group under subheadings** where natural clusters emerge ("Anatomy", "Programming"); a flat list
   is fine when the terms cohere.
 - **Flag ambiguities explicitly.** A term the wider field uses loosely gets its resolution noted:
-  "In this workspace, 'set' always means a working set; warm-ups are tracked separately."
+  "In this workspace, 'set' always means a working set; warm-ups are tracked separately." One that
+  covers several forms of a thing: what all of them share, then the form the lessons use.
 - **Revise in place as understanding deepens.** A definition the learner wrote in week one may be
   wrong by week six: update it and leave no stale entry.
 
@@ -345,7 +346,10 @@ its changed parts.
   tool, whether public or made for the course; a flag or abbreviation, its letters, not only its
   effect (`-pl`: project list); a name whose words, to someone new to it, say something it does not
   do (serverless runs on servers), or one they may take for a nearby idea (a bucket for a
-  percentile), what it is not; from a stack they know, the closest counterpart and where it
+  percentile), what it is not; one the field uses for several forms of a thing, what all of them
+  share, then which form the lesson goes on with ("dependency injection: an object gets the objects
+  it uses from outside. Here a container passes them in; your own code can do that too", not "a
+  container creates your objects"); from a stack they know, the closest counterpart and where it
   misleads, one per part when several parts map.
 - **A tool, library or service**: the job it does, where it runs, where it keeps what it holds, what
   hands it its input, and whether the learner's setup already has it, switched on or not, or the
