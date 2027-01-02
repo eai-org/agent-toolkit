@@ -10,7 +10,8 @@ are gitignored. Three have a command in `.agents/skills/`, repo-internal too:
 `/cheap-model-test <name>` tests a skill or rule on a cheaper model; `/model-sweep` also fixes
 what fails and opens PRs; `/quality-sweep` has a strong model read skills, rules, docs and scripts
 and opens PRs for the improvements that are safe to apply. The two sweeps start only when the repo
-owner types them, never both at once. Planning documents go in `.agents/plans/` (gitignored).
+owner types them, never both at once on the same item. Planning documents go in `.agents/plans/`
+(gitignored).
 
 `/merge-check <PR number or branch>...`, repo-internal too, tells whether the owner's own PRs or
 branches can be merged, several at the same time; after a yes, or with `autoaccept`, it also fixes

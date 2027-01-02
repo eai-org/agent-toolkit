@@ -31,8 +31,8 @@ lists the pull requests to review, what could not run, and what the sweep cost.
 pull requests without asking again. Only the repo owner should start one. It never merges, never
 force-pushes and never pushes to `main`.
 
-Do not start it while a model sweep or another quality sweep is running. It checks this itself,
-and if one is running it stops and says so.
+Do not start it while a model sweep or another quality sweep is running on one of the same skills
+or other parts. It checks this itself, and if one is, it stops and says so.
 
 ## What it changes
 

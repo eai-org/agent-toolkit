@@ -46,8 +46,8 @@ a skill description says. It edits only markdown files and `openpack.json`.
   [docs/importance.md](../../docs/importance.md).
 - No agent uses a more expensive model than your session's. The tests need Opus, so a sweep
   started on a cheaper model stops at once.
-- It does not start while a [quality sweep](../quality-sweep/README.md) is running, because both
-  would open pull requests on the same skills.
+- It does not start while a [quality sweep](../quality-sweep/README.md) is running on one of the
+  same skills, because both would open pull requests on it.
 - It opens each pull request as soon as that skill is done. If the sweep stops halfway, you keep
   the finished ones.
 - The full report is in `test/model-sweep/runs/<date>/report.md`, which git ignores.

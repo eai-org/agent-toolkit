@@ -75,9 +75,9 @@ the sandbox: it belongs after an edit to one of them.
 1. The go-ahead check (Start). In a linked worktree
    (`git rev-parse --path-format=absolute --git-dir --git-common-dir` prints two different
    paths) stop with one line: open a session in `<main checkout>` and type the command there.
-   Stop with one line too while a quality sweep may still be running, as "One sweep at a time"
-   in [QUALITY-SWEEP.md](../quality-sweep/QUALITY-SWEEP.md) judges it for a `quality-sweep-*/`:
-   each kind would open pull requests on the other's items.
+   Stop with one line too while a quality sweep may still be running on an item in scope, as
+   "One sweep per item" in [QUALITY-SWEEP.md](../quality-sweep/QUALITY-SWEEP.md) judges it for a
+   `quality-sweep-*/`: each kind would open pull requests on the other's items.
 2. `git fetch origin`. The default branch comes from `git ls-remote --symref origin HEAD`; the
    base is its tip as just fetched. A failed fetch ends the sweep: "could not run". When a named
    item differs between this checkout and the base, the opening line says that the sweep tests the
