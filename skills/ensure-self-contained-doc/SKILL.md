@@ -5,7 +5,7 @@ disable-model-invocation: true
 type: flow
 license: MIT
 metadata:
-  version: "0.3"
+  version: "0.4"
 ---
 
 # Ensure self-contained doc
@@ -29,8 +29,9 @@ session that did not write it.
   excluded paths, so the next session is the one after it.
 - **Excluded paths** — the files the document was written from and must stand without: its
   ticket, earlier-phase documents (a plan's requirements), this session's notes and scratch
-  files. They typically sit beside it in the planning directory, but only a source is excluded,
-  never a file the document itself sends the next session to. Worked out by this session and
+  files. They typically sit beside it in the planning directory, where every lookup includes
+  hidden and git-ignored files, but only a source is excluded, never a file the document itself
+  sends the next session to. Worked out by this session, which opens each one it has not read, and
   stated before the reader starts, also when there are none (a prompt written from the
   conversation, a document that points to all its sources).
 
@@ -83,11 +84,11 @@ Done when the reader's three lists are back, possibly all empty.
 ## Sort
 
 A report that a claim of the document is false (a function it names does not exist, it disagrees
-with the code or another source), in whichever list, is a **claim to check**: never sorted or
-verified, and the document does not change for it.
+with the code or another source; never that it contradicts itself), in whichever list, is a
+**claim to check**: never sorted or verified, and the document does not change for it.
 
-For all other reported items, look for the answer in the excluded paths too, opening any this
-session has not read: only the reader is barred from them. Each then gets exactly one outcome:
+For all other reported items, look for the answer in the excluded paths too: only the reader is
+barred from them. Each then gets exactly one outcome:
 
 - **Added** — the user stated the answer, this session verified it (other than by reading the
   project: that is Already findable) or, for a part of the document this session wrote or
