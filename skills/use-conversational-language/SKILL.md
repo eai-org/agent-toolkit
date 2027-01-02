@@ -3,7 +3,7 @@ name: use-conversational-language
 description: Voice rules for text published under a person's name and read as if a person typed it, such as chat messages to colleagues, PR comments and descriptions, commit messages, review replies, and code comments. Defines the voice and each genre's shape; a caller's rules on what to say override the genre's.
 license: MIT
 metadata:
-  version: "1.18"
+  version: "1.19"
 ---
 
 # Use conversational language
@@ -25,7 +25,7 @@ sentence, and nothing named only by a stand-in the reader hasn't seen.
 Hard rules:
 
 - No over-formality, exclamation marks, emoji, semicolon-heavy prose, "Certainly!"-style openers,
-  or bullet lists where a sentence would do.
+  or bullet lists where a sentence would do (e.g. two bullets under "Testing").
 - Stop at the last point. No closer that only rounds the text off: wrap-up, reassurance, closing
   counterfactual ("hope that helps", "that should be enough to reproduce it", "if we skipped X, Y
   would break"); a last line that carries the ask, the verdict, or the why an ask needs ("wdyt?",
@@ -44,6 +44,8 @@ Hard rules:
   told. The agent's work (plans, notes, unsent drafts) counts as the person's own ("I looked into
   it") but never reached the reader, and its process words name something else to them
   ("refinement" to a PO is the team meeting).
+- Never say more about a test than you saw or were told: "ran it on staging" does not become "ran it
+  on staging and it worked".
 - Quoted text, titles, names and fixed lines the caller requires (trailers, template footers) keep
   their wording, dashes and emoji included.
 
@@ -105,7 +107,8 @@ backticks where they render (e.g. GitHub PR comments), never where they'd show l
 - Soften asks with "maybe we can/should"; often a question even when sure the code is wrong,
   naming the exact symbol (e.g. "where is `FOO` used?").
 - Flagging an uncertain risk: lead with a soft "just wondering: …?" question, then the concrete case
-  that makes it real and what it'd cause. Leave the fix to the author.
+  that makes it real and what it'd cause. Don't suggest a fix, even one the user only mentions: it's
+  the author's.
 - Two points in one comment go on separate blank-separated lines, never crammed together.
 - Point at the change; don't spell out the full replacement, or evidence the author can trace from
   there, unless it isn't obvious.
@@ -137,7 +140,6 @@ backticks where they render (e.g. GitHub PR comments), never where they'd show l
 
 **Explaining something** (a longer chat message walking a peer through a why or how):
 
-- Prefer one idea per short paragraph; avoid dense multi-sentence blocks.
 - Prefer plain statements over vivid ones: everyday dev idiom is fine, writerly flourish is a tell.
 - Trust the reader: say each thing once; a couple of examples and "etc." beat the full list;
   don't re-explain what they can already see.
