@@ -159,7 +159,7 @@ Skills in-depth and relevant miscellaneous:
 
 - [Do not execute the full plan, break it down step-by-step](https://medium.com/engineering-in-the-age-of-ai/do-not-execute-the-full-plan-break-it-down-step-by-step-2e0ba30ddf73) — article dedicated to /split-plan-tasks and /execute-plan-tasks
 
-- [How to protect your open-source project from AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e) — article dedicated to the /maintainer-review skill
+- [How to protect your open-source project from AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e) — article partly dedicated to the /self-review skill
 
 - [Simple agentic skills to increase your daily development productivity](https://medium.com/engineering-in-the-age-of-ai/simple-agentic-skills-to-increase-your-daily-development-productivity-6b8958b5290f) — a tour of the skills for everyday development work
 

@@ -128,7 +128,6 @@ Review helpers that check the codebase while assisting with code or ticket revie
 - **[maintainer-review](./skills/maintainer-review/SKILL.md)** — review someone else's PR as the
   maintainer deciding whether it merges: every prior comment walked, every claim verified, then
   comment, approve or fix the contributor's branch on your go-ahead.
-  [How to protect your open-source project from AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e).
 - **[review-ticket](./skills/review-ticket/SKILL.md)** — triage a ticket or ticket set before
   anyone picks it up, saving a review with a feature walkthrough and the questions worth raising
   with the team.
@@ -146,6 +145,7 @@ Review helpers that check the codebase while assisting with code or ticket revie
   the review happened. Findings that reveal a durable lesson end in an offer to run self-improve,
   when installed.
   Projects can tune the review via an optional `.agents/docs/self-review-rules.md`.
+  [How to protect your open-source project from AI slop](https://medium.com/engineering-in-the-age-of-ai/how-open-source-projects-can-cope-with-ai-slop-9ca7b015602e).
 
 ### Talking to humans
 
