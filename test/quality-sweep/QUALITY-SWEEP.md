@@ -23,15 +23,18 @@ that is how a sweep meets the "human in the loop" line of the litmus test in
 closing answer. What it should not decide alone becomes an idea (The ideas document), also where
 a skill it follows or a rule of the owner's would put a question.
 
-**One sweep at a time.** A quality sweep and a model sweep would open pull requests on each
-other's items. So a quality sweep does not start while a sweep of either kind may still be
-running: a `quality-sweep-*/` in `test/quality-sweep/runs/`, or a `sweep-*/` in
-`test/model-sweep/runs/`, that has no `report.md` and where something changed recently: in it,
-in its worktrees, in the `test/cheap-model-test/runs/` logs of the items in its `scope.txt`, or
-for a quality sweep in `notes.md` or `articles/` beside it. A running sweep writes something
-there every hour at the least, so one whose newest file is older has stopped, and so has one
-that this same conversation started. In doubt it is still running: the sweep then ends at once,
-and its closing answer names that sweep under what could not run.
+**One sweep per item.** Two sweeps would open pull requests on each other's items. So a quality
+sweep does not start while a sweep of either kind may still be running on one of its items: a
+`quality-sweep-*/` in `test/quality-sweep/runs/`, or a `sweep-*/` in `test/model-sweep/runs/`,
+whose `scope.txt` names the item, that has no `report.md` and where something changed recently:
+in it, in its worktrees, in the `test/cheap-model-test/runs/` logs of the items in its
+`scope.txt`, or for a quality sweep in `notes.md` or `articles/` beside it. A running sweep
+writes something there every hour at the least, so one whose newest file is older has stopped,
+and so has one that this same conversation started. In doubt it is still running: the sweep then
+ends at once, and its closing answer names that sweep under what could not run.
+
+Beside a sweep running on other items, this one edits none of them: a fix there is a `waiting`
+finding, and each item agent's prompt names them.
 
 ## Session setup
 
@@ -109,10 +112,10 @@ model sweep's: the prefix tells them which kind of sweep they serve, and `worktr
 the path of each worktree it creates. `[n]` says that step n of the model sweep's
 [Procedure](../model-sweep/MODEL-SWEEP.md#procedure) holds for that part.
 
-1. The go-ahead check and the stop in a linked worktree [1], then "One sweep at a time".
+1. The go-ahead check and the stop in a linked worktree [1], then "One sweep per item".
 2. The fetch and the base [2].
 3. `gh pr list --state open --limit 200 --json number,title,headRefName,headRefOid,files`.
-4. A `quality-sweep-*/` without `report.md`, which after step 1 no longer runs:
+4. A `quality-sweep-*/` without `report.md` that no longer runs, as step 1 judges it:
    `worktrees.sh remove` on its prefix, each `LEFT` line named in this sweep's report and never
    forced, and a `report.md` written there that says it never ended. A `sweep-*/` in that state
    is left to the next model sweep.
